@@ -12,7 +12,7 @@ use reallyme_openid4vp_types::AuthorizationResponse;
 use sha2::{Digest, Sha256};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-use crate::compare_secret::constant_time_str_eq;
+use crate::compare_secret::constant_time_bytes_eq;
 use crate::{
     validate_request_binding, HolderBindingVerificationContext, HolderBindingVerifier,
     SessionRecord, VerifiedHolderBinding, VerifierError, VerifierErrorReason,
@@ -160,13 +160,16 @@ pub fn diagnose_authorization_response_with_options(
 ) -> Result<NonAuthorizingResponseDiagnostics, VerifierError> {
     validate_request_binding(&session.binding, now_unix)?;
 
-    if session.state.as_ref().is_some_and(|state| {
-        state.len() < MIN_SESSION_BINDING_BYTES
-            || reallyme_openid4vp_types::validate_oauth_binding_value(state).is_err()
-    }) || !optional_secret_eq(response.state.as_deref(), session.state.as_deref())
+    let retained_state = session.state.as_deref();
+    if retained_state
+        .is_some_and(|state| reallyme_openid4vp_types::validate_oauth_binding_value(state).is_err())
     {
         return Err(VerifierError::new(VerifierErrorReason::SessionMismatch));
     }
+    validate_response_state_binding(
+        retained_state.map(str::as_bytes),
+        response.state.as_deref().map(str::as_bytes),
+    )?;
 
     if response.vp_token.is_empty() {
         return Err(VerifierError::new(VerifierErrorReason::EmptyVpToken));
@@ -216,11 +219,20 @@ fn validate_vp_token_query_coverage(
     Ok(())
 }
 
-fn optional_secret_eq(left: Option<&str>, right: Option<&str>) -> bool {
-    match (left, right) {
-        (Some(left), Some(right)) => constant_time_str_eq(left, right),
-        (None, None) => true,
-        (Some(_), None) | (None, Some(_)) => false,
+fn validate_response_state_binding(
+    retained_state: Option<&[u8]>,
+    response_state: Option<&[u8]>,
+) -> Result<(), VerifierError> {
+    match (retained_state, response_state) {
+        (None, None) => Ok(()),
+        // State is opaque. A valid retained value must be echoed byte for byte.
+        (Some(retained), Some(returned))
+            if retained.len() >= MIN_SESSION_BINDING_BYTES
+                && constant_time_bytes_eq(retained, returned) =>
+        {
+            Ok(())
+        }
+        _ => Err(VerifierError::new(VerifierErrorReason::SessionMismatch)),
     }
 }
 
@@ -332,6 +344,10 @@ fn presentation_sha256(
     };
     Ok(digest.into())
 }
+
+#[cfg(kani)]
+#[path = "response_state_proofs.rs"]
+mod state_proofs;
 
 #[cfg(test)]
 #[path = "response_tests.rs"]

@@ -56,6 +56,16 @@ exercise the call from response validation with a fixture that supplies
 authenticated claims. Expiration, cryptographic verification, response
 state, and transaction-data binding are outside this harness.
 
+The [response state harness](../crates/verifier/src/response_state_proofs.rs)
+checks the production gate that compares the retained session `state`
+with the response `state`. Both may be absent. When both are present, the
+retained value must meet the minimum length and OAuth binding syntax and the
+response must echo it byte for byte. Either one-sided omission returns
+`SessionMismatch`. Kani checks the length, presence, and exact comparison
+gate for independent byte sequences from zero to 17 bytes. This covers
+both sides of the 16-byte minimum. [Response tests](../crates/verifier/src/response_tests.rs)
+exercise the full validator, including the retained value's syntax check.
+
 The JOSE adapter checks that each trust receipt authorizes the same key bytes
 passed to JWS verification. Its Kani harnesses exercise the production
 comparisons and their acceptance conditions.
@@ -148,7 +158,7 @@ cargo kani -p reallyme-openid4vp-verifier
 
 | Priority | Production boundary | Verification target |
 | --- | --- | --- |
-| P0 | [Verifier response validation](../crates/verifier/src/response.rs) and [transaction-data binding](../crates/verifier/src/validate_transaction_data_binding.rs) | Prove that response state matches the retained session, including optional-state rules. Verify that authenticated transaction-data digests match the selected query in exact order and count, with the expected algorithm. |
+| P0 | [Transaction-data binding](../crates/verifier/src/validate_transaction_data_binding.rs) | Verify that authenticated transaction-data digests match the selected query in exact order and count, with the expected algorithm. |
 | P0 | [DCQL selection](../crates/dcql/src/evaluate.rs) | Check the shared wallet and verifier coverage predicate against an independent reference for required and optional credential sets, alternatives, and unknown query IDs. Check format-specific credential and claim evidence at the verifier adapter boundary. |
 | P0 | [Wallet response construction](../crates/wallet/src/build_authorization_response.rs) | Check that query selection and transaction-bound presentation checks use the request and exact values that are serialized. Verifying user-approved claim scope requires the consent and issuance boundaries of the host wallet. |
 | P1 | [Wallet response encryption](../crates/wallet/src/encrypt_authorization_response_with_jose.rs), [direct-post JWT handling](../crates/runtime/src/handle_direct_post_jwt.rs), and [mdoc holder binding](../crates/verifier/src/mdoc_holder_binding.rs) | Verify response-mode enforcement, verifier key selection, and session-transcript input selection. Use independent vectors for encodings. |

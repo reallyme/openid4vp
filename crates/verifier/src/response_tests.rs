@@ -298,18 +298,52 @@ fn rejects_non_zk_presentation_without_holder_binding_verifier() {
 }
 
 #[test]
-fn rejects_state_mismatch() {
-    let response = AuthorizationResponse::single(
-        QueryId::parse("pid").expect("test query id is valid"),
-        vec![PresentationValue::Compact("presentation".to_owned())],
-        Some("other".to_owned()),
-    )
-    .expect("test response is valid");
+fn response_state_requires_exact_retained_value_and_presence() {
+    const STATE: &str = "fedcba9876543210";
+    for (retained, returned, expected_error) in [
+        (None, None, None),
+        (Some(STATE), Some(STATE), None),
+        (
+            Some(STATE),
+            None,
+            Some(VerifierErrorReason::SessionMismatch),
+        ),
+        (
+            None,
+            Some(STATE),
+            Some(VerifierErrorReason::SessionMismatch),
+        ),
+        (None, Some(""), Some(VerifierErrorReason::SessionMismatch)),
+        (
+            Some(STATE),
+            Some("fedcba9876543211"),
+            Some(VerifierErrorReason::SessionMismatch),
+        ),
+        (
+            Some("fedcba987654321"),
+            Some("fedcba987654321"),
+            Some(VerifierErrorReason::SessionMismatch),
+        ),
+    ] {
+        let mut session = session();
+        session.state = retained.map(str::to_owned);
+        let response = AuthorizationResponse::single(
+            QueryId::parse("pid").expect("test query id is valid"),
+            vec![PresentationValue::Compact("presentation".to_owned())],
+            returned.map(str::to_owned),
+        )
+        .expect("test response is valid");
 
-    let err = diagnose_authorization_response(&session(), &response, 10)
-        .expect_err("state mismatch is rejected");
-
-    assert_eq!(err.reason(), VerifierErrorReason::SessionMismatch);
+        let result = diagnose_authorization_response_with_options(
+            &session,
+            &response,
+            10,
+            ResponseValidationOptions {
+                holder_binding_verifier: Some(&FixtureHolderBindingVerifier),
+            },
+        );
+        assert_eq!(result.err().map(VerifierError::reason), expected_error);
+    }
 }
 
 #[test]
