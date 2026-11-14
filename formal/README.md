@@ -36,14 +36,25 @@ comparisons and their acceptance conditions.
 | --- | --- |
 | [DID and federation](../crates/wallet/src/client_identifier_binding_proofs.rs) | An exact subject match and equality of both SHA-256 key digests are required. Kani checks arbitrary 32-byte digests and both subject-match outcomes. |
 | [Verifier attestation](../crates/wallet/src/verifier_attestation_proofs.rs) | The confirmation key matches the verification key and the clock is nonzero and strictly before expiration. Kani checks arbitrary key bytes and lengths through 65 bytes and arbitrary modeled clock values. |
-| [X.509](../crates/wallet/src/endpoint_binding_digest_proofs.rs) | The verification key is nonempty and exactly equals the trusted leaf key. Kani checks arbitrary key bytes and lengths through 65 bytes. |
+| [X.509 leaf key](../crates/wallet/src/endpoint_binding_digest_proofs.rs) | The verification key is nonempty and exactly equals the trusted leaf key. Kani checks arbitrary key bytes and lengths through 65 bytes. |
 
 The 65-byte bound covers compressed and uncompressed SEC1 P-256 key lengths.
-The harnesses verify functional equality and rejection conditions. Their
-scope ends at key binding. Cryptographic correctness, timing behavior,
-certificate path validation, and host trust resolution are separate checks.
+The key harnesses verify functional equality and rejection conditions.
 [JOSE regression tests](../crates/wallet/src/verify_signed_request_object_signing_key_tests.rs)
 exercise correctly signed requests with matching and mismatched receipts.
+
+The [X.509 chain harness](../crates/wallet/src/endpoint_binding_chain_proofs.rs)
+checks the comparison required before the wallet issues an X.509 trust receipt.
+The trusted chain and the decoded signed `x5c` chain must have the same number
+of certificates and identical DER bytes in leaf-first order. Kani models all
+chain lengths from one to eight, the production count limit, with arbitrary
+certificate bytes and lengths from one to eight bytes per certificate.
+[Signed Request Object tests](../crates/wallet/src/verify_signed_request_object_x509_chain_tests.rs)
+exercise the JOSE integration with exact, substituted, reordered, omitted, and
+appended certificates while keeping the leaf and signing key fixed. The
+substitution changes the final byte of an intermediate at the production
+per-certificate size limit. Signature verification, certificate path
+validation, trust resolution, and timing behavior are outside these proofs.
 
 ## Session Store Model
 
@@ -95,7 +106,7 @@ cargo kani -p reallyme-openid4vp-wallet --features jose
 
 | Priority | Production boundary | Verification target |
 | --- | --- | --- |
-| P0 | [Wallet Request Object verification](../crates/wallet/src/verify_signed_request_object_with_jose.rs) | Check that the X.509 trust decision applies to the exact signed header chain, that attestation claims bind to the signed request, and that permitted unsigned entry points cannot bypass signed request policy. |
+| P0 | [Wallet Request Object verification](../crates/wallet/src/verify_signed_request_object_with_jose.rs) | Check that attestation claims bind to the signed request and that permitted unsigned entry points cannot bypass signed request policy. |
 | P0 | [Verifier response validation](../crates/verifier/src/response.rs) and [holder binding](../crates/verifier/src/holder_binding.rs) | Use Kani to check that success requires the retained state, nonce, audience, and applicable authenticated evidence. Include the DC API origin path and ordered transaction-data digests. |
 | P0 | [DCQL selection](../crates/dcql/src/evaluate.rs) | Check the shared wallet and verifier coverage predicate against an independent reference for required and optional credential sets, alternatives, and unknown query IDs. Check format-specific credential and claim evidence at the verifier adapter boundary. |
 | P0 | [Wallet response construction](../crates/wallet/src/build_authorization_response.rs) | Check that query selection and transaction-bound presentation checks use the request and exact values that are serialized. Verifying user-approved claim scope requires the consent and issuance boundaries of the host wallet. |

@@ -128,15 +128,12 @@ impl JoseRequestObjectVerification {
         }
         let x509_certificate_binding = match (self.x509_trust_decision, header_chain) {
             (Some(decision), Some(chain)) => {
-                let binding = VerifiedX509CertificateBinding::from_trust_decision(
+                Some(VerifiedX509CertificateBinding::from_trust_decision(
                     decision,
+                    chain,
                     self.public_key.as_slice(),
                     now_unix,
-                )?;
-                if !binding.matches_chain(chain) {
-                    return Err(WalletError::new(WalletErrorReason::X509LeafKeyMismatch));
-                }
-                Some(binding)
+                )?)
             }
             (Some(_), None) => {
                 return Err(WalletError::new(

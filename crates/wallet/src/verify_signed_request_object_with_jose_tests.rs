@@ -23,6 +23,8 @@ use crate::{
     X509RequestObjectTrustDecision, X509TrustDecisionContext,
 };
 
+use x509_chain_tests::signed_request_object_with_x5c_header;
+
 const TEST_LEAF_CERTIFICATE_DER: &[u8] = b"test";
 
 fn dc_api_invocation() -> WalletInvocationContext {
@@ -258,19 +260,6 @@ fn x509_hash_request() -> AuthorizationRequestObject {
         Some(ClientIdentifier::parse(&client_id).expect("test x509 client id is valid"));
     request.iss = Some(client_id);
     request
-}
-
-fn signed_request_object_with_x5c_header(request: &AuthorizationRequestObject) -> String {
-    let header = serde_json::json!({
-        "alg": "ES256",
-        "typ": "oauth-authz-req+jwt",
-        "kid": "verifier-key-1",
-        "x5c": ["dGVzdA=="],
-    });
-    signed_request_object_with_header_bytes(
-        request,
-        &serde_json::to_vec(&header).expect("test JOSE header serializes"),
-    )
 }
 
 fn signed_request_object_with_header_bytes(
@@ -798,3 +787,5 @@ fn accepts_verifier_attestation_evidence_from_jose_resolver() {
 mod attestation_tests;
 #[path = "verify_signed_request_object_signing_key_tests.rs"]
 mod signing_key_tests;
+#[path = "verify_signed_request_object_x509_chain_tests.rs"]
+mod x509_chain_tests;

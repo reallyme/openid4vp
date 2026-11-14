@@ -50,7 +50,8 @@ pub enum WalletErrorReason {
     MalformedX509CertificateChain,
     /// The certificate signature or public-key algorithm is not supported by policy.
     UnsupportedX509CertificateAlgorithm,
-    /// The JWS verification key is not the public key of the `x5c` leaf certificate.
+    /// The trusted leaf key differs from the JWS key or the trusted chain
+    /// differs from the signed `x5c` chain.
     X509LeafKeyMismatch,
     /// The `x509_hash` client identifier does not match the leaf certificate.
     X509CertificateHashMismatch,

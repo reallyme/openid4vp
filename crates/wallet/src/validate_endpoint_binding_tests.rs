@@ -101,6 +101,7 @@ fn trusted_decision(
 fn receipt_retains_exact_chain_and_versioned_wrpac_provenance() {
     let receipt = VerifiedX509CertificateBinding::from_trust_decision(
         trusted_decision(vec!["Verifier.Example".to_owned()], 10, 20),
+        &chain(),
         LEAF_KEY,
         15,
     )
@@ -129,6 +130,7 @@ fn receipt_retains_exact_chain_and_versioned_wrpac_provenance() {
 fn rejects_leaf_key_mismatch_before_constructing_receipt() {
     let err = VerifiedX509CertificateBinding::from_trust_decision(
         trusted_decision(Vec::new(), 10, 20),
+        &chain(),
         b"different key",
         15,
     )
@@ -142,6 +144,7 @@ fn rejects_stale_and_not_yet_valid_trust_receipts() {
     for now_unix in [9, 21] {
         let err = VerifiedX509CertificateBinding::from_trust_decision(
             trusted_decision(Vec::new(), 10, 20),
+            &chain(),
             LEAF_KEY,
             now_unix,
         )
@@ -154,6 +157,7 @@ fn rejects_stale_and_not_yet_valid_trust_receipts() {
 fn preserves_rejected_versus_indeterminate_trust_outcomes() {
     let rejected = VerifiedX509CertificateBinding::from_trust_decision(
         X509RequestObjectTrustDecision::Rejected(X509TrustRejectionReason::PathRejected),
+        &chain(),
         LEAF_KEY,
         15,
     )
@@ -167,6 +171,7 @@ fn preserves_rejected_versus_indeterminate_trust_outcomes() {
         X509RequestObjectTrustDecision::Indeterminate(
             X509TrustIndeterminateReason::EvidenceUnavailable,
         ),
+        &chain(),
         LEAF_KEY,
         15,
     )

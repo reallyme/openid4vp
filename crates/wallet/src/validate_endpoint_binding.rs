@@ -11,9 +11,12 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::{WalletError, WalletErrorReason};
 
+#[path = "endpoint_binding_chain.rs"]
+mod endpoint_binding_chain;
 #[path = "endpoint_binding_digest.rs"]
 mod endpoint_binding_digest;
 
+use endpoint_binding_chain::validate_signed_x509_chain;
 use endpoint_binding_digest::{constant_time_bytes_eq, sha256_array, validate_leaf_signing_key};
 
 /// Maximum number of certificates permitted in a Request Object `x5c` chain.
@@ -365,6 +368,7 @@ impl VerifiedX509CertificateBinding {
     #[cfg_attr(not(feature = "jose"), allow(dead_code))]
     pub(crate) fn from_trust_decision(
         decision: X509RequestObjectTrustDecision,
+        signed_chain: &BoundedX509CertificateChain,
         jws_verification_key: &[u8],
         now_unix: u64,
     ) -> Result<Self, WalletError> {
@@ -400,6 +404,10 @@ impl VerifiedX509CertificateBinding {
             return Err(WalletError::new(WalletErrorReason::X509TrustEvidenceStale));
         }
         validate_leaf_signing_key(signer.leaf_public_key.expose_secret(), jws_verification_key)?;
+        validate_signed_x509_chain(
+            signed_chain.certificates_der(),
+            signer.chain.certificates_der(),
+        )?;
         let dns_names = core::mem::take(&mut *signer.dns_sans);
         let leaf_certificate_sha256 = sha256_array(signer.chain.leaf_der());
         let chain_certificate_sha256 = signer.chain.fingerprints_sha256();
@@ -410,18 +418,6 @@ impl VerifiedX509CertificateBinding {
             chain_certificate_sha256,
             context: signer.context,
         })
-    }
-
-    #[cfg_attr(not(feature = "jose"), allow(dead_code))]
-    pub(crate) fn matches_chain(&self, chain: &BoundedX509CertificateChain) -> bool {
-        let actual = Zeroizing::new(chain.fingerprints_sha256());
-        if actual.len() != self.chain_certificate_sha256.len() {
-            return false;
-        }
-        actual
-            .iter()
-            .zip(&self.chain_certificate_sha256)
-            .all(|(left, right)| constant_time_bytes_eq(left, right))
     }
 
     /// Return the exact SHA-256 identity of the request-signing leaf certificate.
