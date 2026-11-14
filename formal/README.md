@@ -125,6 +125,20 @@ exercise prefix and case variants of identifier strings. [mdoc verifier
 tests](../crates/verifier/src/mdoc_holder_binding_tests.rs) exercise the
 mapping from query and verification-result fields to those checks.
 
+The [wallet response harness](../crates/wallet/src/build_authorization_response_proofs.rs)
+checks how the builder moves validated pairs into the typed `vp_token`
+that JSON serialization consumes. It models up to three presentations,
+two query IDs, and independent verification and coverage decisions. A
+successful response contains exactly the validated keys and per-key
+values, preserving input order and duplicates. A rejected presentation
+or failed coverage returns an error before the response becomes available
+for serialization. The [serialization regression](../crates/wallet/src/build_authorization_response_tests.rs)
+tests the full builder with an adapter that checks exact transaction data
+in request order. It checks canonical JSON bytes and ordinary JSON for
+interleaved compact and JSON-native presentations. Kani checks the typed
+handoff with bounded groups and modeled verification outcomes. The
+regression exercises the production map and JSON encoders.
+
 The JOSE adapter checks that each trust receipt authorizes the same key bytes
 passed to JWS verification. Its Kani harnesses exercise the production
 comparisons and their acceptance conditions.
@@ -219,8 +233,8 @@ cargo kani -p reallyme-openid4vp-dcql
 
 | Priority | Production boundary | Verification target |
 | --- | --- | --- |
-| P0 | [Wallet response construction](../crates/wallet/src/build_authorization_response.rs) | Check that query selection and transaction-bound presentation checks use the request and exact values that are serialized. Verifying user-approved claim scope requires the consent and issuance boundaries of the host wallet. |
-| P1 | [Wallet response encryption](../crates/wallet/src/encrypt_authorization_response_with_jose.rs), [direct-post JWT handling](../crates/runtime/src/handle_direct_post_jwt.rs), and [mdoc holder binding](../crates/verifier/src/mdoc_holder_binding.rs) | Verify response-mode enforcement, verifier key selection, and session-transcript input selection. Use independent vectors for encodings. |
+| P0 | [Wallet response encryption](../crates/wallet/src/encrypt_authorization_response_with_jose.rs) | Verify response-mode enforcement and bind the selected verifier key to the JWE header and mdoc handover thumbprint. |
+| P1 | [Direct-post JWT handling](../crates/runtime/src/handle_direct_post_jwt.rs) and [mdoc holder binding](../crates/verifier/src/mdoc_holder_binding.rs) | Verify response-mode enforcement and session-transcript input selection. Use independent vectors for encodings. |
 
 Extend the storage model with crash and recovery transitions when a concrete
 durable adapter and its recovery semantics are available.

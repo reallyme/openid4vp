@@ -165,6 +165,13 @@ jobs:
             --harness validate_endpoint_binding::endpoint_binding_chain::proofs::jose_x509_requires_exact_signed_certificate_chain
           git diff --exit-code -- Cargo.lock
 
+      - name: Verify wallet response construction
+        run: |
+          set -euo pipefail
+          CARGO_NET_OFFLINE=true cargo kani -p reallyme-openid4vp-wallet --features jose --exact \
+            --harness build_authorization_response::proofs::response_preserves_validated_query_presentation_pairs
+          git diff --exit-code -- Cargo.lock
+
       - name: Verify verifier response bindings and mdoc evidence
         run: |
           set -euo pipefail

@@ -4,14 +4,16 @@
 
 #![allow(clippy::expect_used)]
 
+use std::cell::Cell;
+
 use reallyme_openid4vp_dcql::{
     CredentialFormat, CredentialQuery, CredentialSetQuery, DcqlQuery, QueryId,
 };
 use reallyme_openid4vp_types::{
-    AuthorizationRequestObject, PresentationValue, ResponseMode, ResponseType, TransactionData,
-    TransactionDataHashAlgorithm,
+    canonical_authorization_response_bytes, AuthorizationRequestObject, PresentationValue,
+    ResponseMode, ResponseType, TransactionData, TransactionDataHashAlgorithm,
 };
-use serde_json::Map as JsonMap;
+use serde_json::{json, Map as JsonMap};
 
 use super::{
     build_authorization_response, TransactionDataPresentationVerificationContext,
@@ -186,6 +188,144 @@ fn rejects_unrelated_presentation_even_when_detached_hashes_would_be_correct() {
         error.reason(),
         WalletErrorReason::InvalidTransactionDataResponse
     );
+}
+
+#[test]
+fn serialized_response_preserves_the_transaction_verifiers_exact_pairs() {
+    let mut request = request(true, false);
+    let claims = request.request_mut_for_test();
+    let mut address = credential_query("address");
+    address.format = CredentialFormat::new(CredentialFormat::REALLYME_ZK_V1.to_owned())
+        .expect("test JSON-native format is valid");
+    claims
+        .dcql_query
+        .credentials
+        .extend([address, credential_query("other")]);
+    claims.dcql_query.credential_sets = Some(vec![CredentialSetQuery {
+        options: vec![vec![query_id("pid"), query_id("address")]],
+        required: true,
+    }]);
+    let transactions = [
+        transaction(&["pid"], 1),
+        transaction(&["address"], 2),
+        transaction(&["pid"], 3),
+    ];
+    let pid_transactions = [
+        transactions[0].encoded_value(),
+        transactions[2].encoded_value(),
+    ];
+    let address_transactions = [transactions[1].encoded_value()];
+    claims.transaction_data = Some(transactions.to_vec());
+
+    let first = PresentationValue::Compact("first".to_owned());
+    let second = PresentationValue::Compact("second".to_owned());
+    let address = PresentationValue::Json(json!({"proof": {"accepted": true}}));
+    let expected = [
+        ExpectedTransactionVerification {
+            query_id: "pid",
+            presentation: &first,
+            format: CredentialFormat::DC_SD_JWT,
+            transactions: &pid_transactions,
+        },
+        ExpectedTransactionVerification {
+            query_id: "address",
+            presentation: &address,
+            format: CredentialFormat::REALLYME_ZK_V1,
+            transactions: &address_transactions,
+        },
+        ExpectedTransactionVerification {
+            query_id: "pid",
+            presentation: &second,
+            format: CredentialFormat::DC_SD_JWT,
+            transactions: &pid_transactions,
+        },
+    ];
+    let verifier = RecordingTransactionVerifier {
+        expected: &expected,
+        position: Cell::new(0),
+    };
+    let selections = |last: &PresentationValue| {
+        WalletSelectedPresentationSet::new(vec![
+            WalletSelectedPresentation::new(query_id("pid"), first.clone()),
+            WalletSelectedPresentation::new(query_id("address"), address.clone()),
+            WalletSelectedPresentation::new(query_id("pid"), last.clone()),
+        ])
+    };
+
+    let response = build_authorization_response(&request, selections(&second), &verifier)
+        .expect("the verifier accepted every selected pair");
+    assert_eq!(verifier.position.get(), expected.len());
+    let canonical = canonical_authorization_response_bytes(&response)
+        .expect("the accepted response canonicalizes");
+    assert_eq!(
+        canonical.as_slice(),
+        br#"{"state":"fedcba9876543210","vp_token":{"address":[{"proof":{"accepted":true}}],"pid":["first","second"]}}"#
+    );
+    assert_eq!(
+        serde_json::to_value(&response).expect("response serializes"),
+        json!({
+            "state": "fedcba9876543210",
+            "vp_token": {
+                "address": [{"proof": {"accepted": true}}],
+                "pid": ["first", "second"]
+            }
+        })
+    );
+
+    verifier.position.set(0);
+    let error = build_authorization_response(&request, selections(&first), &verifier)
+        .expect_err("a substituted final presentation cannot return a partial response");
+    assert_eq!(
+        error.reason(),
+        WalletErrorReason::InvalidTransactionDataResponse
+    );
+    assert_eq!(verifier.position.get(), expected.len() - 1);
+}
+
+struct ExpectedTransactionVerification<'a> {
+    query_id: &'a str,
+    presentation: &'a PresentationValue,
+    format: &'a str,
+    transactions: &'a [&'a str],
+}
+
+struct RecordingTransactionVerifier<'a> {
+    expected: &'a [ExpectedTransactionVerification<'a>],
+    position: Cell<usize>,
+}
+
+impl TransactionDataPresentationVerifier for RecordingTransactionVerifier<'_> {
+    fn verify_transaction_data_presentation(
+        &self,
+        context: TransactionDataPresentationVerificationContext<'_>,
+    ) -> Result<(), WalletError> {
+        let position = self.position.get();
+        let invalid = WalletError::new(WalletErrorReason::InvalidTransactionDataResponse);
+        let expected = self.expected.get(position).ok_or(invalid)?;
+        let actual_transactions = context
+            .ordered_transaction_data()
+            .iter()
+            .map(|item| item.encoded_value());
+        if context.query_id().as_str() != expected.query_id
+            || context.presentation() != expected.presentation
+            || context.format().as_str() != expected.format
+            || context.algorithm() != TransactionDataHashAlgorithm::Sha256
+            || actual_transactions.ne(expected.transactions.iter().copied())
+        {
+            return Err(invalid);
+        }
+        self.position.set(position.checked_add(1).ok_or(invalid)?);
+        Ok(())
+    }
+}
+
+fn transaction(query_ids: &[&str], amount: u32) -> TransactionData {
+    TransactionData::new(
+        "urn:example:transaction".to_owned(),
+        query_ids.iter().map(|id| (*id).to_owned()).collect(),
+        json!({"amount": amount}),
+    )
+    .expect("test transaction data is valid")
 }
 
 fn selected(query_id: &str, value: &str) -> WalletSelectedPresentation {

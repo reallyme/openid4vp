@@ -4,12 +4,13 @@
 
 //! Canonical wallet-side OpenID4VP authorization response construction.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fmt;
 
 use reallyme_openid4vp_dcql::{CredentialFormat, QueryId};
 use reallyme_openid4vp_types::{
-    AuthorizationResponse, PresentationValue, TransactionData, TransactionDataHashAlgorithm,
+    AuthorizationRequestObject, AuthorizationResponse, PresentationValue, TransactionData,
+    TransactionDataHashAlgorithm, VpToken,
 };
 
 use crate::validate_response_selection::validate_selected_query_coverage;
@@ -29,10 +30,6 @@ impl WalletSelectedPresentation {
             query_id,
             presentation,
         }
-    }
-
-    const fn query_id(&self) -> &QueryId {
-        &self.query_id
     }
 
     fn into_parts(self) -> (QueryId, PresentationValue) {
@@ -168,44 +165,67 @@ fn transaction_data_for_query<'a>(
     })
 }
 
-fn verify_transaction_data_presentations(
-    request: &reallyme_openid4vp_types::AuthorizationRequestObject,
-    presentations: &[WalletSelectedPresentation],
+fn validate_selected_presentation(
+    request: &AuthorizationRequestObject,
+    query_id: &QueryId,
+    presentation: &PresentationValue,
+    counts: &mut BTreeMap<QueryId, usize>,
     verifier: &dyn TransactionDataPresentationVerifier,
 ) -> Result<(), WalletError> {
-    let mut counts = BTreeMap::<QueryId, usize>::new();
-    for selected in presentations {
-        let credential_query = request
-            .dcql_query
-            .credentials
-            .iter()
-            .find(|query| query.id == *selected.query_id())
-            .ok_or_else(|| WalletError::new(WalletErrorReason::UnknownSelectedCredentialQuery))?;
-        let count = counts.entry(credential_query.id.clone()).or_default();
-        *count = count.checked_add(1).ok_or_else(|| {
-            WalletError::new(WalletErrorReason::SelectedPresentationCardinalityMismatch)
-        })?;
-        if !credential_query.multiple && *count > 1 {
-            return Err(WalletError::new(
-                WalletErrorReason::SelectedPresentationCardinalityMismatch,
-            ));
-        }
+    let credential_query = request
+        .dcql_query
+        .credentials
+        .iter()
+        .find(|query| query.id == *query_id)
+        .ok_or_else(|| WalletError::new(WalletErrorReason::UnknownSelectedCredentialQuery))?;
+    let count = counts.entry(credential_query.id.clone()).or_default();
+    *count = count.checked_add(1).ok_or_else(|| {
+        WalletError::new(WalletErrorReason::SelectedPresentationCardinalityMismatch)
+    })?;
+    if !credential_query.multiple && *count > 1 {
+        return Err(WalletError::new(
+            WalletErrorReason::SelectedPresentationCardinalityMismatch,
+        ));
+    }
 
-        let ordered_transaction_data =
-            transaction_data_for_query(request.transaction_data.as_deref(), selected.query_id());
-        if !ordered_transaction_data.is_empty() {
-            verifier.verify_transaction_data_presentation(
-                TransactionDataPresentationVerificationContext {
-                    presentation: &selected.presentation,
-                    query_id: selected.query_id(),
-                    format: &credential_query.format,
-                    ordered_transaction_data,
-                    algorithm: TransactionDataHashAlgorithm::Sha256,
-                },
-            )?;
-        }
+    let ordered_transaction_data =
+        transaction_data_for_query(request.transaction_data.as_deref(), query_id);
+    if !ordered_transaction_data.is_empty() {
+        verifier.verify_transaction_data_presentation(
+            TransactionDataPresentationVerificationContext {
+                presentation,
+                query_id,
+                format: &credential_query.format,
+                ordered_transaction_data,
+                algorithm: TransactionDataHashAlgorithm::Sha256,
+            },
+        )?;
     }
     Ok(())
+}
+
+fn collect_validated_presentations<Q, P, G: Default>(
+    selections: impl IntoIterator<Item = (Q, P)>,
+    mut validate: impl FnMut(&Q, &P) -> Result<(), WalletError>,
+    mut append: impl FnMut(&mut G, Q, P),
+    validate_coverage: impl FnOnce(&G) -> Result<(), WalletError>,
+) -> Result<G, WalletError> {
+    let mut selections = selections.into_iter().peekable();
+    if selections.peek().is_none() {
+        return Err(WalletError::new(
+            WalletErrorReason::MissingSelectedPresentation,
+        ));
+    }
+
+    let mut grouped = G::default();
+    for (query_id, presentation) in selections {
+        // Borrow the exact pair for validation, then move it into the response.
+        // A later failure drops the local map before a caller can serialize it.
+        validate(&query_id, &presentation)?;
+        append(&mut grouped, query_id, presentation);
+    }
+    validate_coverage(&grouped)?;
+    Ok(grouped)
 }
 
 /// Build a protocol-valid response from presentations selected for a verified request.
@@ -215,39 +235,36 @@ pub fn build_authorization_response(
     transaction_data_verifier: &dyn TransactionDataPresentationVerifier,
 ) -> Result<AuthorizationResponse, WalletError> {
     let request = verified_request.request();
-    let presentations = selected.into_presentations();
-    if presentations.is_empty() {
-        return Err(WalletError::new(
-            WalletErrorReason::MissingSelectedPresentation,
-        ));
-    }
-
-    verify_transaction_data_presentations(request, &presentations, transaction_data_verifier)?;
-
-    let mut allowed_query_ids = BTreeSet::new();
-    for credential in &request.dcql_query.credentials {
-        allowed_query_ids.insert(credential.id.clone());
-    }
-
-    let mut vp_token: BTreeMap<_, Vec<PresentationValue>> = BTreeMap::new();
-    for selected in presentations {
-        if !allowed_query_ids.contains(selected.query_id()) {
-            return Err(WalletError::new(
-                WalletErrorReason::UnknownSelectedCredentialQuery,
-            ));
-        }
-        let (query_id, presentation) = selected.into_parts();
-        let values = vp_token.entry(query_id.clone()).or_default();
-        values.push(presentation);
-    }
-
-    validate_selected_query_coverage(request, &vp_token)?;
+    let mut counts = BTreeMap::new();
+    let vp_token = collect_validated_presentations(
+        selected
+            .into_presentations()
+            .into_iter()
+            .map(WalletSelectedPresentation::into_parts),
+        |query_id, presentation| {
+            validate_selected_presentation(
+                request,
+                query_id,
+                presentation,
+                &mut counts,
+                transaction_data_verifier,
+            )
+        },
+        |vp_token: &mut VpToken, query_id, presentation| {
+            vp_token.entry(query_id).or_default().push(presentation);
+        },
+        |vp_token| validate_selected_query_coverage(request, vp_token),
+    )?;
 
     Ok(AuthorizationResponse {
         vp_token,
         state: request.state.clone(),
     })
 }
+
+#[cfg(kani)]
+#[path = "build_authorization_response_proofs.rs"]
+mod proofs;
 
 #[cfg(test)]
 #[path = "build_authorization_response_tests.rs"]
