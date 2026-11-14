@@ -723,3 +723,6 @@ fn zk_dc_api_binding_uses_browser_origin_as_audience() {
     .expect_err("the client ID is not the DC API holder-proof audience");
     assert_eq!(error.reason(), VerifierErrorReason::InvalidZkPresentation);
 }
+
+#[path = "response_transaction_data_tests.rs"]
+mod transaction_data_tests;
