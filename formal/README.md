@@ -1,45 +1,68 @@
-# Formal Models
+# Formal Verification
 
-This directory contains symbolic models for security-critical OpenID4VP
-protocol composition. The models are checked with
-[Tamarin](https://tamarin-prover.github.io/); parser safety, concrete JOSE/COSE
-algorithms, and wire encodings remain covered by conformance vectors, property
-tests, and coverage-instrumented fuzzing.
+The models cover OpenID4VP protocol composition and verifier state transitions.
+Conformance vectors, property tests, and fuzzing exercise concrete parsers,
+cryptographic adapters, and wire encodings.
 
 ## Models
 
-| Model | Composition | Proves |
+| Model | Scope | Checked properties |
 | --- | --- | --- |
 | [`tamarin/openid4vp_session_binding.spthy`](tamarin/openid4vp_session_binding.spthy) | Signed Request Object, holder-bound presentation, verifier session consumption, and hosted `request_uri` | Accepted presentations are bound to the exact session tuple unless the holder key was revealed; a verifier session cannot accept twice; a hosted Request Object can be fetched repeatedly |
+| [`tla/VerifierSessionStore.tla`](tla/VerifierSessionStore.tla) | Atomic verifier-session reservation, release, commit, and browser follow-back | Current lease required for release and commit, same-session validation receipt, at most one immutable commit, and one-time redemption bound to the initiating browser and deadline |
 
-The model represents Request Object and holder-proof authentication with
-Tamarin's symbolic signing theory and explicit verification equations. The
-concrete algorithm implementations remain owned and tested by
-`reallyme-jose`, `reallyme-cose`, and `reallyme/crypto`; the model proves that
-an attacker cannot substitute any OpenID4VP nonce, audience, state,
-credential, session, or key without a matching signature or a prior holder-key
-compromise.
+The Tamarin model uses symbolic signatures and includes reachability lemmas
+for honest acceptance and repeatable Request Object retrieval. Its acceptance
+theorem requires a matching wallet presentation over the retained session
+tuple or prior compromise of the corresponding holder key.
 
-Every universal security lemma is accompanied by an `exists-trace` sanity
-lemma so a disconnected or over-constrained model cannot pass vacuously.
+The TLC configuration explores three sessions, two workers, two browser
+bindings, and up to two distinct leases per session. One session exposes its
+result immediately upon commit. The other two require follow-back with
+different browsers. The model explores stale and cross-session leases,
+cross-session validation receipts, wrong-browser redemption, and expiration
+before or after commit.
+
+Each TLA+ action models one atomic operation of
+[`VerifierSessionStore`](../crates/runtime/src/consume_verifier_session.rs).
+A failed commit is a state-preserving step. A response code represents a
+unique lookup of the committed row. The clock is abstracted as an event that
+closes a session's redemption window. The model treats validation receipts as
+authentic inputs from the runtime and assumes atomic, durable adapter
+operations. Concrete storage, restart recovery, lease and code generation,
+and exact timestamp comparisons require adapter tests. The repository's
+[runtime follow-back tests](../crates/runtime/src/verify_runtime_follow_back_tests.rs)
+exercise successful redemption, wrong-browser and replay rejection,
+expiration, and retry after atomic commit failure through the HTTP entry
+point with a test store.
 
 ## Checking
 
-Requires `tamarin-prover` on `PATH`:
+From the repository root, use Tamarin 1.12.0 and Maude 3.5.1 on `PATH`,
+and a Java runtime with [TLA+ tools v1.7.4](https://github.com/tlaplus/tlaplus/releases/tag/v1.7.4).
+Set `TLA2TOOLS_JAR` to the path of the downloaded `tla2tools.jar`.
 
 ```sh
-tamarin-prover --prove formal/tamarin/openid4vp_session_binding.spthy
+scripts/check-formal-models.sh
+TLA2TOOLS_JAR=/path/to/tla2tools.jar scripts/check-verifier-session-store.sh
 ```
 
-[`scripts/check-formal-models.sh`](../scripts/check-formal-models.sh) pins the
-accepted prover version and fails unless every expected lemma is verified. CI
-installs checksum-pinned Tamarin 1.12.0 and Maude 3.5.1 release binaries before
-running that gate.
+The [formal CI job](../.github/workflows/ci.yml) verifies tool downloads by
+SHA-256 and runs both commands. Tamarin must verify its five expected lemmas.
+TLC must finish exploring the configured state space with all invariants and
+temporal properties satisfied.
 
-The expected result is that all five lemmas verify:
+## Next Proof Targets
 
-- `sanity_acceptance_exists`
-- `sanity_request_object_refetch_exists`
-- `accepted_presentation_has_exact_session_binding`
-- `verifier_session_accepts_at_most_once`
-- `accepted_presentation_follows_session_start`
+| Priority | Production boundary | Verification target |
+| --- | --- | --- |
+| P0 | [Wallet Request Object verification](../crates/wallet/src/verify_signed_request_object_with_jose.rs) | Use Kani to check that verifier identity and trust evidence are scoped to the signed identifier, signing key, and selected client identifier prefix. Check signed and permitted unsigned entry points for downgrade handling. |
+| P0 | [Verifier response validation](../crates/verifier/src/response.rs) and [holder binding](../crates/verifier/src/holder_binding.rs) | Use Kani to check that success requires the retained state, nonce, audience, and applicable authenticated evidence. Include the DC API origin path and ordered transaction-data digests. |
+| P0 | [DCQL selection](../crates/dcql/src/evaluate.rs) | Check the shared wallet and verifier coverage predicate against an independent reference for required and optional credential sets, alternatives, and unknown query IDs. Check format-specific credential and claim evidence at the verifier adapter boundary. |
+| P0 | [Wallet response construction](../crates/wallet/src/build_authorization_response.rs) | Check that query selection and transaction-bound presentation checks use the request and exact values that are serialized. Verifying user-approved claim scope requires the consent and issuance boundaries of the host wallet. |
+| P1 | [Wallet response encryption](../crates/wallet/src/encrypt_authorization_response_with_jose.rs), [direct-post JWT handling](../crates/runtime/src/handle_direct_post_jwt.rs), and [mdoc holder binding](../crates/verifier/src/mdoc_holder_binding.rs) | Verify response-mode enforcement, verifier key selection, and session-transcript input selection. Use independent vectors for encodings. |
+
+Run future Kani harnesses against production decision functions with a Kani
+release whose compiler supports the workspace and locked dependencies.
+Extend the storage model with crash and recovery transitions when a concrete
+durable adapter and its recovery semantics are available.

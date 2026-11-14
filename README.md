@@ -246,8 +246,9 @@ claim of an OpenID Foundation certification.
 
 The [conformance runbook](conformance/README.md) documents live-suite execution,
 the pinned OIDF suite revision, and downstream orchestration boundaries. The
-[formal model](formal/README.md) covers exact session binding, response replay
-prevention, and repeatable Request Object retrieval.
+[formal verification suite](formal/README.md) covers symbolic session binding,
+repeatable Request Object retrieval, and the verifier session-store contract
+for replay prevention and browser follow-back.
 
 ## Documentation
 
@@ -292,8 +293,8 @@ These crates are Rust inputs to ReallyMe Identity's combined Wasm build. This
 repository does not publish a `wasm-bindgen` API, `cdylib`, standalone Wasm
 binary, or npm package.
 
-Protobuf changes also require the generated-freshness gate. Formal model
-changes require Tamarin 1.12.0 and `scripts/check-formal-models.sh`.
+Protobuf changes also require the generated-freshness gate. Run the checks in
+[formal verification](formal/README.md) when changing the formal models.
 
 ## Security
 

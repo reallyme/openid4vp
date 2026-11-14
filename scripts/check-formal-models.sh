@@ -29,7 +29,9 @@ fi
 formal_output="$(mktemp)"
 trap 'rm -f "${formal_output}"' EXIT
 
-"${prover}" --prove --quit-on-warning "${model}" >"${formal_output}"
+# The derivation check can exceed the prover's default on contended runners.
+# Keep the check enabled and give it time to finish before proving any lemmas.
+"${prover}" --prove --quit-on-warning --derivcheck-timeout=30 "${model}" >"${formal_output}"
 
 lemmas=(
   sanity_acceptance_exists
