@@ -165,11 +165,14 @@ jobs:
             --harness validate_endpoint_binding::endpoint_binding_chain::proofs::jose_x509_requires_exact_signed_certificate_chain
           git diff --exit-code -- Cargo.lock
 
-      - name: Verify wallet response construction
+      - name: Verify wallet response construction and encryption
         run: |
           set -euo pipefail
           CARGO_NET_OFFLINE=true cargo kani -p reallyme-openid4vp-wallet --features jose --exact \
-            --harness build_authorization_response::proofs::response_preserves_validated_query_presentation_pairs
+            --harness build_authorization_response::proofs::response_preserves_validated_query_presentation_pairs \
+            --harness encrypt_authorization_response_with_jose::proofs::response_encryption_only_runs_for_requested_jwt_modes \
+            --harness encrypt_authorization_response_with_jose::proofs::response_encryption_selects_first_usable_key_with_unique_id \
+            --harness encrypt_authorization_response_with_jose::proofs::response_encryption_binds_the_jwe_recipient_and_thumbprint_to_one_point
           git diff --exit-code -- Cargo.lock
 
       - name: Verify verifier response bindings and mdoc evidence

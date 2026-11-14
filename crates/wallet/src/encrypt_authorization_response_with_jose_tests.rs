@@ -3,11 +3,15 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_codec::base64url::bytes_to_base64url;
+use reallyme_codec::jcs::canonicalize_trusted_json_value;
 use reallyme_jose::jwe::{decrypt_compact_jwe_bytes, CompactJwePolicy, P256EcdhEsJweKeyResolver};
 use reallyme_openid4vp_dcql::QueryId;
 use reallyme_openid4vp_types::{
     AuthorizationRequestObject, AuthorizationResponse, ClientMetadata, PresentationValue,
+    ResponseMode,
 };
+use sha2::{Digest, Sha256};
+use zeroize::Zeroizing;
 
 use super::{
     encrypt_authorization_response_with_jose, response_encryption_key_thumbprint_sha256,
@@ -87,6 +91,114 @@ fn selected_key_thumbprint_matches_release_v5_3_1_transcript_vector() {
             0xbd, 0x66, 0x90, 0x47,
         ])
     );
+}
+
+#[test]
+#[allow(clippy::expect_used)]
+fn rejects_plaintext_and_omitted_modes_even_with_usable_encryption_metadata() {
+    let (public_key, _) =
+        reallyme_crypto::p256::generate_p256_keypair().expect("test key pair generates");
+    let mut request = request_with_metadata(serde_json::json!({
+        "jwks": {"keys": [p256_jwk(&public_key)]}
+    }))
+    .expect("test request parses");
+    let response = response_with_state(None).expect("test response is valid");
+    for mode in [
+        None,
+        Some(ResponseMode::Fragment),
+        Some(ResponseMode::FormPost),
+        Some(ResponseMode::DirectPost),
+        Some(ResponseMode::DcApi),
+    ] {
+        request.request_mut_for_test().response_mode = mode;
+        assert_eq!(
+            encrypt_authorization_response_with_jose(&request, &response)
+                .map_err(|error| error.reason()),
+            Err(WalletErrorReason::UnsupportedFeature)
+        );
+        assert_eq!(
+            response_encryption_key_thumbprint_sha256(&request).map_err(|error| error.reason()),
+            Err(WalletErrorReason::UnsupportedFeature)
+        );
+    }
+}
+
+#[test]
+#[allow(clippy::expect_used)]
+fn jwt_modes_bind_encryption_protected_kid_and_thumbprint_to_the_same_jwk() {
+    let (first_public, first_private) =
+        reallyme_crypto::p256::generate_p256_keypair_from_secret_key(&Zeroizing::new([1; 32]))
+            .expect("first test key derives");
+    let (second_public, second_private) =
+        reallyme_crypto::p256::generate_p256_keypair_from_secret_key(&Zeroizing::new([2; 32]))
+            .expect("second test key derives");
+    let mut first = p256_jwk(&first_public);
+    first["kid"] = serde_json::json!("first");
+    let mut second = p256_jwk(&second_public);
+    second["kid"] = serde_json::json!("second");
+    let response = response_with_state(None).expect("test response is valid");
+
+    for mode in [ResponseMode::DirectPostJwt, ResponseMode::DcApiJwt] {
+        for (selected, other, private, wrong_private) in [
+            (&first, &second, &first_private, &second_private),
+            (&second, &first, &second_private, &first_private),
+        ] {
+            let mut request = request_with_metadata(serde_json::json!({
+                "jwks": {"keys": [
+                    {"kty": "OKP", "use": "sig", "kid": "signing-key"},
+                    selected,
+                    other
+                ]}
+            }))
+            .expect("test request parses");
+            let request_object = request.request_mut_for_test();
+            request_object.response_mode = Some(mode);
+            if mode == ResponseMode::DcApiJwt {
+                request_object.response_uri = None;
+            }
+
+            let compact = encrypt_authorization_response_with_jose(&request, &response)
+                .expect("the JWT mode accepts the selected key");
+            let selected_kid = selected["kid"].as_str().expect("test key has an ID");
+            let other_kid = other["kid"].as_str().expect("other test key has an ID");
+            let policy =
+                CompactJwePolicy::openid4vp_direct_post_jwt().with_expected_kid(selected_kid);
+            let plaintext = decrypt_compact_jwe_bytes(
+                &compact,
+                &policy,
+                &P256EcdhEsJweKeyResolver::new(private),
+            )
+            .expect("protected kid and decryption key match the selected JWK");
+            let decoded: AuthorizationResponse =
+                serde_json::from_slice(&plaintext).expect("decrypted response decodes");
+            assert_eq!(decoded, response);
+            assert!(decrypt_compact_jwe_bytes(
+                &compact,
+                &policy,
+                &P256EcdhEsJweKeyResolver::new(wrong_private),
+            )
+            .is_err());
+            assert!(decrypt_compact_jwe_bytes(
+                &compact,
+                &policy.with_expected_kid(other_kid),
+                &P256EcdhEsJweKeyResolver::new(private),
+            )
+            .is_err());
+
+            let reference = canonicalize_trusted_json_value(&serde_json::json!({
+                "crv": "P-256",
+                "kty": "EC",
+                "x": selected["x"],
+                "y": selected["y"]
+            }))
+            .expect("reference canonical encoding works");
+            let expected: [u8; 32] = Sha256::digest(reference.as_bytes()).into();
+            assert_eq!(
+                response_encryption_key_thumbprint_sha256(&request),
+                Ok(expected)
+            );
+        }
+    }
 }
 
 #[test]

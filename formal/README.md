@@ -139,6 +139,20 @@ interleaved compact and JSON-native presentations. Kani checks the typed
 handoff with bounded groups and modeled verification outcomes. The
 regression exercises the production map and JSON encoders.
 
+The [wallet encryption harnesses](../crates/wallet/src/response_encryption_proofs.rs)
+check the mode gate shared by JWE encryption and mdoc key thumbprinting.
+They cover every response mode and omission. Only `direct_post.jwt` and
+`dc_api.jwt` reach encryption preparation. The key-selection model covers
+zero to three candidates with symbolic usability and identifier equality.
+It checks that missing, invalid, or duplicate identifiers reject the whole
+set before key decoding and that the first usable key supplies its exact
+identifier. The recipient model uses arbitrary 32-byte coordinates and
+checks that JWE and RFC 7638 thumbprinting draw from the same SEC1 point.
+[Encryption regressions](../crates/wallet/src/encrypt_authorization_response_with_jose_tests.rs)
+exercise real ECDH-ES decryption, protected `kid` validation, and the
+handover thumbprint for both JWT modes. They also compare thumbprinting
+against the OpenID4VP mdoc handover example.
+
 The JOSE adapter checks that each trust receipt authorizes the same key bytes
 passed to JWS verification. Its Kani harnesses exercise the production
 comparisons and their acceptance conditions.
@@ -233,8 +247,8 @@ cargo kani -p reallyme-openid4vp-dcql
 
 | Priority | Production boundary | Verification target |
 | --- | --- | --- |
-| P0 | [Wallet response encryption](../crates/wallet/src/encrypt_authorization_response_with_jose.rs) | Verify response-mode enforcement and bind the selected verifier key to the JWE header and mdoc handover thumbprint. |
-| P1 | [Direct-post JWT handling](../crates/runtime/src/handle_direct_post_jwt.rs) and [mdoc holder binding](../crates/verifier/src/mdoc_holder_binding.rs) | Verify response-mode enforcement and session-transcript input selection. Use independent vectors for encodings. |
+| P0 | [Direct-post JWT handling](../crates/runtime/src/handle_direct_post_jwt.rs) | Verify that a retained `direct_post.jwt` session accepts only authenticated encrypted success responses, binds decryption to the retained key, and admits plaintext only for protocol errors with matching state. |
+| P1 | [mdoc holder binding](../crates/verifier/src/mdoc_holder_binding.rs) | Verify transport-specific session-transcript input selection. Use independent vectors for encodings. |
 
 Extend the storage model with crash and recovery transitions when a concrete
 durable adapter and its recovery semantics are available.
