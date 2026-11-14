@@ -20,9 +20,9 @@ use crate::serve_request_object::form_urlencoded_media_type;
 use crate::serve_request_object::validate_content_type;
 use crate::validate_authorization_response::validate_authorization_response_for_session;
 use crate::{
-    runtime_error_to_problem, ResponseCode, RuntimeError, RuntimeErrorReason, SessionReservation,
-    VerifiedAuthorizationResponse, VerifiedAuthorizationResult, VerifierRuntimeService,
-    VerifierSessionStore,
+    runtime_error_to_problem, AuthorizationResponseDecryptionContext, ResponseCode, RuntimeError,
+    RuntimeErrorReason, SessionReservation, VerifiedAuthorizationResponse,
+    VerifiedAuthorizationResult, VerifierRuntimeService, VerifierSessionStore,
 };
 
 const DEFAULT_MAX_DIRECT_POST_BODY_BYTES: usize = 128 * 1024;
@@ -41,8 +41,6 @@ pub(crate) struct DirectPostValidationContext<'a> {
     pub now_unix: u64,
     /// Maximum accepted form body size.
     pub max_body_bytes: usize,
-    /// Exact one-time route key used to select response decryption material.
-    pub response_decryption_key_id: Option<&'a str>,
     session_store: Option<&'a dyn VerifierSessionStore>,
     session_key: Option<&'a str>,
 }
@@ -54,7 +52,6 @@ impl<'a> DirectPostValidationContext<'a> {
             session,
             now_unix,
             max_body_bytes: DEFAULT_MAX_DIRECT_POST_BODY_BYTES,
-            response_decryption_key_id: None,
             session_store: None,
             session_key: None,
         }
@@ -83,13 +80,6 @@ impl<'a> DirectPostValidationContext<'a> {
         }
     }
 
-    /// Bind encrypted-response key selection to the hosted session route.
-    #[must_use]
-    pub(crate) const fn with_response_decryption_key_id(mut self, key_id: &'a str) -> Self {
-        self.response_decryption_key_id = Some(key_id);
-        self
-    }
-
     /// Attach the durable reservation/commit store for this session route.
     #[must_use]
     pub(crate) const fn with_session_store(
@@ -103,11 +93,24 @@ impl<'a> DirectPostValidationContext<'a> {
     }
 
     pub(crate) fn reserve_session(&self) -> Result<SessionReservation, RuntimeError> {
-        let (Some(store), Some(key)) = (self.session_store, self.session_key) else {
-            return Err(RuntimeError::new(
-                RuntimeErrorReason::MissingVerifiedResponseStore,
-            ));
-        };
+        let key = self.session_key.ok_or_else(missing_session_store)?;
+        self.reserve_session_for_key(key)
+    }
+
+    pub(crate) fn reserve_encrypted_session(
+        &self,
+    ) -> Result<
+        (
+            SessionReservation,
+            AuthorizationResponseDecryptionContext<'a>,
+        ),
+        RuntimeError,
+    > {
+        reserve_with_decryption_context(self.session_key, |key| self.reserve_session_for_key(key))
+    }
+
+    fn reserve_session_for_key(&self, key: &str) -> Result<SessionReservation, RuntimeError> {
+        let store = self.session_store.ok_or_else(missing_session_store)?;
         let reservation = store.reserve_session(key)?;
         if reservation.session() != self.session {
             let release_result = store.release_session(key, &reservation);
@@ -158,6 +161,28 @@ impl<'a> DirectPostValidationContext<'a> {
         Ok(response_code)
     }
 }
+
+const fn missing_session_store() -> RuntimeError {
+    RuntimeError::new(RuntimeErrorReason::MissingVerifiedResponseStore)
+}
+
+fn reserve_with_decryption_context<'a, R>(
+    hosted_session_key: Option<&'a str>,
+    reserve: impl FnOnce(&'a str) -> Result<R, RuntimeError>,
+) -> Result<(R, AuthorizationResponseDecryptionContext<'a>), RuntimeError> {
+    // Both operations must use the route key that loaded the retained session.
+    // A hosted response cannot take the unbound platform decryption path.
+    let key = hosted_session_key.ok_or_else(missing_session_store)?;
+    let reservation = reserve(key)?;
+    Ok((
+        reservation,
+        AuthorizationResponseDecryptionContext::direct_post(key),
+    ))
+}
+
+#[cfg(kani)]
+#[path = "direct_post_jwt_session_proofs.rs"]
+mod proofs;
 
 /// Handle an OpenID4VP `direct_post` HTTP response.
 pub(crate) fn handle_direct_post_http(

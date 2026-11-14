@@ -8,6 +8,7 @@ use reallyme_jose::jwe::{
 };
 use reallyme_openid4vp_types::AuthorizationResponse;
 
+use crate::compare_secret::optional_secret_bytes_eq;
 use crate::{
     AuthorizationResponseDecryptionContext, AuthorizationResponseJwtDecryptor, RuntimeError,
     RuntimeErrorReason,
@@ -46,6 +47,19 @@ impl<'a> SessionBoundDirectJweKeyResolver<'a> {
             expected_session_key: Some(session_key),
         }
     }
+
+    fn scoped_key(
+        &self,
+        context: AuthorizationResponseDecryptionContext<'_>,
+    ) -> Result<&'a [u8], JweError> {
+        if !optional_secret_bytes_eq(
+            self.expected_session_key.map(str::as_bytes),
+            context.direct_post_session_key().map(str::as_bytes),
+        ) {
+            return Err(JweError::InvalidEncryptedKey);
+        }
+        Ok(self.key)
+    }
 }
 
 impl SessionBoundJweContentEncryptionKeyResolver for SessionBoundDirectJweKeyResolver<'_> {
@@ -55,13 +69,14 @@ impl SessionBoundJweContentEncryptionKeyResolver for SessionBoundDirectJweKeyRes
         header: &CompactJweProtectedHeader,
         encrypted_key: &[u8],
     ) -> Result<zeroize::Zeroizing<Vec<u8>>, JweError> {
-        if context.direct_post_session_key() != self.expected_session_key {
-            return Err(JweError::InvalidEncryptedKey);
-        }
-        reallyme_jose::jwe::DirectJweKeyResolver::new(self.key)
+        reallyme_jose::jwe::DirectJweKeyResolver::new(self.scoped_key(context)?)
             .resolve_content_encryption_key(header, encrypted_key)
     }
 }
+
+#[cfg(kani)]
+#[path = "direct_jwe_key_scope_proofs.rs"]
+mod proofs;
 
 struct ContextualResolver<'a, R> {
     inner: &'a R,

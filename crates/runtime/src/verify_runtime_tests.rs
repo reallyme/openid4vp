@@ -68,7 +68,9 @@ struct CapturingSigner {
 }
 struct FixtureHolderBindingVerifier;
 struct FixtureResponseJwtDecryptor;
-struct SessionBoundResponseJwtDecryptor;
+struct SessionBoundResponseJwtDecryptor {
+    expected_session_key: &'static str,
+}
 struct FixtureSessionStore {
     state: Mutex<FixtureAuthorizationState>,
 }
@@ -183,7 +185,7 @@ impl AuthorizationResponseJwtDecryptor for SessionBoundResponseJwtDecryptor {
         context: AuthorizationResponseDecryptionContext<'_>,
     ) -> Result<AuthorizationResponse, RuntimeError> {
         if jwt == valid_compact_jwe()
-            && context.direct_post_session_key() == Some("expected-session-key")
+            && context.direct_post_session_key() == Some(self.expected_session_key)
         {
             return Ok(response("fedcba9876543210"));
         }

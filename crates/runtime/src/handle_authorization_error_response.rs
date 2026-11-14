@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use crate::build_direct_post_success_response::direct_post_success_response;
-use crate::compare_secret::constant_time_str_eq;
+use crate::compare_secret::optional_secret_bytes_eq;
 use crate::handle_direct_post::DirectPostValidationContext;
 use crate::parse_form_urlencoded::{optional_unique_field, required_unique_field, FormPair};
 use crate::{RuntimeError, RuntimeErrorReason, RuntimeHttpResponse};
@@ -28,13 +28,10 @@ pub(crate) fn handle_authorization_error_response(
     reject_mixed_success_and_error_response(pairs)?;
 
     let state = optional_unique_field(pairs, STATE_FIELD)?;
-    if let Some(expected_state) = context.session.state.as_deref() {
-        if !optional_secret_eq(state, Some(expected_state)) {
-            return Err(RuntimeError::new(
-                RuntimeErrorReason::ResponseValidationFailed,
-            ));
-        }
-    }
+    validate_error_state(
+        context.session.state.as_deref().map(str::as_bytes),
+        state.map(str::as_bytes),
+    )?;
 
     // State is intentionally not treated as authentication: it is present in
     // the Request Object and may be learned by an unauthenticated retriever.
@@ -43,12 +40,16 @@ pub(crate) fn handle_authorization_error_response(
     direct_post_success_response(None, None)
 }
 
-fn optional_secret_eq(left: Option<&str>, right: Option<&str>) -> bool {
-    match (left, right) {
-        (Some(left), Some(right)) => constant_time_str_eq(left, right),
-        (None, None) => true,
-        (Some(_), None) | (None, Some(_)) => false,
+fn validate_error_state(
+    retained: Option<&[u8]>,
+    returned: Option<&[u8]>,
+) -> Result<(), RuntimeError> {
+    if !optional_secret_bytes_eq(retained, returned) {
+        return Err(RuntimeError::new(
+            RuntimeErrorReason::ResponseValidationFailed,
+        ));
     }
+    Ok(())
 }
 
 fn reject_mixed_success_and_error_response(pairs: &[FormPair]) -> Result<(), RuntimeError> {
@@ -70,3 +71,7 @@ fn validate_error_code(error: &str) -> Result<(), RuntimeError> {
     }
     Ok(())
 }
+
+#[cfg(kani)]
+#[path = "authorization_error_state_proofs.rs"]
+mod proofs;

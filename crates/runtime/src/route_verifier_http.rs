@@ -276,7 +276,6 @@ impl VerifierHttpRuntime {
         };
         let context = DirectPostValidationContext::new(&session, now_unix)
             .with_max_body_bytes(self.max_direct_post_body_bytes)
-            .with_response_decryption_key_id(session_key)
             .with_session_store(self.sessions.as_ref(), session_key);
         let response = match kind {
             DirectPostKind::Plain => handle_direct_post_http(&self.service, request, context),

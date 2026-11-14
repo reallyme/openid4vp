@@ -32,10 +32,6 @@ fn handles_valid_direct_post_jwt() {
 }
 #[test]
 fn direct_post_jwt_decryption_is_bound_to_the_hosted_session_key() {
-    let service = VerifierRuntimeService::new(
-        config_with_holder_binding()
-            .with_response_jwt_decryptor(Arc::new(SessionBoundResponseJwtDecryptor)),
-    );
     let request = RuntimeHttpRequest {
         method: RuntimeHttpMethod::Post,
         accept: None,
@@ -43,44 +39,40 @@ fn direct_post_jwt_decryption_is_bound_to_the_hosted_session_key() {
         body: format!("response={}", valid_compact_jwe()).into_bytes(),
     };
 
-    let accepted_session = session();
-    let accepted_store = FixtureSessionStore::new();
-    let accepted = handle_direct_post_jwt_http(
-        &service,
-        &request,
-        DirectPostValidationContext::new(&accepted_session, 10)
-            .with_response_decryption_key_id("expected-session-key")
-            .with_session_store(&accepted_store, "session"),
-    );
-    let rejected_session = session();
-    let rejected_store = FixtureSessionStore::new();
-    let rejected = handle_direct_post_jwt_http(
-        &service,
-        &request,
-        DirectPostValidationContext::new(&rejected_session, 10)
-            .with_response_decryption_key_id("another-session-key")
-            .with_session_store(&rejected_store, "session"),
-    );
-
-    assert_eq!(accepted.status, 200);
-    assert_eq!(rejected.status, 400);
+    for (expected_session_key, status) in [("session", 200), ("another-session-key", 400)] {
+        let runtime = VerifierHttpRuntime::new(
+            Arc::new(VerifierRuntimeService::new(
+                config_with_holder_binding().with_response_jwt_decryptor(Arc::new(
+                    SessionBoundResponseJwtDecryptor { expected_session_key },
+                )),
+            )),
+            Arc::new(FixtureSessionStore::with_response_mode(ResponseMode::DirectPostJwt)),
+            Arc::new(FixtureRequestObjectStore),
+            Arc::new(FixtureClock),
+        );
+        let response = runtime.handle(
+            VerifierHttpEndpoint::DirectPostJwt { session_key: "session" },
+            &request,
+        );
+        assert_eq!(response.status, status);
+    }
 }
 
 #[cfg(feature = "jose")]
 #[test]
 fn jose_decryptor_handles_valid_a128gcm_direct_post_jwt() -> Result<(), reallyme_jose::jwe::JweError>
 {
-    let compact = compact_jwe_dir_a128gcm(
+    // A protected kid can name another scope even when the JWE authenticates.
+    let protected = reallyme_codec::base64url::bytes_to_base64url(
+        br#"{"alg":"dir","enc":"A128GCM","kid":"another-session"}"#,
+    );
+    let compact = compact_jwe_a128gcm(
+        &protected,
+        "",
         &TEST_JWE_KEY,
         &[9u8; 12],
         br#"{"vp_token":{"pid":["presentation"]},"state":"fedcba9876543210"}"#,
     )?;
-    let decryptor = JoseAuthorizationResponseJwtDecryptor::new(
-        crate::SessionBoundDirectJweKeyResolver::platform(&TEST_JWE_KEY),
-    );
-    let service = VerifierRuntimeService::new(
-        config_with_holder_binding().with_response_jwt_decryptor(Arc::new(decryptor)),
-    );
     let request = RuntimeHttpRequest {
         method: RuntimeHttpMethod::Post,
         accept: None,
@@ -88,20 +80,28 @@ fn jose_decryptor_handles_valid_a128gcm_direct_post_jwt() -> Result<(), reallyme
         body: format!("response={compact}").into_bytes(),
     };
 
-    let session = session();
-    let store = FixtureSessionStore::new();
-    let response = handle_direct_post_jwt_http(
-        &service,
-        &request,
-        DirectPostValidationContext::new(&session, 10).with_session_store(&store, "session"),
-    );
-
-    assert_eq!(response.status, 200);
-    assert_eq!(response.content_type, Some(JSON_MEDIA_TYPE));
-    assert_eq!(
-        response.body,
-        br#"{}"#
-    );
+    for (resolver, status) in [
+        (crate::SessionBoundDirectJweKeyResolver::direct_post(&TEST_JWE_KEY, "session"), 200),
+        (crate::SessionBoundDirectJweKeyResolver::direct_post(&TEST_JWE_KEY, "another-session"), 400),
+        (crate::SessionBoundDirectJweKeyResolver::platform(&TEST_JWE_KEY), 400),
+    ] {
+        let store = Arc::new(FixtureSessionStore::with_response_mode(ResponseMode::DirectPostJwt));
+        let decryptor = JoseAuthorizationResponseJwtDecryptor::new(resolver);
+        let runtime = VerifierHttpRuntime::new(
+            Arc::new(VerifierRuntimeService::new(
+                config_with_holder_binding().with_response_jwt_decryptor(Arc::new(decryptor)),
+            )),
+            store.clone(),
+            Arc::new(FixtureRequestObjectStore),
+            Arc::new(FixtureClock),
+        );
+        let response = runtime.handle(
+            VerifierHttpEndpoint::DirectPostJwt { session_key: "session" },
+            &request,
+        );
+        assert_eq!(response.status, status);
+        assert_eq!(store.persisted_outcome().is_some(), status == 200);
+    }
     Ok(())
 }
 
@@ -263,42 +263,79 @@ fn rejects_duplicate_direct_post_jwt_response_fields() {
 
 #[test]
 fn direct_post_jwt_rejects_plaintext_success_downgrade() {
-    let service = VerifierRuntimeService::new(config_with_holder_binding());
-    let request = RuntimeHttpRequest {
-        method: RuntimeHttpMethod::Post,
-        accept: None,
-        content_type: Some("application/x-www-form-urlencoded".to_owned()),
-        body: b"vp_token=%7B%22pid%22%3A%5B%22presentation%22%5D%7D&state=fedcba9876543210".to_vec(),
-    };
-
-    let response = handle_direct_post_jwt_http(
-        &service,
-        &request,
-        DirectPostValidationContext::new(&session(), 10),
+    let sessions = Arc::new(FixtureSessionStore::with_response_mode(ResponseMode::DirectPostJwt));
+    let runtime = VerifierHttpRuntime::new(
+        Arc::new(VerifierRuntimeService::new(
+            config_with_holder_binding()
+                .with_response_jwt_decryptor(Arc::new(FixtureResponseJwtDecryptor)),
+        )),
+        sessions.clone(),
+        Arc::new(FixtureRequestObjectStore),
+        Arc::new(FixtureClock),
     );
-
-    assert_eq!(response.status, 400);
-    assert_eq!(response.content_type, Some(PROBLEM_JSON_MEDIA_TYPE));
+    let plaintext = "%76p_token=%7B%22pid%22%3A%5B%22presentation%22%5D%7D&state=fedcba9876543210";
+    let endpoint = VerifierHttpEndpoint::DirectPostJwt { session_key: "session" };
+    for body in [
+        plaintext.to_owned(),
+        format!("response={}&{plaintext}", valid_compact_jwe()),
+        format!("error=access_denied&{plaintext}"),
+    ] {
+        let request = RuntimeHttpRequest {
+            method: RuntimeHttpMethod::Post,
+            accept: None,
+            content_type: Some("application/x-www-form-urlencoded".to_owned()),
+            body: body.into_bytes(),
+        };
+        let response = runtime.handle(endpoint, &request);
+        assert_eq!(response.status, 400);
+        assert_eq!(response.content_type, Some(PROBLEM_JSON_MEDIA_TYPE));
+        assert!(sessions.persisted_outcome().is_none());
+    }
 }
 
 #[test]
 fn direct_post_jwt_accepts_plain_authorization_error_fallback() {
     let service = VerifierRuntimeService::new(VerifierRuntimeConfig::new());
-    let request = RuntimeHttpRequest {
-        method: RuntimeHttpMethod::Post,
-        accept: None,
-        content_type: Some("application/x-www-form-urlencoded".to_owned()),
-        body: b"error=wallet_unavailable&state=fedcba9876543210".to_vec(),
-    };
-
-    let response = handle_direct_post_jwt_http(
-        &service,
-        &request,
-        DirectPostValidationContext::new(&session(), 10),
-    );
-
-    assert_eq!(response.status, 200);
-    assert_eq!(response.content_type, Some(JSON_MEDIA_TYPE));
+    const STATE: &str = "fedcba9876543210";
+    for (retained, form, status) in [
+        (Some(STATE), "%65rror=wallet_unavailable&state=fedcba9876543210", 200),
+        (None, "error=wallet_unavailable", 200),
+        (Some(STATE), "error=wallet_unavailable", 400),
+        (None, "error=wallet_unavailable&state=fedcba9876543210", 400),
+        (None, "error=wallet_unavailable&state=", 400),
+        (Some(STATE), "error=wallet_unavailable&state=fedcba9876543211", 400),
+        (Some(STATE), "error=wallet_unavailable&state=fedcba9876543210x", 400),
+        (Some(STATE), "error=wallet_unavailable&state=fedcba9876543210&state=fedcba9876543210", 400),
+        (Some(STATE), "error=access+denied&state=fedcba9876543210", 400),
+        (
+            Some(STATE),
+            "error=access_denied&error=wallet_unavailable&state=fedcba9876543210",
+            400,
+        ),
+    ] {
+        let mut session = session();
+        session.state = retained.map(str::to_owned);
+        session.response_mode = ResponseMode::DirectPostJwt;
+        let request = RuntimeHttpRequest {
+            method: RuntimeHttpMethod::Post,
+            accept: None,
+            content_type: Some("application/x-www-form-urlencoded".to_owned()),
+            body: form.as_bytes().to_vec(),
+        };
+        // The fallback is available before a decryptor or a reservation is needed.
+        let response = handle_direct_post_jwt_http(
+            &service,
+            &request,
+            DirectPostValidationContext::new(&session, 10),
+        );
+        assert_eq!(response.status, status);
+        if status == 200 {
+            assert_eq!(response.content_type, Some(JSON_MEDIA_TYPE));
+            assert_eq!(response.body, b"{}");
+        } else {
+            assert_eq!(response.content_type, Some(PROBLEM_JSON_MEDIA_TYPE));
+        }
+    }
 }
 
 #[test]

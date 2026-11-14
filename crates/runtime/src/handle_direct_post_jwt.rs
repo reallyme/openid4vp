@@ -8,28 +8,22 @@ use crate::handle_authorization_error_response::{
     handle_authorization_error_response, has_authorization_error,
 };
 use crate::handle_direct_post::DirectPostValidationContext;
-use crate::parse_form_urlencoded::{
-    parse_form_urlencoded_with_large_value, required_unique_field, FormPair,
-};
+use crate::parse_form_urlencoded::{optional_unique_field, parse_form_urlencoded_with_large_value};
 use crate::serve_request_object::form_urlencoded_media_type;
 use crate::serve_request_object::validate_content_type;
 use crate::validate_authorization_response::validate_authorization_response_for_session;
-use crate::{
-    runtime_error_to_problem, AuthorizationResponseDecryptionContext, RuntimeError,
-    RuntimeErrorReason, VerifierRuntimeService,
-};
+use crate::{runtime_error_to_problem, RuntimeError, RuntimeErrorReason, VerifierRuntimeService};
 use reallyme_codec::base64url::base64url_to_bytes;
 
 const RESPONSE_FIELD: &str = "response";
+const VP_TOKEN_FIELD: &str = "vp_token";
 
 /// Handle an OpenID4VP `direct_post.jwt` HTTP response.
 ///
 /// OpenID4VP 1.0 defines this as `direct_post` plus a form field named
 /// `response` containing an unsigned encrypted JWT/JWE. If a Wallet cannot
-/// encrypt it can still send a normal `direct_post` error response; this
-/// Error responses remain unencrypted as required by the protocol, while every
-/// successful response must use the encrypted `response` field. Accepting a
-/// plaintext `vp_token` here would silently downgrade verifier policy.
+/// encrypt it can send a normal `direct_post` error response. Every success
+/// must use the encrypted `response` field.
 pub(crate) fn handle_direct_post_jwt_http(
     service: &VerifierRuntimeService,
     request: &RuntimeHttpRequest,
@@ -62,35 +56,51 @@ fn try_handle_direct_post_jwt_http(
         Some(RESPONSE_FIELD),
         context.large_form_value_limit(),
     )?;
-    if has_authorization_error(&pairs) {
-        return handle_authorization_error_response(&pairs, &context);
+    let body = select_response_body(
+        has_authorization_error(&pairs),
+        optional_unique_field(&pairs, VP_TOKEN_FIELD)?.is_some(),
+        optional_unique_field(&pairs, RESPONSE_FIELD)?,
+    )?;
+    match body {
+        DirectPostJwtBody::ProtocolError => handle_authorization_error_response(&pairs, &context),
+        DirectPostJwtBody::Encrypted(jwt) => {
+            handle_encrypted_response(service, jwt, &request.body, context)
+        }
     }
-    if has_response_field(&pairs) {
-        return handle_encrypted_response(service, &pairs, &request.body, context);
-    }
+}
 
-    Err(RuntimeError::new(RuntimeErrorReason::InvalidResponseJwt))
+#[cfg_attr(kani, derive(Debug, PartialEq, Eq))]
+enum DirectPostJwtBody<'a> {
+    ProtocolError,
+    Encrypted(&'a str),
+}
+
+fn select_response_body(
+    has_error: bool,
+    has_plaintext_presentation: bool,
+    encrypted_response: Option<&str>,
+) -> Result<DirectPostJwtBody<'_>, RuntimeError> {
+    match (has_error, has_plaintext_presentation, encrypted_response) {
+        (false, false, Some(jwt)) => Ok(DirectPostJwtBody::Encrypted(jwt)),
+        (true, false, None) => Ok(DirectPostJwtBody::ProtocolError),
+        (false, _, None) => Err(RuntimeError::new(RuntimeErrorReason::InvalidResponseJwt)),
+        _ => Err(RuntimeError::new(RuntimeErrorReason::InvalidFormBody)),
+    }
 }
 
 fn handle_encrypted_response(
     service: &VerifierRuntimeService,
-    pairs: &[FormPair],
+    jwt: &str,
     raw_inbound_body: &[u8],
     context: DirectPostValidationContext<'_>,
 ) -> Result<RuntimeHttpResponse, RuntimeError> {
-    let jwt = required_unique_field(pairs, RESPONSE_FIELD)?;
     validate_compact_jwe(jwt)?;
     let Some(decryptor) = service.response_jwt_decryptor() else {
         return Err(RuntimeError::new(
             RuntimeErrorReason::MissingResponseJwtDecryptor,
         ));
     };
-    let decryption_context = context
-        .response_decryption_key_id
-        .map_or_else(AuthorizationResponseDecryptionContext::platform, |key_id| {
-            AuthorizationResponseDecryptionContext::direct_post(key_id)
-        });
-    let reservation = context.reserve_session()?;
+    let (reservation, decryption_context) = context.reserve_encrypted_session()?;
     let response = match decryptor.decrypt_authorization_response_jwt(jwt, decryption_context) {
         Ok(response) => response,
         Err(error) => {
@@ -125,10 +135,6 @@ fn handle_encrypted_response(
     .map(RuntimeHttpResponse::accepted)
 }
 
-fn has_response_field(pairs: &[FormPair]) -> bool {
-    pairs.iter().any(|pair| pair.key == RESPONSE_FIELD)
-}
-
 fn validate_compact_jwe(jwt: &str) -> Result<(), RuntimeError> {
     if jwt.is_empty() || jwt.bytes().any(|byte| byte.is_ascii_whitespace()) {
         return Err(RuntimeError::new(RuntimeErrorReason::InvalidResponseJwt));
@@ -160,3 +166,7 @@ fn validate_base64url_segment(segment: &str) -> Result<(), RuntimeError> {
         .map_err(|_| RuntimeError::new(RuntimeErrorReason::InvalidResponseJwt))?;
     Ok(())
 }
+
+#[cfg(kani)]
+#[path = "direct_post_jwt_body_proofs.rs"]
+mod proofs;
