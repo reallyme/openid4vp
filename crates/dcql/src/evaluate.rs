@@ -391,14 +391,39 @@ fn validate_query_selection_inner(
     let known_query_ids = query
         .credentials
         .iter()
-        .map(|credential| credential.id.clone())
+        .map(|credential| &credential.id)
         .collect::<BTreeSet<_>>();
-    if !selected_query_ids.is_subset(&known_query_ids) {
-        return Err(DcqlError::new(DcqlErrorReason::UnknownReference));
+    let credential_sets = query.credential_sets.as_ref().map(|sets| {
+        sets.iter()
+            .map(|set| (set.required, set.options.as_slice()))
+    });
+    validate_selection_coverage(
+        known_query_ids.len(),
+        selected_query_ids.iter(),
+        |id| known_query_ids.contains(id),
+        |id| selected_query_ids.contains(id),
+        credential_sets,
+    )
+}
+
+fn validate_selection_coverage<'a, Id: 'a, Alternative: AsRef<[Id]> + 'a>(
+    known_count: usize,
+    selected: impl ExactSizeIterator<Item = &'a Id>,
+    is_known: impl Fn(&Id) -> bool,
+    is_selected: impl Fn(&Id) -> bool,
+    credential_sets: Option<impl IntoIterator<Item = (bool, &'a [Alternative])>>,
+) -> Result<(), DcqlError> {
+    let selected_count = selected.len();
+    for id in selected {
+        if !is_known(id) {
+            return Err(DcqlError::new(DcqlErrorReason::UnknownReference));
+        }
     }
 
-    let Some(credential_sets) = query.credential_sets.as_ref() else {
-        if selected_query_ids == &known_query_ids {
+    let Some(credential_sets) = credential_sets else {
+        // The selected IDs form a set. Equal counts and the membership check
+        // above imply every known query is selected.
+        if selected_count == known_count {
             return Ok(());
         }
         return Err(DcqlError::new(
@@ -406,15 +431,13 @@ fn validate_query_selection_inner(
         ));
     };
 
-    for credential_set in credential_sets {
-        if !credential_set.required {
+    for (required, options) in credential_sets {
+        if !required {
             continue;
         }
-        let satisfied = credential_set.options.iter().any(|option| {
-            option
-                .iter()
-                .all(|query_id| selected_query_ids.contains(query_id))
-        });
+        let satisfied = options
+            .iter()
+            .any(|option| option.as_ref().iter().all(&is_selected));
         if !satisfied {
             return Err(DcqlError::new(
                 DcqlErrorReason::UnsatisfiedRequiredCredential,
@@ -424,6 +447,10 @@ fn validate_query_selection_inner(
 
     Ok(())
 }
+
+#[cfg(kani)]
+#[path = "query_selection_proofs.rs"]
+mod selection_proofs;
 
 #[cfg(test)]
 #[path = "evaluate_tests.rs"]

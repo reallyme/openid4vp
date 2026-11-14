@@ -83,6 +83,18 @@ exercise the production path with two credential queries and fixture claims
 from the format-verifier boundary. Hash computation and signature verification
 are outside the harness.
 
+The [DCQL selection harness](../crates/dcql/src/query_selection_proofs.rs)
+checks the credential-query coverage rule shared by wallet selection and
+verifier response validation. Its independent reference forms every union
+obtained by choosing one complete alternative per required set and checks
+whether the selected IDs contain one of those unions. It models three known
+IDs, one unknown ID, and either no credential sets or two sets with two
+nonempty alternatives each. Required flags, alternatives, and selections
+vary independently. Without sets, all three known IDs must be selected.
+Unknown IDs are rejected even when the required sets are satisfied.
+The proof covers selection coverage for validated queries. Credential
+contents and claim evidence are checked by the format adapters.
+
 The JOSE adapter checks that each trust receipt authorizes the same key bytes
 passed to JWS verification. Its Kani harnesses exercise the production
 comparisons and their acceptance conditions.
@@ -169,13 +181,14 @@ from the repository root.
 ```sh
 cargo kani -p reallyme-openid4vp-wallet --features jose
 cargo kani -p reallyme-openid4vp-verifier
+cargo kani -p reallyme-openid4vp-dcql
 ```
 
 ## Next Proof Targets
 
 | Priority | Production boundary | Verification target |
 | --- | --- | --- |
-| P0 | [DCQL selection](../crates/dcql/src/evaluate.rs) | Check the shared wallet and verifier coverage predicate against an independent reference for required and optional credential sets, alternatives, and unknown query IDs. Check format-specific credential and claim evidence at the verifier adapter boundary. |
+| P0 | [Verifier credential and claim evidence](../crates/dcql/src/evaluate.rs) | Check that credential evidence accepted by format adapters satisfies the requested format, metadata, and required claim constraints for the selected query. |
 | P0 | [Wallet response construction](../crates/wallet/src/build_authorization_response.rs) | Check that query selection and transaction-bound presentation checks use the request and exact values that are serialized. Verifying user-approved claim scope requires the consent and issuance boundaries of the host wallet. |
 | P1 | [Wallet response encryption](../crates/wallet/src/encrypt_authorization_response_with_jose.rs), [direct-post JWT handling](../crates/runtime/src/handle_direct_post_jwt.rs), and [mdoc holder binding](../crates/verifier/src/mdoc_holder_binding.rs) | Verify response-mode enforcement, verifier key selection, and session-transcript input selection. Use independent vectors for encodings. |
 

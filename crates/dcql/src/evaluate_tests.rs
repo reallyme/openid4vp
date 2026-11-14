@@ -4,14 +4,16 @@
 
 #![allow(clippy::expect_used)]
 
+use std::collections::BTreeSet;
+
 use serde_json::json;
 
 use crate::evaluate::{
-    credential_satisfies_query, evaluate_query, CredentialCandidate, EvaluationCredential, JsonMap,
-    SelectedClaims,
+    credential_satisfies_query, evaluate_query, validate_query_selection, CredentialCandidate,
+    EvaluationCredential, JsonMap, SelectedClaims,
 };
 use crate::model::{CredentialFormat, DcqlQuery};
-use crate::DcqlErrorReason;
+use crate::{DcqlError, DcqlErrorReason, QueryId};
 
 fn sd_jwt_format() -> CredentialFormat {
     CredentialFormat::new(CredentialFormat::DC_SD_JWT.to_owned()).expect("test format is valid")
@@ -422,6 +424,53 @@ fn enforces_required_credential_sets() {
         error.reason(),
         DcqlErrorReason::UnsatisfiedRequiredCredential
     );
+}
+
+#[test]
+fn shared_selection_validates_each_required_set_against_a_complete_alternative() {
+    let query = DcqlQuery::from_json_slice(
+        br#"{
+          "credentials": [
+            {"id": "pid", "format": "mso_mdoc", "meta": {"doctype_value": "example.pid"}},
+            {"id": "address", "format": "mso_mdoc", "meta": {"doctype_value": "example.address"}},
+            {"id": "passport", "format": "mso_mdoc", "meta": {"doctype_value": "example.passport"}},
+            {"id": "age", "format": "mso_mdoc", "meta": {"doctype_value": "example.age"}},
+            {"id": "photo", "format": "mso_mdoc", "meta": {"doctype_value": "example.photo"}}
+          ],
+          "credential_sets": [
+            {"options": [["pid", "address"], ["passport", "age"]]},
+            {"options": [["age"]], "required": true},
+            {"options": [["photo"]], "required": false}
+          ]
+        }"#,
+    )
+    .expect("test query is structurally valid");
+
+    for (selection, expected_error) in [
+        (&["passport", "age"][..], None),
+        (&["address", "pid", "age", "photo"][..], None),
+        (
+            &["pid", "age"][..],
+            Some(DcqlErrorReason::UnsatisfiedRequiredCredential),
+        ),
+        (
+            &["pid", "address"][..],
+            Some(DcqlErrorReason::UnsatisfiedRequiredCredential),
+        ),
+        (
+            &["passport", "age", "unknown"][..],
+            Some(DcqlErrorReason::UnknownReference),
+        ),
+    ] {
+        let selected_ids: BTreeSet<_> = selection
+            .iter()
+            .map(|value| QueryId::parse(value).expect("syntactically valid test query ID"))
+            .collect();
+        let actual = validate_query_selection(&query, &selected_ids)
+            .err()
+            .map(DcqlError::reason);
+        assert_eq!(actual, expected_error);
+    }
 }
 
 #[test]
