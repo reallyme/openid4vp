@@ -102,11 +102,25 @@ impl VerifiedVerifierAttestation {
     }
 
     pub(crate) fn validates_signing_key(&self, public_key: &[u8], now_unix: u64) -> bool {
-        now_unix != 0
-            && now_unix < self.expiration_unix
-            && public_key.len() == self.confirmation_public_key.expose_secret().len()
-            && bool::from(public_key.ct_eq(self.confirmation_public_key.expose_secret().as_ref()))
+        matches_fresh_confirmation_key(
+            self.confirmation_public_key.expose_secret(),
+            public_key,
+            self.expiration_unix,
+            now_unix,
+        )
     }
+}
+
+fn matches_fresh_confirmation_key(
+    confirmation_key: &[u8],
+    verification_key: &[u8],
+    expiration_unix: u64,
+    now_unix: u64,
+) -> bool {
+    // Proof of possession is only valid within the attestation's lifetime.
+    now_unix != 0
+        && now_unix < expiration_unix
+        && bool::from(confirmation_key.ct_eq(verification_key))
 }
 
 /// Validate request claims against previously verified verifier attestation evidence.
@@ -152,6 +166,10 @@ pub(crate) fn validate_verifier_attestation_claim_binding(
     }
     Ok(())
 }
+
+#[cfg(all(kani, feature = "jose"))]
+#[path = "verifier_attestation_proofs.rs"]
+mod proofs;
 
 #[cfg(test)]
 #[path = "verifier_attestation_tests.rs"]

@@ -27,8 +27,23 @@ requirements for the other prefixes.
 
 [Wallet regression tests](../crates/wallet/src/jar_tests.rs) exercise exact
 subject and prefix matching through direct and transported signed requests.
-Signature verification, trust resolution, and signing-key binding belong to
-the JOSE adapter.
+
+The JOSE adapter checks that each trust receipt authorizes the same key bytes
+passed to JWS verification. Its Kani harnesses exercise the production
+comparisons and their acceptance conditions.
+
+| Harness | Checked property |
+| --- | --- |
+| [DID and federation](../crates/wallet/src/client_identifier_binding_proofs.rs) | An exact subject match and equality of both SHA-256 key digests are required. Kani checks arbitrary 32-byte digests and both subject-match outcomes. |
+| [Verifier attestation](../crates/wallet/src/verifier_attestation_proofs.rs) | The confirmation key matches the verification key and the clock is nonzero and strictly before expiration. Kani checks arbitrary key bytes and lengths through 65 bytes and arbitrary modeled clock values. |
+| [X.509](../crates/wallet/src/endpoint_binding_digest_proofs.rs) | The verification key is nonempty and exactly equals the trusted leaf key. Kani checks arbitrary key bytes and lengths through 65 bytes. |
+
+The 65-byte bound covers compressed and uncompressed SEC1 P-256 key lengths.
+The harnesses verify functional equality and rejection conditions. Their
+scope ends at key binding. Cryptographic correctness, timing behavior,
+certificate path validation, and host trust resolution are separate checks.
+[JOSE regression tests](../crates/wallet/src/verify_signed_request_object_signing_key_tests.rs)
+exercise correctly signed requests with matching and mismatched receipts.
 
 ## Session Store Model
 
@@ -69,19 +84,18 @@ TLC must finish exploring the configured state space with all invariants and
 temporal properties satisfied.
 
 The Rust proof job uses [Kani 0.68.0](https://github.com/model-checking/kani/releases/tag/kani-0.68.0)
-and its pinned compiler. With that version installed, run the proof from the
-repository root.
+and its pinned compiler. With that version installed, run the wallet proofs
+from the repository root.
 
 ```sh
-cargo kani -p reallyme-openid4vp-wallet \
-  --exact --harness jar::client_identifier_proofs::signed_client_identifier_requires_matching_trust
+cargo kani -p reallyme-openid4vp-wallet --features jose
 ```
 
 ## Next Proof Targets
 
 | Priority | Production boundary | Verification target |
 | --- | --- | --- |
-| P0 | [Wallet Request Object verification](../crates/wallet/src/verify_signed_request_object_with_jose.rs) | Extend the signed subject proof with JOSE verification-key binding and the trust evidence specific to X.509 and verifier attestation. Check permitted unsigned entry points for downgrade handling. |
+| P0 | [Wallet Request Object verification](../crates/wallet/src/verify_signed_request_object_with_jose.rs) | Check that the X.509 trust decision applies to the exact signed header chain, that attestation claims bind to the signed request, and that permitted unsigned entry points cannot bypass signed request policy. |
 | P0 | [Verifier response validation](../crates/verifier/src/response.rs) and [holder binding](../crates/verifier/src/holder_binding.rs) | Use Kani to check that success requires the retained state, nonce, audience, and applicable authenticated evidence. Include the DC API origin path and ordered transaction-data digests. |
 | P0 | [DCQL selection](../crates/dcql/src/evaluate.rs) | Check the shared wallet and verifier coverage predicate against an independent reference for required and optional credential sets, alternatives, and unknown query IDs. Check format-specific credential and claim evidence at the verifier adapter boundary. |
 | P0 | [Wallet response construction](../crates/wallet/src/build_authorization_response.rs) | Check that query selection and transaction-bound presentation checks use the request and exact values that are serialized. Verifying user-approved claim scope requires the consent and issuance boundaries of the host wallet. |

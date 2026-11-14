@@ -14,7 +14,7 @@ use crate::{WalletError, WalletErrorReason};
 #[path = "endpoint_binding_digest.rs"]
 mod endpoint_binding_digest;
 
-use endpoint_binding_digest::{constant_time_bytes_eq, sha256_array};
+use endpoint_binding_digest::{constant_time_bytes_eq, sha256_array, validate_leaf_signing_key};
 
 /// Maximum number of certificates permitted in a Request Object `x5c` chain.
 pub const MAX_X509_CHAIN_CERTIFICATES: usize = 8;
@@ -399,11 +399,7 @@ impl VerifiedX509CertificateBinding {
         if !signer.context.is_fresh_at(now_unix) {
             return Err(WalletError::new(WalletErrorReason::X509TrustEvidenceStale));
         }
-        if jws_verification_key.is_empty()
-            || !constant_time_bytes_eq(signer.leaf_public_key.expose_secret(), jws_verification_key)
-        {
-            return Err(WalletError::new(WalletErrorReason::X509LeafKeyMismatch));
-        }
+        validate_leaf_signing_key(signer.leaf_public_key.expose_secret(), jws_verification_key)?;
         let dns_names = core::mem::take(&mut *signer.dns_sans);
         let leaf_certificate_sha256 = sha256_array(signer.chain.leaf_der());
         let chain_certificate_sha256 = signer.chain.fingerprints_sha256();

@@ -796,3 +796,5 @@ fn accepts_verifier_attestation_evidence_from_jose_resolver() {
 
 #[path = "verify_signed_request_object_attestation_tests.rs"]
 mod attestation_tests;
+#[path = "verify_signed_request_object_signing_key_tests.rs"]
+mod signing_key_tests;

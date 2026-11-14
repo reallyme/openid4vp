@@ -151,11 +151,14 @@ jobs:
           cargo kani setup --use-local-bundle "${bundle}" --use-local-toolchain "${toolchain}"
           cargo "+${KANI_TOOLCHAIN}" fetch --locked
 
-      - name: Verify signed wallet subject binding
+      - name: Verify wallet subject and JOSE signing-key binding
         run: |
           set -euo pipefail
-          CARGO_NET_OFFLINE=true cargo kani -p reallyme-openid4vp-wallet \
-            --exact --harness jar::client_identifier_proofs::signed_client_identifier_requires_matching_trust
+          CARGO_NET_OFFLINE=true cargo kani -p reallyme-openid4vp-wallet --features jose --exact \
+            --harness jar::client_identifier_proofs::signed_client_identifier_requires_matching_trust \
+            --harness client_identifier_binding::proofs::jose_trust_receipt_requires_matching_subject_and_signing_key \
+            --harness verifier_attestation::proofs::jose_attestation_requires_fresh_matching_confirmation_key \
+            --harness validate_endpoint_binding::endpoint_binding_digest::proofs::jose_x509_requires_matching_leaf_signing_key
           git diff --exit-code -- Cargo.lock
 
   rust:

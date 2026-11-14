@@ -8,6 +8,8 @@ use reallyme_openid4vp_types::{ClientIdentifier, ClientIdentifierPrefix};
 use sha2::{Digest, Sha256};
 #[cfg(feature = "jose")]
 use subtle::ConstantTimeEq;
+#[cfg(feature = "jose")]
+use zeroize::Zeroizing;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::{WalletError, WalletErrorReason};
@@ -50,9 +52,35 @@ impl VerifiedClientIdentifierBinding {
     }
 
     #[cfg(feature = "jose")]
-    pub(crate) fn validates(&self, subject: &ClientIdentifier, verification_key: &[u8]) -> bool {
-        let actual: [u8; 32] = Sha256::digest(verification_key).into();
-        self.subject() == subject && bool::from(self.verification_key_sha256.ct_eq(&actual))
+    pub(crate) fn validate_verified_request(
+        &self,
+        verified_subject: Option<&ClientIdentifier>,
+        verification_key: &[u8],
+    ) -> Result<(), WalletError> {
+        let verification_key_sha256 =
+            Zeroizing::new(<[u8; 32]>::from(Sha256::digest(verification_key)));
+        validate_subject_and_key_digest(
+            verified_subject == Some(self.subject()),
+            &self.verification_key_sha256,
+            &verification_key_sha256,
+        )
+    }
+}
+
+#[cfg(feature = "jose")]
+fn validate_subject_and_key_digest(
+    subject_matches: bool,
+    trusted_key_sha256: &[u8; 32],
+    verification_key_sha256: &[u8; 32],
+) -> Result<(), WalletError> {
+    // A signature authenticates the claims under the supplied key. Accept the
+    // resolver's trust receipt only for that same subject and key.
+    if subject_matches && bool::from(trusted_key_sha256.ct_eq(verification_key_sha256)) {
+        Ok(())
+    } else {
+        Err(WalletError::new(
+            WalletErrorReason::InvalidClientIdentifierTrustBinding,
+        ))
     }
 }
 
@@ -76,3 +104,7 @@ impl Drop for VerifiedClientIdentifierBinding {
 }
 
 impl ZeroizeOnDrop for VerifiedClientIdentifierBinding {}
+
+#[cfg(all(kani, feature = "jose"))]
+#[path = "client_identifier_binding_proofs.rs"]
+mod proofs;

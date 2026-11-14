@@ -146,16 +146,7 @@ impl JoseRequestObjectVerification {
             (None, _) => None,
         };
         if let Some(binding) = self.client_identifier_binding.as_ref() {
-            let Some(client_id) = verified_client_id else {
-                return Err(WalletError::new(
-                    WalletErrorReason::InvalidClientIdentifierTrustBinding,
-                ));
-            };
-            if !binding.validates(client_id, self.public_key.as_slice()) {
-                return Err(WalletError::new(
-                    WalletErrorReason::InvalidClientIdentifierTrustBinding,
-                ));
-            }
+            binding.validate_verified_request(verified_client_id, self.public_key.as_slice())?;
         }
         Ok(WalletRequestTrustEvidence {
             client_identifier_binding: self.client_identifier_binding,
