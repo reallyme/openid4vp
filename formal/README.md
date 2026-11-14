@@ -70,8 +70,9 @@ The [transaction-data harnesses](../crates/verifier/src/transaction_data_binding
 check that authenticated holder-proof digests equal the retained sequence
 for the selected credential query in order, count, and bytes. The sequence
 harness models two query IDs, three retained rows, and zero to three claimed
-digests using fixed values that differ in the final byte. The byte comparison
-harness checks a single pair of arbitrary 32-byte digests. The proofs cover
+digests using small symbolic identifiers to represent digest equality. The
+byte comparison harness checks a single pair of arbitrary 32-byte digests
+through the production constant-time comparison. The proofs cover
 interleaved queries, duplicate digests, and
 rejection of reordered, missing, extra, and cross-query digests. SHA-256
 is the supported algorithm. Omitting the claim uses that default when the

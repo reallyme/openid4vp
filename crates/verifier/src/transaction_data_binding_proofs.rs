@@ -4,19 +4,17 @@
 
 use reallyme_openid4vp_types::TransactionDataHashAlgorithm::Sha256;
 
-use super::validate_ordered_transaction_data;
+use super::{validate_ordered_transaction_data, validate_ordered_transaction_digests};
 use crate::VerifierErrorReason;
 
 #[kani::proof]
-#[kani::unwind(33)]
+#[kani::unwind(6)]
 fn transaction_data_matches_selected_query_in_order() {
     const ROWS: usize = 3;
-    const DIGEST_BYTES: usize = 32;
-    // Use distinct 32-byte values that differ only at the final byte. The
-    // sequence model can then detect a prefix-only comparison as well.
-    let shared_digest = [0x11; DIGEST_BYTES];
-    let mut other_digest = shared_digest;
-    other_digest[DIGEST_BYTES - 1] = 0x22;
+    // Use distinct values to model digest equality independently of digest
+    // width. The companion harness exercises the production byte comparator.
+    let shared_digest = 1_u8;
+    let other_digest = 2_u8;
     let third_digest = if kani::any() {
         shared_digest
     } else {
@@ -30,10 +28,9 @@ fn transaction_data_matches_selected_query_in_order() {
 
     // Each position may carry any retained digest or a distinct unrelated
     // digest. This includes duplicates and digests from other queries.
-    let mut unrelated = shared_digest;
-    unrelated[DIGEST_BYTES - 1] = 0x33;
+    let unrelated = 3_u8;
     let choices: [u8; ROWS] = kani::any();
-    let mut claimed = [[0; DIGEST_BYTES]; ROWS];
+    let mut claimed = [0; ROWS];
     for index in 0..ROWS {
         claimed[index] = match choices[index] {
             0 => shared_digest,
@@ -47,11 +44,11 @@ fn transaction_data_matches_selected_query_in_order() {
         let query_id = if selected[index] { "pid" } else { "other" };
         (query_id, Sha256, &retained_digests[index])
     });
-    let actual = validate_ordered_transaction_data(retained, "pid", claimed, algorithm);
+    let actual = validate_ordered_transaction_data(retained, "pid", claimed, algorithm, u8::eq);
 
     // Build the expected sequence from the symbolic assignments, independently
     // of the validator's query ID comparison and streaming consumption.
-    let mut expected = [[0; DIGEST_BYTES]; ROWS];
+    let mut expected = [0; ROWS];
     let mut expected_count = 0;
     for index in 0..ROWS {
         if selected[index] {
@@ -107,7 +104,7 @@ fn transaction_data_compares_every_digest_byte() {
     let retained: [u8; DIGEST_BYTES] = kani::any();
     let claimed = if kani::any() { retained } else { kani::any() };
     let actual =
-        validate_ordered_transaction_data([("pid", Sha256, &retained)], "pid", &[claimed], None);
+        validate_ordered_transaction_digests([("pid", Sha256, &retained)], "pid", &[claimed], None);
     assert_eq!(
         actual.err().map(crate::VerifierError::reason),
         (retained != claimed).then_some(VerifierErrorReason::InvalidBinding),
