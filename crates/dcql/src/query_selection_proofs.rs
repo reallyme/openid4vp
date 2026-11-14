@@ -7,7 +7,6 @@ use crate::{DcqlError, DcqlErrorReason};
 
 const KNOWN_BITS: u8 = 0b0111;
 const UNKNOWN_BIT: u8 = 0b1000;
-const IDS: [u8; 4] = [0b0001, 0b0010, 0b0100, UNKNOWN_BIT];
 const KNOWN_COUNT: usize = 3;
 
 #[derive(Clone, Copy)]
@@ -38,19 +37,14 @@ fn shared_dcql_selection_agrees_with_union_reference() {
         },
     ];
     let has_sets: bool = kani::any();
-    let (selected_ids, selected_count) = ids_in_mask(selected);
-    let options = sets.map(|set| set.alternatives.map(ids_in_mask));
-    let alternatives = options
-        .each_ref()
-        .map(|pair| pair.each_ref().map(|(ids, count)| &ids[..*count]));
     let actual = validate_selection_coverage(
         KNOWN_COUNT,
-        selected_ids[..selected_count].iter(),
+        ModeledIds(selected),
         |id| id & KNOWN_BITS != 0,
         |id| selected & id != 0,
         has_sets.then_some([
-            (sets[0].required, alternatives[0].as_slice()),
-            (sets[1].required, alternatives[1].as_slice()),
+            (sets[0].required, sets[0].alternatives.map(ModeledIds)),
+            (sets[1].required, sets[1].alternatives.map(ModeledIds)),
         ]),
     )
     .err()
@@ -126,14 +120,31 @@ fn required_choices(set: ModeledSet) -> [u8; 2] {
     }
 }
 
-fn ids_in_mask(mask: u8) -> ([u8; 4], usize) {
-    let mut ids = [0; 4];
-    let mut count = 0;
-    for id in IDS {
-        if mask & id != 0 {
-            ids[count] = id;
-            count += 1;
+// An iterator over distinct IDs encoded as the set bits of a mask. This
+// keeps query identity symbolic without constructing heap-backed strings.
+struct ModeledIds(u8);
+
+impl Iterator for ModeledIds {
+    type Item = u8;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.0 == 0 {
+            return None;
         }
+        let id = 1 << self.0.trailing_zeros();
+        self.0 ^= id;
+        Some(id)
     }
-    (ids, count)
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let count = self.len();
+        (count, Some(count))
+    }
+}
+
+impl ExactSizeIterator for ModeledIds {
+    fn len(&self) -> usize {
+        // A byte contains at most eight set bits, all in the low byte.
+        usize::from(self.0.count_ones().to_le_bytes()[0])
+    }
 }

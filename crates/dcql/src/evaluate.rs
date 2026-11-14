@@ -395,7 +395,7 @@ fn validate_query_selection_inner(
         .collect::<BTreeSet<_>>();
     let credential_sets = query.credential_sets.as_ref().map(|sets| {
         sets.iter()
-            .map(|set| (set.required, set.options.as_slice()))
+            .map(|set| (set.required, set.options.iter().map(|option| option.iter())))
     });
     validate_selection_coverage(
         known_query_ids.len(),
@@ -406,13 +406,17 @@ fn validate_query_selection_inner(
     )
 }
 
-fn validate_selection_coverage<'a, Id: 'a, Alternative: AsRef<[Id]> + 'a>(
+fn validate_selection_coverage<Id, Options, Alternative>(
     known_count: usize,
-    selected: impl ExactSizeIterator<Item = &'a Id>,
-    is_known: impl Fn(&Id) -> bool,
-    is_selected: impl Fn(&Id) -> bool,
-    credential_sets: Option<impl IntoIterator<Item = (bool, &'a [Alternative])>>,
-) -> Result<(), DcqlError> {
+    selected: impl ExactSizeIterator<Item = Id>,
+    is_known: impl Fn(Id) -> bool,
+    is_selected: impl Fn(Id) -> bool,
+    credential_sets: Option<impl IntoIterator<Item = (bool, Options)>>,
+) -> Result<(), DcqlError>
+where
+    Options: IntoIterator<Item = Alternative>,
+    Alternative: IntoIterator<Item = Id>,
+{
     let selected_count = selected.len();
     for id in selected {
         if !is_known(id) {
@@ -435,10 +439,7 @@ fn validate_selection_coverage<'a, Id: 'a, Alternative: AsRef<[Id]> + 'a>(
         if !required {
             continue;
         }
-        let satisfied = options
-            .iter()
-            .any(|option| option.as_ref().iter().all(&is_selected));
-        if !satisfied {
+        if !has_complete_alternative(options, &is_selected) {
             return Err(DcqlError::new(
                 DcqlErrorReason::UnsatisfiedRequiredCredential,
             ));
@@ -446,6 +447,28 @@ fn validate_selection_coverage<'a, Id: 'a, Alternative: AsRef<[Id]> + 'a>(
     }
 
     Ok(())
+}
+
+fn has_complete_alternative<Id, Alternative>(
+    options: impl IntoIterator<Item = Alternative>,
+    is_selected: &impl Fn(Id) -> bool,
+) -> bool
+where
+    Alternative: IntoIterator<Item = Id>,
+{
+    for option in options {
+        let mut complete = true;
+        for id in option {
+            if !is_selected(id) {
+                complete = false;
+                break;
+            }
+        }
+        if complete {
+            return true;
+        }
+    }
+    false
 }
 
 #[cfg(kani)]
