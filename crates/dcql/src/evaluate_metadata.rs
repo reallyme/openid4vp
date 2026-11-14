@@ -50,13 +50,11 @@ fn vct_values_match(
     }
 
     if let Some(candidate_vct) = actual.get("vct").and_then(JsonValue::as_str) {
-        for allowed_value in allowed {
-            consume_evaluation_work(remaining_work, 1)?;
-            if allowed_value.as_str() == Some(candidate_vct) {
-                return Ok(true);
-            }
-        }
-        return Ok(false);
+        return matches_vct(
+            candidate_vct,
+            allowed.iter().map(JsonValue::as_str),
+            remaining_work,
+        );
     }
 
     let Some(candidate_values) = actual.get("vct_values").and_then(JsonValue::as_array) else {
@@ -73,15 +71,34 @@ fn vct_values_match(
         let Some(candidate) = candidate.as_str() else {
             return Ok(false);
         };
-        for allowed_value in allowed {
-            consume_evaluation_work(remaining_work, 1)?;
-            if allowed_value.as_str() == Some(candidate) {
-                return Ok(true);
-            }
+        if matches_vct(
+            candidate,
+            allowed.iter().map(JsonValue::as_str),
+            remaining_work,
+        )? {
+            return Ok(true);
         }
     }
     Ok(false)
 }
+
+fn matches_vct<'a>(
+    candidate: &str,
+    allowed: impl IntoIterator<Item = Option<&'a str>>,
+    remaining_work: &mut usize,
+) -> Result<bool, DcqlError> {
+    for allowed_value in allowed {
+        consume_evaluation_work(remaining_work, 1)?;
+        if allowed_value == Some(candidate) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+#[cfg(kani)]
+#[path = "sd_jwt_metadata_proofs.rs"]
+mod proofs;
 
 fn generic_meta_matches(
     expected: &JsonMap<String, JsonValue>,

@@ -95,6 +95,21 @@ Unknown IDs are rejected even when the required sets are satisfied.
 The proof covers selection coverage for validated queries. Credential
 contents and claim evidence are checked by the format adapters.
 
+The SD-JWT proofs cover the query check after the adapter verifies the issuer
+signature, disclosure digests, and Key Binding JWT. The adapter takes holder
+binding from the authenticated issuer payload's `cnf.jwk` and uses the
+resolved claims and credential type from the verified presentation. The
+[DCQL requirement harnesses](../crates/dcql/src/credential_requirements_proofs.rs)
+check the shared matcher with symbolic format, holder-binding, type, and
+claim match results, including a two-claim alternative. Separate harnesses
+check propagation of evaluation errors, missing claim paths,
+resolved-value matching with boolean constraints and null values, and
+[exact credential-type membership](../crates/dcql/src/sd_jwt_metadata_proofs.rs)
+in a three-entry allowlist model. JSON path traversal and signature verification
+are exercised by the [signed SD-JWT regression](../crates/formats/src/sd_jwt_query_tests.rs)
+with a missing disclosure, a satisfiable alternative, a JSON type mismatch,
+and a different requested format.
+
 The JOSE adapter checks that each trust receipt authorizes the same key bytes
 passed to JWS verification. Its Kani harnesses exercise the production
 comparisons and their acceptance conditions.
@@ -188,7 +203,7 @@ cargo kani -p reallyme-openid4vp-dcql
 
 | Priority | Production boundary | Verification target |
 | --- | --- | --- |
-| P0 | [Verifier credential and claim evidence](../crates/dcql/src/evaluate.rs) | Check that credential evidence accepted by format adapters satisfies the requested format, metadata, and required claim constraints for the selected query. |
+| P0 | [mdoc credential and claim evidence](../crates/verifier/src/mdoc_holder_binding.rs) | Verify exact document type and document-index, namespace, and element matching. Prove that the verifier rejects unsupported claim-set alternatives and value constraints. |
 | P0 | [Wallet response construction](../crates/wallet/src/build_authorization_response.rs) | Check that query selection and transaction-bound presentation checks use the request and exact values that are serialized. Verifying user-approved claim scope requires the consent and issuance boundaries of the host wallet. |
 | P1 | [Wallet response encryption](../crates/wallet/src/encrypt_authorization_response_with_jose.rs), [direct-post JWT handling](../crates/runtime/src/handle_direct_post_jwt.rs), and [mdoc holder binding](../crates/verifier/src/mdoc_holder_binding.rs) | Verify response-mode enforcement, verifier key selection, and session-transcript input selection. Use independent vectors for encodings. |
 

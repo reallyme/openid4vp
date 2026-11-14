@@ -16,8 +16,14 @@ use crate::{
 
 #[path = "evaluate_metadata.rs"]
 mod metadata;
+#[path = "credential_requirements.rs"]
+mod requirements;
 
 use metadata::meta_matches;
+use requirements::{
+    all_claims_match, claim_values_match, evaluate_credential_requirements,
+    select_claim_alternative, CredentialConstraints,
+};
 
 /// Maximum credential candidates considered in one wallet evaluation.
 pub const MAX_EVALUATION_CANDIDATES: usize = 1_024;
@@ -264,38 +270,36 @@ fn credential_matches_query(
     remaining_work: &mut usize,
 ) -> Result<Option<Vec<QueryId>>, DcqlError> {
     consume_evaluation_work(remaining_work, 1)?;
-    if query.format != candidate.format {
-        return Ok(None);
-    }
-    if query.require_cryptographic_holder_binding && !candidate.cryptographic_holder_binding {
-        return Ok(None);
-    }
-    if query.trusted_authorities.is_some() {
-        // Candidate metadata cannot authenticate AKI, ETSI trust-list, or
-        // federation constraints. Queries with trusted_authorities therefore
-        // cannot match through this boundary; ignoring the constraint would
-        // turn an authorization requirement into an informational hint.
-        return Ok(None);
-    }
-    if !meta_matches(&query.format, &query.meta, &candidate.meta, remaining_work)? {
-        return Ok(None);
-    }
+    evaluate_credential_requirements(
+        CredentialConstraints {
+            format: query.format.as_str(),
+            holder_binding: query.require_cryptographic_holder_binding,
+        },
+        CredentialConstraints {
+            format: candidate.format.as_str(),
+            holder_binding: candidate.cryptographic_holder_binding,
+        },
+        query.trusted_authorities.is_some(),
+        remaining_work,
+        |work| meta_matches(&query.format, &query.meta, &candidate.meta, work),
+        |work| matching_claim_ids(query, &candidate.claims, work),
+    )
+}
 
+fn matching_claim_ids(
+    query: &crate::CredentialQuery,
+    credential_claims: &JsonValue,
+    remaining_work: &mut usize,
+) -> Result<Option<Vec<QueryId>>, DcqlError> {
     let Some(claims) = query.claims.as_ref() else {
         return Ok(Some(Vec::new()));
     };
 
     let Some(claim_sets) = query.claim_sets.as_ref() else {
-        let mut matching_claim_ids = Vec::new();
-        for claim in claims {
-            if !claim_matches_candidate(claim, &candidate.claims, remaining_work)? {
-                return Ok(None);
-            }
-            if let Some(id) = claim.id.as_ref() {
-                matching_claim_ids.push(id.clone());
-            }
-        }
-        return Ok(Some(matching_claim_ids));
+        let matched = all_claims_match(claims, |claim| {
+            claim_matches_candidate(claim, credential_claims, remaining_work)
+        })?;
+        return Ok(matched.then(|| claims.iter().filter_map(|claim| claim.id.clone()).collect()));
     };
 
     let mut claim_matches = BTreeMap::new();
@@ -305,30 +309,17 @@ fn credential_matches_query(
         };
         claim_matches.insert(
             id.as_str(),
-            claim_matches_candidate(claim, &candidate.claims, remaining_work)?,
+            claim_matches_candidate(claim, credential_claims, remaining_work)?,
         );
     }
 
-    for claim_set in claim_sets {
-        let mut matching_claim_ids = Vec::with_capacity(claim_set.0.len());
-        let mut set_matches = true;
-        for claim_id in &claim_set.0 {
-            let Some(matches) = claim_matches.get(claim_id.as_str()) else {
-                return Err(DcqlError::new(DcqlErrorReason::UnknownReference));
-            };
-
-            if !matches {
-                set_matches = false;
-                break;
-            }
-            matching_claim_ids.push(claim_id.clone());
-        }
-        if set_matches {
-            return Ok(Some(matching_claim_ids));
-        }
-    }
-
-    Ok(None)
+    select_claim_alternative(claim_sets.iter().map(|set| set.0.as_slice()), |id| {
+        claim_matches
+            .get(id.as_str())
+            .copied()
+            .ok_or(DcqlError::new(DcqlErrorReason::UnknownReference))
+    })
+    .map(|matched| matched.map(<[QueryId]>::to_vec))
 }
 
 fn claim_matches_candidate(
@@ -346,22 +337,16 @@ fn claim_matches_candidate(
         Err(error) => return Err(error),
     };
 
-    let Some(expected_values) = claim.values.as_ref() else {
-        return Ok(true);
-    };
-
-    // Charge the exact nested comparison count as it occurs. Charging only
-    // each resolved candidate value would let an attacker multiply work by
-    // supplying a large `values` array in the query.
-    for actual in values.values().iter().copied() {
-        for expected in expected_values {
+    claim_values_match(
+        values.values(),
+        claim.values.as_deref(),
+        |expected, actual| {
+            // Charge every comparison. Charging only path results would let
+            // the requested values array multiply work without a bound.
             consume_evaluation_work(remaining_work, 1)?;
-            if expected.matches_json(actual) {
-                return Ok(true);
-            }
-        }
-    }
-    Ok(false)
+            Ok(expected.matches_json(actual))
+        },
+    )
 }
 
 fn consume_evaluation_work(remaining_work: &mut usize, units: usize) -> Result<(), DcqlError> {

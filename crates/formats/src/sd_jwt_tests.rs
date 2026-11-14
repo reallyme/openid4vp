@@ -29,6 +29,8 @@ mod debug_tests;
 mod issuer_identity_tests;
 #[path = "sd_jwt_projection_tests.rs"]
 mod projection_tests;
+#[path = "sd_jwt_query_tests.rs"]
+mod query_tests;
 #[path = "sd_jwt_x5c_tests.rs"]
 mod x5c_tests;
 
