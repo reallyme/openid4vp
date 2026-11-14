@@ -104,6 +104,13 @@ impl RequestDataWire {
     where
         E: serde::de::Error,
     {
+        // A request wrapper carries a Request Object. Reject it before the
+        // expanded parameter decoder can discard it as an unknown field.
+        if self.members.contains_key("request") {
+            return Err(E::custom(
+                "Request Object wrapper in unsigned DC API request data",
+            ));
+        }
         let request = unsigned_request_from_json_value(JsonValue::Object(self.members))
             .map_err(|_| E::custom("invalid unsigned DC API request"))?;
         Ok(DigitalCredentialGetRequestData::Unsigned(Box::new(request)))

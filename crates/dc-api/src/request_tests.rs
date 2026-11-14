@@ -127,6 +127,23 @@ fn rejects_protocol_and_request_data_mismatch_during_deserialization() {
 }
 
 #[test]
+fn rejects_request_wrapper_in_expanded_unsigned_protocol_data() {
+    let expanded = serde_json::to_value(request(ResponseMode::DcApi))
+        .expect("test request serializes to JSON");
+    for wrapper in [
+        json!("e30.e30.c2ln"),
+        json!({"payload": "e30", "signatures": []}),
+        serde_json::Value::Null,
+    ] {
+        let mut data = expanded.clone();
+        data["request"] = wrapper;
+        let entry = json!({"protocol": "openid4vp-v1-unsigned", "data": data});
+        serde_json::from_value::<DigitalCredentialGetRequest>(entry)
+            .expect_err("a Request Object wrapper cannot be discarded by the unsigned protocol");
+    }
+}
+
+#[test]
 fn accepts_unsigned_dc_api_request_with_encrypted_response_mode() {
     let request = request(ResponseMode::DcApiJwt);
 

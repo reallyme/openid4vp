@@ -5,7 +5,9 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use reallyme_openid4vp_types::{classify_request_object_jwt, RequestUriMethod};
+use reallyme_openid4vp_types::{
+    classify_request_object_jwt, ClientIdentifier, ClientIdentifierPrefix, RequestUriMethod,
+};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::{WalletError, WalletErrorReason};
@@ -114,7 +116,8 @@ pub struct RequestTransportPolicy {
     pub max_authorization_request_bytes: usize,
     /// Maximum accepted authorization request parameter count.
     pub max_authorization_request_parameters: usize,
-    /// Reject inline parameters when signed Request Objects are required.
+    /// Reject all inline parameters. Turning this off only permits profiles
+    /// that do not require an authenticated Request Object.
     pub require_signed_request_object: bool,
 }
 
@@ -267,13 +270,10 @@ fn classify_transport(
     params: RequestParameters,
     policy: RequestTransportPolicy,
 ) -> Result<AuthorizationRequestTransport, WalletError> {
-    let expected_client_id = params
-        .get("client_id")
-        .filter(|value| !value.is_empty())
-        .cloned();
+    let expected_client_id = params.get("client_id").filter(|value| !value.is_empty());
     let request = params.get("request").cloned();
     let request_uri = params.get("request_uri").cloned();
-    let wallet_nonce = params.get("wallet_nonce").cloned();
+    let has_wallet_nonce = params.contains_key("wallet_nonce");
 
     if request.is_some() && request_uri.is_some() {
         return Err(WalletError::new(
@@ -283,7 +283,7 @@ fn classify_transport(
 
     if let Some(jwt) = request {
         validate_outer_parameter_names(&params, &["client_id", "request", "wallet_nonce"])?;
-        if wallet_nonce.is_some() {
+        if has_wallet_nonce {
             return Err(WalletError::new(WalletErrorReason::UnexpectedWalletNonce));
         }
         if jwt.len() > policy.max_request_jwt_bytes {
@@ -293,7 +293,7 @@ fn classify_transport(
             .map_err(|_| WalletError::new(WalletErrorReason::InvalidRequestObject))?;
         return Ok(AuthorizationRequestTransport::RequestJwt {
             jwt,
-            expected_client_id,
+            expected_client_id: expected_client_id.cloned(),
             expected_wallet_nonce: None,
         });
     }
@@ -310,7 +310,7 @@ fn classify_transport(
         )?;
         let method =
             parse_request_uri_method(params.get("request_uri_method").map(String::as_str))?;
-        if wallet_nonce.is_some() {
+        if has_wallet_nonce {
             return Err(WalletError::new(WalletErrorReason::UnexpectedWalletNonce));
         }
         if method == RequestUriMethod::Post {
@@ -318,7 +318,7 @@ fn classify_transport(
                 uri,
                 method,
                 wallet_nonce: None,
-                expected_client_id,
+                expected_client_id: expected_client_id.cloned(),
             });
         }
 
@@ -326,21 +326,58 @@ fn classify_transport(
             uri,
             method,
             wallet_nonce: None,
-            expected_client_id,
+            expected_client_id: expected_client_id.cloned(),
         });
     }
 
-    if wallet_nonce.is_some() {
+    validate_inline_transport_policy(
+        policy.require_signed_request_object,
+        has_wallet_nonce,
+        || {
+            expected_client_id
+                .map(|value| ClientIdentifier::parse(value).map(|client_id| client_id.prefix()))
+                .transpose()
+                .map_err(|_| WalletError::new(WalletErrorReason::InvalidClientIdentifierPrefix))
+        },
+        params.contains_key("client_metadata_uri"),
+    )?;
+    Ok(AuthorizationRequestTransport::InlineParams { params })
+}
+
+fn validate_inline_transport_policy(
+    require_signed_request_object: bool,
+    has_wallet_nonce: bool,
+    client_id_prefix: impl FnOnce() -> Result<Option<ClientIdentifierPrefix>, WalletError>,
+    has_metadata_reference: bool,
+) -> Result<(), WalletError> {
+    if has_wallet_nonce {
         return Err(WalletError::new(WalletErrorReason::UnexpectedWalletNonce));
     }
-
-    if policy.require_signed_request_object {
+    // Apply the deployment policy before interpreting untrusted inline IDs.
+    if require_signed_request_object {
         return Err(WalletError::new(
             WalletErrorReason::InvalidAuthorizationRequestTransport,
         ));
     }
-
-    Ok(AuthorizationRequestTransport::InlineParams { params })
+    // Trust-based client IDs and metadata references need signed validation.
+    // The origin prefix belongs to the browser invocation path.
+    let profile_allows_inline = match client_id_prefix()? {
+        Some(
+            ClientIdentifierPrefix::OpenIdFederation
+            | ClientIdentifierPrefix::DecentralizedIdentifier
+            | ClientIdentifierPrefix::VerifierAttestation
+            | ClientIdentifierPrefix::X509SanDns
+            | ClientIdentifierPrefix::X509Hash
+            | ClientIdentifierPrefix::Origin,
+        ) => false,
+        None | Some(ClientIdentifierPrefix::None | ClientIdentifierPrefix::RedirectUri) => true,
+    };
+    if has_metadata_reference || !profile_allows_inline {
+        return Err(WalletError::new(
+            WalletErrorReason::InvalidAuthorizationRequestTransport,
+        ));
+    }
+    Ok(())
 }
 
 fn validate_outer_parameter_names(
@@ -364,6 +401,10 @@ fn parse_request_uri_method(method: Option<&str>) -> Result<RequestUriMethod, Wa
         )),
     }
 }
+
+#[cfg(kani)]
+#[path = "transport_proofs.rs"]
+mod proofs;
 
 #[cfg(test)]
 #[path = "transport_tests.rs"]

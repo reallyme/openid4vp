@@ -128,6 +128,45 @@ fn rejects_unsigned_dc_api_request_with_response_endpoint() {
 }
 
 #[test]
+fn both_unsigned_validators_reject_signed_request_parameters() {
+    let supported_types = ["payment"];
+    let policy = WalletTransactionDataPolicy::new(&supported_types)
+        .expect("test policy contains one supported type");
+    let mut non_browser_mode = unsigned_request();
+    non_browser_mode.response_mode = Some(ResponseMode::DirectPost);
+    non_browser_mode.response_uri = Some("https://verifier.example/response".to_owned());
+    let mut redirect_uri = unsigned_request();
+    redirect_uri.redirect_uri = Some("https://verifier.example/cb".to_owned());
+    let mut wallet_nonce = unsigned_request();
+    wallet_nonce.wallet_nonce = Some("nonce-from-wallet".to_owned());
+    let mut metadata_reference = unsigned_request();
+    metadata_reference.client_metadata_uri = Some("https://verifier.example/metadata".to_owned());
+    let invalid_transport = WalletErrorReason::InvalidAuthorizationRequestTransport;
+
+    for (request, reason) in [
+        (non_browser_mode, invalid_transport),
+        (redirect_uri, invalid_transport),
+        (wallet_nonce, invalid_transport),
+        (
+            metadata_reference,
+            WalletErrorReason::InvalidMetadataReference,
+        ),
+    ] {
+        let default = validate_unsigned_dc_api_request(&request);
+        let with_policy =
+            validate_unsigned_dc_api_request_with_transaction_data_policy(&request, policy);
+        for result in [default, with_policy] {
+            assert_eq!(
+                result
+                    .expect_err("the unsigned path rejects this request")
+                    .reason(),
+                reason
+            );
+        }
+    }
+}
+
+#[test]
 fn unsigned_dc_api_transaction_data_requires_explicit_type_policy() {
     let mut request = unsigned_request();
     request.transaction_data = Some(vec![TransactionData::new(

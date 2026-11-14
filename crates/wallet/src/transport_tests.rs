@@ -208,7 +208,7 @@ fn rejects_malformed_request_object_by_value() {
 #[test]
 fn rejects_inline_params_when_signed_request_required() {
     let err = parse_authorization_request_transport(
-        "client_id=x509_san_dns%3Averifier.example&nonce=abc",
+        "client_id=redirect_uri%3Ahttps%3A%2F%2Fverifier.example%2Fcb&nonce=abc",
         RequestTransportPolicy::default(),
     )
     .expect_err("strict policy rejects inline params");
@@ -216,5 +216,54 @@ fn rejects_inline_params_when_signed_request_required() {
     assert_eq!(
         err.reason(),
         WalletErrorReason::InvalidAuthorizationRequestTransport
+    );
+}
+
+#[test]
+fn inline_opt_in_keeps_signed_client_profiles_and_metadata_references_out() {
+    let policy = RequestTransportPolicy {
+        require_signed_request_object: false,
+        ..RequestTransportPolicy::default()
+    };
+    let allowed = parse_authorization_request_transport(
+        "client_id=redirect_uri%3Ahttps%3A%2F%2Fverifier.example%2Fcb&nonce=abc",
+        policy,
+    )
+    .expect("inline parsing is available for the redirect_uri profile");
+    assert!(matches!(
+        allowed,
+        AuthorizationRequestTransport::InlineParams { .. }
+    ));
+
+    for query in [
+        "client_id=openid_federation%3Ahttps%3A%2F%2Fverifier.example&nonce=abc",
+        "client_id=decentralized%5Fidentifier%3Adid%3Aexample%3Av&nonce=abc",
+        "client_id=verifier_attestation%3Averifier.example&nonce=abc",
+        "client_id=x509_san_dns%3Averifier.example&nonce=abc",
+        "client_id=x509_hash%3Afingerprint&nonce=abc",
+        "client_id=origin%3Ahttps%3A%2F%2Fverifier.example&nonce=abc",
+        "nonce=abc&client_metadata_uri=https%3A%2F%2Fverifier.example%2Fmetadata",
+    ] {
+        let error = parse_authorization_request_transport(query, policy)
+            .expect_err("the inline opt-in cannot authorize a signed request profile");
+        assert_eq!(
+            error.reason(),
+            WalletErrorReason::InvalidAuthorizationRequestTransport
+        );
+    }
+
+    let invalid_id =
+        parse_authorization_request_transport("client_id=x509_hash%3A&nonce=abc", policy)
+            .expect_err("malformed identities fail closed even when inline parsing is allowed");
+    assert_eq!(
+        invalid_id.reason(),
+        WalletErrorReason::InvalidClientIdentifierPrefix
+    );
+
+    let wallet_nonce = parse_authorization_request_transport("wallet_nonce=abc&nonce=xyz", policy)
+        .expect_err("a wallet nonce belongs to a retrieved signed request");
+    assert_eq!(
+        wallet_nonce.reason(),
+        WalletErrorReason::UnexpectedWalletNonce
     );
 }

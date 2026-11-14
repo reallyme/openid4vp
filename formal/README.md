@@ -28,6 +28,21 @@ requirements for the other prefixes.
 [Wallet regression tests](../crates/wallet/src/jar_tests.rs) exercise exact
 subject and prefix matching through direct and transported signed requests.
 
+The [inline transport harness](../crates/wallet/src/transport_proofs.rs)
+checks all parsed identifier prefixes, missing and malformed identifiers,
+metadata-reference and wallet-nonce presence, and both settings of the
+deployment signature policy. Inline classification requires explicit
+permission and refuses signed trust profiles, the reserved browser-origin
+prefix, metadata references, and wallet nonces.
+The [unsigned DC API harness](../crates/wallet/src/unsigned_dc_api_request_proofs.rs)
+checks all response modes and combinations of endpoint, wallet nonce, and
+metadata-reference presence. Only the two browser response modes may use the
+unsigned receipt path, with no explicit endpoint, POST wallet nonce, or
+metadata reference. The harnesses cover the wallet policy decisions.
+[Parser tests](../crates/dc-api/src/request_tests.rs) separately check that the
+unsigned DC API protocol rejects a `request` wrapper and continues to ignore
+`client_id` and `expected_origins` as required by Appendix A.2.
+
 The JOSE adapter checks that each trust receipt authorizes the same key bytes
 passed to JWS verification. Its Kani harnesses exercise the production
 comparisons and their acceptance conditions.
@@ -119,7 +134,6 @@ cargo kani -p reallyme-openid4vp-wallet --features jose
 
 | Priority | Production boundary | Verification target |
 | --- | --- | --- |
-| P0 | [Wallet Request Object verification](../crates/wallet/src/verify_signed_request_object_with_jose.rs) | Check that permitted unsigned entry points cannot bypass signed request policy. |
 | P0 | [Verifier response validation](../crates/verifier/src/response.rs) and [holder binding](../crates/verifier/src/holder_binding.rs) | Use Kani to check that success requires the retained state, nonce, audience, and applicable authenticated evidence. Include the DC API origin path and ordered transaction-data digests. |
 | P0 | [DCQL selection](../crates/dcql/src/evaluate.rs) | Check the shared wallet and verifier coverage predicate against an independent reference for required and optional credential sets, alternatives, and unknown query IDs. Check format-specific credential and claim evidence at the verifier adapter boundary. |
 | P0 | [Wallet response construction](../crates/wallet/src/build_authorization_response.rs) | Check that query selection and transaction-bound presentation checks use the request and exact values that are serialized. Verifying user-approved claim scope requires the consent and issuance boundaries of the host wallet. |

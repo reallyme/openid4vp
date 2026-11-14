@@ -102,28 +102,24 @@ pub fn validate_unsigned_dc_api_request_with_transaction_data_policy(
     request: &AuthorizationRequestObject,
     transaction_data_policy: WalletTransactionDataPolicy<'_>,
 ) -> Result<VerifiedUnsignedDcApiRequest, WalletError> {
-    if !matches!(
+    validate_unsigned_dc_api_profile(
         request.response_mode,
-        Some(ResponseMode::DcApi | ResponseMode::DcApiJwt)
-    ) || request.response_uri.is_some()
-        || request.redirect_uri.is_some()
-        || request.wallet_nonce.is_some()
-        || request.nonce.is_empty()
-        || reallyme_openid4vp_types::validate_oauth_binding_value(&request.nonce).is_err()
-    {
+        request.response_uri.is_some(),
+        request.redirect_uri.is_some(),
+        request.wallet_nonce.is_some(),
+    )?;
+    if request.nonce.is_empty() {
         return Err(WalletError::new(
             WalletErrorReason::InvalidAuthorizationRequestTransport,
         ));
     }
+    reallyme_openid4vp_types::validate_oauth_binding_value(&request.nonce)
+        .map_err(|_| WalletError::new(WalletErrorReason::InvalidAuthorizationRequestTransport))?;
 
     validate_query(&request.dcql_query)
         .map_err(|_| WalletError::new(WalletErrorReason::InvalidAuthorizationRequestTransport))?;
 
-    if request.client_metadata_uri.is_some() {
-        return Err(WalletError::new(
-            WalletErrorReason::InvalidMetadataReference,
-        ));
-    }
+    validate_unsigned_dc_api_metadata_reference(request.client_metadata_uri.is_some())?;
 
     transaction_data_policy.validate(request)?;
     let untrusted_time_hint =
@@ -151,6 +147,45 @@ pub fn validate_unsigned_dc_api_request_with_transaction_data_policy(
         untrusted_time_hint,
     })
 }
+
+fn validate_unsigned_dc_api_profile(
+    response_mode: Option<ResponseMode>,
+    has_response_uri: bool,
+    has_redirect_uri: bool,
+    has_wallet_nonce: bool,
+) -> Result<(), WalletError> {
+    // Browser origin is sufficient only for responses delivered through DC
+    // API. A wallet nonce correlates a signed Request Object fetched by POST.
+    if !matches!(
+        response_mode,
+        Some(ResponseMode::DcApi | ResponseMode::DcApiJwt)
+    ) || has_response_uri
+        || has_redirect_uri
+        || has_wallet_nonce
+    {
+        return Err(WalletError::new(
+            WalletErrorReason::InvalidAuthorizationRequestTransport,
+        ));
+    }
+    Ok(())
+}
+
+fn validate_unsigned_dc_api_metadata_reference(
+    has_metadata_reference: bool,
+) -> Result<(), WalletError> {
+    // The metadata-by-reference extension requires trust evidence from the
+    // signed Request Object path.
+    if has_metadata_reference {
+        return Err(WalletError::new(
+            WalletErrorReason::InvalidMetadataReference,
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(kani)]
+#[path = "unsigned_dc_api_request_proofs.rs"]
+mod proofs;
 
 #[cfg(test)]
 #[path = "unsigned_dc_api_request_tests.rs"]
