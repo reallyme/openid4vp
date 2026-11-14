@@ -46,6 +46,12 @@ fn response_state_requires_exact_retained_value_and_presence() {
     );
     kani::cover!(!has_retained && has_returned && returned_len == 0 && actual.is_err());
     kani::cover!(
+        !has_retained
+            && has_returned
+            && returned_len == MIN_SESSION_BINDING_BYTES
+            && actual.is_err()
+    );
+    kani::cover!(
         has_retained
             && has_returned
             && retained_len == returned_len
@@ -65,6 +71,14 @@ fn response_state_requires_exact_retained_value_and_presence() {
             && has_returned
             && returned_len < retained_len
             && retained_len >= MIN_SESSION_BINDING_BYTES
+            && actual.is_err()
+    );
+    kani::cover!(
+        has_retained
+            && has_returned
+            && retained_len >= MIN_SESSION_BINDING_BYTES
+            && returned_len > retained_len
+            && returned.starts_with(retained)
             && actual.is_err()
     );
 }

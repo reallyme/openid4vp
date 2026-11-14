@@ -21,9 +21,7 @@ pub(crate) fn parse_transaction_data_binding(
 > {
     let algorithm = match payload.get("transaction_data_hashes_alg") {
         None => None,
-        Some(JsonValue::String(value)) if value == "sha-256" => {
-            Some(TransactionDataHashAlgorithm::Sha256)
-        }
+        Some(JsonValue::String(value)) => Some(parse_transaction_data_algorithm(value.as_bytes())?),
         Some(_) => return Err(invalid_holder_binding()),
     };
     let Some(values) = payload.get("transaction_data_hashes") else {
@@ -48,6 +46,17 @@ pub(crate) fn parse_transaction_data_binding(
     Ok((hashes, algorithm))
 }
 
+fn parse_transaction_data_algorithm(
+    wire_name: &[u8],
+) -> Result<TransactionDataHashAlgorithm, SdJwtFormatError> {
+    // Only a recognized wire name may become typed algorithm evidence.
+    // The verifier handles omission separately from an unsupported name.
+    match wire_name {
+        b"sha-256" => Ok(TransactionDataHashAlgorithm::Sha256),
+        _ => Err(invalid_holder_binding()),
+    }
+}
+
 fn invalid_holder_binding() -> SdJwtFormatError {
     SdJwtFormatError::new(SdJwtFormatErrorReason::InvalidHolderBinding)
 }
@@ -55,3 +64,7 @@ fn invalid_holder_binding() -> SdJwtFormatError {
 #[cfg(test)]
 #[path = "parse_transaction_data_binding_tests.rs"]
 mod tests;
+
+#[cfg(kani)]
+#[path = "transaction_data_algorithm_proofs.rs"]
+mod proofs;

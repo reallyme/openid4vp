@@ -8,8 +8,8 @@ use reallyme_openid4vp_dc_api::{
     build_redirect_session_transcript, CanonicalMdocHandoverCborEncoder, OpenId4VpRedirectHandover,
 };
 use reallyme_openid4vp_dcql::{
-    ClaimQuery, ClaimsPath, ClaimsPathComponent, CredentialFormat, CredentialQuery, DcqlQuery,
-    QueryId,
+    ClaimQuery, ClaimSet, ClaimValue, ClaimsPath, ClaimsPathComponent, CredentialFormat,
+    CredentialQuery, DcqlQuery, QueryId,
 };
 use reallyme_openid4vp_formats::mdoc::{
     MdocCertificatePathValidation, MdocIssuerCertificateResolver, VerifiedMdocClaim,
@@ -243,8 +243,9 @@ fn accepts_only_the_exact_dcql_document_type() {
 #[test]
 fn matches_mdoc_claim_paths_only_against_authenticated_disclosures() {
     let mut claims_session = session(CredentialFormat::MSO_MDOC);
+    let claim_id = QueryId::parse("surname").expect("test claim id parses");
     claims_session.dcql_query.credentials[0].claims = Some(vec![ClaimQuery {
-        id: None,
+        id: Some(claim_id.clone()),
         path: ClaimsPath(vec![
             ClaimsPathComponent::Name("org.iso.18013.5.1".to_owned()),
             ClaimsPathComponent::Name("family_name".to_owned()),
@@ -270,6 +271,50 @@ fn matches_mdoc_claim_paths_only_against_authenticated_disclosures() {
     };
     validate_supported_mdoc_query(claims_context, &verified)
         .expect("issuer-authenticated disclosure satisfies the requested claim");
+
+    let claim = &verified.disclosed_claims[0];
+    let mut other_document = verified.clone();
+    other_document.disclosed_claims[0].document_index = 1;
+    let mut split_path = verified.clone();
+    split_path.disclosed_claims = vec![
+        VerifiedMdocClaim {
+            element_identifier: "given_name".to_owned(),
+            ..claim.clone()
+        },
+        VerifiedMdocClaim {
+            namespace: "org.iso.18013.5.1.other".to_owned(),
+            ..claim.clone()
+        },
+    ];
+    for evidence in [&other_document, &split_path] {
+        let error = validate_supported_mdoc_query(claims_context, evidence)
+            .expect_err("one disclosure on document zero must supply the complete path");
+        assert_eq!(error.reason(), VerifierErrorReason::VpTokenQueryMismatch);
+    }
+
+    let requested = &mut claims_session.dcql_query.credentials[0];
+    requested.claim_sets = Some(vec![ClaimSet(vec![claim_id])]);
+    let alternatives_context = HolderBindingVerificationContext::new(
+        &claims_session,
+        &claims_session.dcql_query.credentials[0],
+        1_700_000_001,
+    );
+    let error = validate_supported_mdoc_query(alternatives_context, &verified)
+        .expect_err("an available claim cannot satisfy unsupported alternatives");
+    assert_eq!(error.reason(), VerifierErrorReason::VpTokenQueryMismatch);
+
+    let requested = &mut claims_session.dcql_query.credentials[0];
+    requested.claim_sets = None;
+    requested.claims.as_mut().expect("test claims exist")[0].values =
+        Some(vec![ClaimValue::String("Example".to_owned())]);
+    let constrained_context = HolderBindingVerificationContext::new(
+        &claims_session,
+        &claims_session.dcql_query.credentials[0],
+        1_700_000_001,
+    );
+    let error = validate_supported_mdoc_query(constrained_context, &verified)
+        .expect_err("claim presence cannot satisfy unsupported value constraints");
+    assert_eq!(error.reason(), VerifierErrorReason::VpTokenQueryMismatch);
 
     claims_session.dcql_query.credentials[0].claims = Some(vec![ClaimQuery {
         id: None,

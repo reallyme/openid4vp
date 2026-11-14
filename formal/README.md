@@ -63,14 +63,15 @@ retained value must meet the minimum length and OAuth binding syntax and the
 response must echo it byte for byte. Either one-sided omission returns
 `SessionMismatch`. Kani checks the length, presence, and exact comparison
 gate for independent byte sequences from zero to 17 bytes. This covers
-both sides of the 16-byte minimum. [Response tests](../crates/verifier/src/response_tests.rs)
+both sides of the 16-byte minimum and an otherwise exact echo with extra
+bytes. [Response tests](../crates/verifier/src/response_tests.rs)
 exercise the full validator, including the retained value's syntax check.
 
 The [transaction-data harnesses](../crates/verifier/src/transaction_data_binding_proofs.rs)
 check that authenticated holder-proof digests equal the retained sequence
 for the selected credential query in order, count, and bytes. The sequence
-harness models two query IDs, three retained rows, and zero to three claimed
-digests using small symbolic identifiers to represent digest equality. The
+harness models two query IDs, up to three retained rows, and up to three
+claimed digests using small symbolic identifiers to represent digest equality. The
 byte comparison harness checks a single pair of arbitrary 32-byte digests
 through the production constant-time comparison. The proofs cover
 interleaved queries, duplicate digests, and
@@ -78,6 +79,9 @@ rejection of reordered, missing, extra, and cross-query digests. SHA-256
 is the supported algorithm. Omitting the claim uses that default when the
 query has retained digests. With no retained digests for the selected query,
 the digest list must be empty and the algorithm claim must be absent.
+The [SD-JWT algorithm harness](../crates/formats/src/transaction_data_algorithm_proofs.rs)
+checks that an explicit wire name yields typed SHA-256 evidence only when
+it is exactly `sha-256`, using arbitrary byte strings up to eight bytes.
 [Response tests](../crates/verifier/src/response_transaction_data_tests.rs)
 exercise the production path with two credential queries and fixture claims
 from the format-verifier boundary. Hash computation and signature verification
@@ -109,6 +113,17 @@ in a three-entry allowlist model. JSON path traversal and signature verification
 are exercised by the [signed SD-JWT regression](../crates/formats/src/sd_jwt_query_tests.rs)
 with a missing disclosure, a satisfiable alternative, a JSON type mismatch,
 and a different requested format.
+
+The [mdoc harnesses](../crates/verifier/src/mdoc_query_evidence_proofs.rs)
+check the verifier's query gate after issuer and device authentication.
+One checks exact document type across zero, one, or two verified documents.
+The other models up to two required paths and two issuer-authenticated
+disclosures. Each required namespace and element must come from the same
+disclosure on document zero. Queries with claim-set alternatives, value
+constraints, or trusted-authority constraints fail closed. The models
+exercise prefix and case variants of identifier strings. [mdoc verifier
+tests](../crates/verifier/src/mdoc_holder_binding_tests.rs) exercise the
+mapping from query and verification-result fields to those checks.
 
 The JOSE adapter checks that each trust receipt authorizes the same key bytes
 passed to JWS verification. Its Kani harnesses exercise the production
@@ -196,6 +211,7 @@ from the repository root.
 ```sh
 cargo kani -p reallyme-openid4vp-wallet --features jose
 cargo kani -p reallyme-openid4vp-verifier
+cargo kani -p reallyme-openid4vp-formats
 cargo kani -p reallyme-openid4vp-dcql
 ```
 
@@ -203,7 +219,6 @@ cargo kani -p reallyme-openid4vp-dcql
 
 | Priority | Production boundary | Verification target |
 | --- | --- | --- |
-| P0 | [mdoc credential and claim evidence](../crates/verifier/src/mdoc_holder_binding.rs) | Verify exact document type and document-index, namespace, and element matching. Prove that the verifier rejects unsupported claim-set alternatives and value constraints. |
 | P0 | [Wallet response construction](../crates/wallet/src/build_authorization_response.rs) | Check that query selection and transaction-bound presentation checks use the request and exact values that are serialized. Verifying user-approved claim scope requires the consent and issuance boundaries of the host wallet. |
 | P1 | [Wallet response encryption](../crates/wallet/src/encrypt_authorization_response_with_jose.rs), [direct-post JWT handling](../crates/runtime/src/handle_direct_post_jwt.rs), and [mdoc holder binding](../crates/verifier/src/mdoc_holder_binding.rs) | Verify response-mode enforcement, verifier key selection, and session-transcript input selection. Use independent vectors for encodings. |
 

@@ -25,6 +25,14 @@ fn parses_exact_sha256_transaction_data_binding() {
 
     assert_eq!(hashes, vec![[11; SHA256_DIGEST_BYTES]]);
     assert_eq!(algorithm, Some(TransactionDataHashAlgorithm::Sha256));
+
+    let payload = json!({
+        "transaction_data_hashes": [bytes_to_base64url(&[11; SHA256_DIGEST_BYTES])]
+    });
+    let (hashes, algorithm) =
+        parse_transaction_data_binding(&payload).expect("binding without algorithm parses");
+    assert_eq!(hashes, vec![[11; SHA256_DIGEST_BYTES]]);
+    assert_eq!(algorithm, None);
 }
 
 #[test]
@@ -40,6 +48,10 @@ fn rejects_malformed_or_incomplete_transaction_data_binding() {
         json!({
             "transaction_data_hashes": [bytes_to_base64url(&[7; SHA256_DIGEST_BYTES])],
             "transaction_data_hashes_alg": "sha-512"
+        }),
+        json!({
+            "transaction_data_hashes": [bytes_to_base64url(&[7; SHA256_DIGEST_BYTES])],
+            "transaction_data_hashes_alg": null
         }),
         json!({
             "transaction_data_hashes": oversized,

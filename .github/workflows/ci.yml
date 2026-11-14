@@ -165,14 +165,23 @@ jobs:
             --harness validate_endpoint_binding::endpoint_binding_chain::proofs::jose_x509_requires_exact_signed_certificate_chain
           git diff --exit-code -- Cargo.lock
 
-      - name: Verify verifier response bindings
+      - name: Verify verifier response bindings and mdoc evidence
         run: |
           set -euo pipefail
           CARGO_NET_OFFLINE=true cargo kani -p reallyme-openid4vp-verifier --exact \
             --harness holder_binding::proofs::holder_binding_requires_retained_nonce_and_transport_audience \
             --harness response::state_proofs::response_state_requires_exact_retained_value_and_presence \
             --harness validate_transaction_data_binding::proofs::transaction_data_matches_selected_query_in_order \
-            --harness validate_transaction_data_binding::proofs::transaction_data_compares_every_digest_byte
+            --harness validate_transaction_data_binding::proofs::transaction_data_compares_every_digest_byte \
+            --harness mdoc_holder_binding::query_evidence_proofs::mdoc_requires_one_document_of_the_exact_requested_type \
+            --harness mdoc_holder_binding::query_evidence_proofs::mdoc_requires_each_complete_claim_path_on_the_verified_document
+          git diff --exit-code -- Cargo.lock
+
+      - name: Verify SD-JWT transaction-data algorithm
+        run: |
+          set -euo pipefail
+          CARGO_NET_OFFLINE=true cargo kani -p reallyme-openid4vp-formats --exact \
+            --harness parse_transaction_data_binding::proofs::transaction_data_algorithm_requires_exact_sha256_wire_name
           git diff --exit-code -- Cargo.lock
 
       - name: Verify shared DCQL selection and credential requirements

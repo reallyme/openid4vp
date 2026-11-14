@@ -281,7 +281,59 @@ fn validate_supported_mdoc_query(
     verified: &VerifiedMdocPresentation,
 ) -> Result<(), VerifierError> {
     let query = context.credential_query();
-    if query.claim_sets.is_some() || query.trusted_authorities.is_some() {
+    let requirements = query.claims.iter().flatten().map(|claim| {
+        let path = match claim.path.components() {
+            [ClaimsPathComponent::Name(namespace), ClaimsPathComponent::Name(element)] => {
+                Some(MdocClaimPath { namespace, element })
+            }
+            _ => None,
+        };
+        MdocClaimRequirement {
+            path,
+            has_value_constraints: claim.values.is_some(),
+        }
+    });
+    let disclosures = verified
+        .disclosed_claims
+        .iter()
+        .map(|claim| MdocClaimEvidence {
+            document_index: claim.document_index,
+            path: MdocClaimPath {
+                namespace: &claim.namespace,
+                element: &claim.element_identifier,
+            },
+        });
+    validate_mdoc_claim_requirements(
+        query.claim_sets.is_some(),
+        query.trusted_authorities.is_some(),
+        requirements,
+        disclosures,
+    )
+}
+
+#[derive(PartialEq, Eq)]
+struct MdocClaimPath<'a> {
+    namespace: &'a str,
+    element: &'a str,
+}
+
+struct MdocClaimRequirement<'a> {
+    path: Option<MdocClaimPath<'a>>,
+    has_value_constraints: bool,
+}
+
+struct MdocClaimEvidence<'a> {
+    document_index: usize,
+    path: MdocClaimPath<'a>,
+}
+
+fn validate_mdoc_claim_requirements<'a>(
+    has_claim_sets: bool,
+    has_trusted_authorities: bool,
+    requirements: impl IntoIterator<Item = MdocClaimRequirement<'a>>,
+    disclosures: impl Iterator<Item = MdocClaimEvidence<'a>> + Clone,
+) -> Result<(), VerifierError> {
+    if has_claim_sets || has_trusted_authorities {
         // Claim-set alternatives and trust-framework identifiers need their
         // own authenticated evaluation models. Never treat simple claim
         // presence or an issuer certificate path as a substitute.
@@ -289,11 +341,8 @@ fn validate_supported_mdoc_query(
             VerifierErrorReason::VpTokenQueryMismatch,
         ));
     }
-    let Some(claims) = query.claims.as_ref() else {
-        return Ok(());
-    };
-    for claim in claims {
-        if claim.values.is_some() {
+    for requirement in requirements {
+        if requirement.has_value_constraints {
             // Raw PID values deliberately remain in the verified mdoc envelope.
             // Exact-value constraints require a typed, privacy-preserving value
             // comparator rather than exposing them through generic metadata.
@@ -301,18 +350,17 @@ fn validate_supported_mdoc_query(
                 VerifierErrorReason::VpTokenQueryMismatch,
             ));
         }
-        let [ClaimsPathComponent::Name(namespace), ClaimsPathComponent::Name(element_identifier)] =
-            claim.path.components()
-        else {
+        let Some(path) = requirement.path else {
             return Err(VerifierError::new(
                 VerifierErrorReason::VpTokenQueryMismatch,
             ));
         };
-        if !verified.disclosed_claims.iter().any(|disclosed| {
-            disclosed.document_index == 0
-                && disclosed.namespace == *namespace
-                && disclosed.element_identifier == *element_identifier
-        }) {
+        // Only document zero can supply claims once the single-document
+        // check succeeds. Both path components must come from the same item.
+        if !disclosures
+            .clone()
+            .any(|disclosed| disclosed.document_index == 0 && disclosed.path == path)
+        {
             return Err(VerifierError::new(
                 VerifierErrorReason::VpTokenQueryMismatch,
             ));
@@ -383,9 +431,17 @@ fn validate_document_type(
         .credential_query()
         .meta
         .get("doctype_value")
-        .and_then(serde_json::Value::as_str)
-        .ok_or_else(|| VerifierError::new(VerifierErrorReason::VpTokenQueryMismatch))?;
-    if document_types.len() != 1 || document_types.first().map(String::as_str) != Some(expected) {
+        .and_then(serde_json::Value::as_str);
+    validate_single_mdoc_document_type(expected, document_types.iter().map(String::as_str))
+}
+
+fn validate_single_mdoc_document_type<'a>(
+    expected: Option<&str>,
+    mut document_types: impl Iterator<Item = &'a str>,
+) -> Result<(), VerifierError> {
+    if !expected.is_some_and(|expected| {
+        document_types.next() == Some(expected) && document_types.next().is_none()
+    }) {
         return Err(VerifierError::new(
             VerifierErrorReason::VpTokenQueryMismatch,
         ));
@@ -406,6 +462,10 @@ fn map_mdoc_error(error: MdocFormatError) -> VerifierError {
     };
     VerifierError::new(reason)
 }
+
+#[cfg(kani)]
+#[path = "mdoc_query_evidence_proofs.rs"]
+mod query_evidence_proofs;
 
 #[cfg(test)]
 #[path = "mdoc_holder_binding_tests.rs"]

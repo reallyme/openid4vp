@@ -22,6 +22,8 @@ fn transaction_data_matches_selected_query_in_order() {
     };
     let retained_digests = [shared_digest, other_digest, third_digest];
     let selected: [bool; ROWS] = kani::any();
+    let retained_count: usize = kani::any();
+    kani::assume(retained_count <= ROWS);
     let claimed_count: usize = kani::any();
     kani::assume(claimed_count <= ROWS);
     let algorithm = kani::any::<bool>().then_some(Sha256);
@@ -44,14 +46,20 @@ fn transaction_data_matches_selected_query_in_order() {
         let query_id = if selected[index] { "pid" } else { "other" };
         (query_id, Sha256, &retained_digests[index])
     });
-    let actual = validate_ordered_transaction_data(retained, "pid", claimed, algorithm, u8::eq);
+    let actual = validate_ordered_transaction_data(
+        retained[..retained_count].iter().copied(),
+        "pid",
+        claimed,
+        algorithm,
+        u8::eq,
+    );
 
     // Build the expected sequence from the symbolic assignments, independently
     // of the validator's query ID comparison and streaming consumption.
     let mut expected = [0; ROWS];
     let mut expected_count = 0;
     for index in 0..ROWS {
-        if selected[index] {
+        if index < retained_count && selected[index] {
             expected[expected_count] = retained_digests[index];
             expected_count += 1;
         }
@@ -71,26 +79,29 @@ fn transaction_data_matches_selected_query_in_order() {
     kani::cover!(expected_count > claimed_count && actual.is_err());
     kani::cover!(expected_count > 0 && expected_count < claimed_count && actual.is_err());
     kani::cover!(
-        expected_count == 0 && claimed_count == 0 && algorithm.is_none() && actual.is_ok()
+        retained_count == 0 && claimed_count == 0 && algorithm.is_none() && actual.is_ok()
     );
     kani::cover!(
         expected_count == 0 && claimed_count == 0 && algorithm.is_some() && actual.is_err()
     );
     kani::cover!(
-        selected == [true, false, true]
+        retained_count == ROWS
+            && selected == [true, false, true]
             && other_digest != third_digest
             && claimed == [shared_digest, other_digest]
             && actual.is_err()
     );
     kani::cover!(
-        selected == [true, false, true]
+        retained_count == ROWS
+            && selected == [true, false, true]
             && other_digest != shared_digest
             && shared_digest == third_digest
             && claimed == [shared_digest, shared_digest]
             && actual.is_ok()
     );
     kani::cover!(
-        selected == [true, true, false]
+        retained_count == ROWS
+            && selected == [true, true, false]
             && other_digest != shared_digest
             && claimed == [other_digest, shared_digest]
             && actual.is_err()
