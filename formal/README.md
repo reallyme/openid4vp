@@ -43,6 +43,19 @@ The key harnesses verify functional equality and rejection conditions.
 [JOSE regression tests](../crates/wallet/src/verify_signed_request_object_signing_key_tests.rs)
 exercise correctly signed requests with matching and mismatched receipts.
 
+The wallet checks verifier attestation claims after signature verification
+when the Request Object uses the `verifier_attestation` prefix. The
+[claim binding harness](../crates/wallet/src/verifier_attestation_proofs.rs)
+checks that the unprefixed signed client identifier equals the attestation
+subject and that a present `redirect_uris` claim requires a signed
+`redirect_uri` that exactly equals a list entry. Kani models optional claim
+presence, symbolic claim lengths and bytes up to four bytes, and lists of
+one to three entries. [Signed Request Object tests](../crates/wallet/src/verify_signed_request_object_attestation_tests.rs)
+check full URIs, transport parity, and the distinction between `redirect_uri`
+and `response_uri`. The attestation issuer, signature, and key authentication
+are supplied by the host verifier. The separate key harness above checks
+confirmation key equality and expiration in the JOSE adapter.
+
 The [X.509 chain harness](../crates/wallet/src/endpoint_binding_chain_proofs.rs)
 checks the comparison required before the wallet issues an X.509 trust receipt.
 The trusted chain and the decoded signed `x5c` chain must have the same number
@@ -106,7 +119,7 @@ cargo kani -p reallyme-openid4vp-wallet --features jose
 
 | Priority | Production boundary | Verification target |
 | --- | --- | --- |
-| P0 | [Wallet Request Object verification](../crates/wallet/src/verify_signed_request_object_with_jose.rs) | Check that attestation claims bind to the signed request and that permitted unsigned entry points cannot bypass signed request policy. |
+| P0 | [Wallet Request Object verification](../crates/wallet/src/verify_signed_request_object_with_jose.rs) | Check that permitted unsigned entry points cannot bypass signed request policy. |
 | P0 | [Verifier response validation](../crates/verifier/src/response.rs) and [holder binding](../crates/verifier/src/holder_binding.rs) | Use Kani to check that success requires the retained state, nonce, audience, and applicable authenticated evidence. Include the DC API origin path and ordered transaction-data digests. |
 | P0 | [DCQL selection](../crates/dcql/src/evaluate.rs) | Check the shared wallet and verifier coverage predicate against an independent reference for required and optional credential sets, alternatives, and unknown query IDs. Check format-specific credential and claim evidence at the verifier adapter boundary. |
 | P0 | [Wallet response construction](../crates/wallet/src/build_authorization_response.rs) | Check that query selection and transaction-bound presentation checks use the request and exact values that are serialized. Verifying user-approved claim scope requires the consent and issuance boundaries of the host wallet. |

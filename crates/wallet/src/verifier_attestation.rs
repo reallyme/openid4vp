@@ -142,27 +142,44 @@ pub(crate) fn validate_verifier_attestation_claim_binding(
     request: &AuthorizationRequestObject,
     attestation: &VerifiedVerifierAttestation,
 ) -> Result<(), WalletError> {
-    let Some(client_id) = request.client_id.as_ref() else {
+    validate_verifier_attestation_claims(
+        request
+            .client_id
+            .as_ref()
+            .map(|client_id| client_id.identifier().as_bytes()),
+        attestation.subject.as_bytes(),
+        request.redirect_uri.as_deref().map(str::as_bytes),
+        attestation
+            .redirect_uris
+            .as_ref()
+            .map(|uris| uris.iter().map(|uri| uri.as_bytes())),
+    )
+}
+
+fn validate_verifier_attestation_claims<'a>(
+    client_identifier: Option<&[u8]>,
+    attested_subject: &[u8],
+    request_redirect: Option<&[u8]>,
+    attested_redirects: Option<impl Iterator<Item = &'a [u8]>>,
+) -> Result<(), WalletError> {
+    let Some(identifier) = client_identifier else {
         return Err(WalletError::new(
             WalletErrorReason::InvalidClientIdentifierPrefix,
         ));
     };
-    if client_id.identifier() != attestation.subject {
+    if identifier != attested_subject {
         return Err(WalletError::new(
             WalletErrorReason::InvalidVerifierAttestation,
         ));
     }
-    if let Some(redirect_uris) = attestation.redirect_uris.as_ref() {
-        let Some(redirect_uri) = request.redirect_uri.as_deref() else {
-            return Err(WalletError::new(
-                WalletErrorReason::InvalidVerifierAttestation,
-            ));
-        };
-        if !redirect_uris.iter().any(|allowed| allowed == redirect_uri) {
-            return Err(WalletError::new(
-                WalletErrorReason::InvalidVerifierAttestation,
-            ));
-        }
+    // OpenID4VP 1.0 Final Section 5.9.3 binds the original redirect_uri
+    // string. URL normalization could treat an unlisted URI as authorized.
+    if attested_redirects.is_some_and(|mut redirects| {
+        !request_redirect.is_some_and(|requested| redirects.any(|allowed| allowed == requested))
+    }) {
+        return Err(WalletError::new(
+            WalletErrorReason::InvalidVerifierAttestation,
+        ));
     }
     Ok(())
 }
