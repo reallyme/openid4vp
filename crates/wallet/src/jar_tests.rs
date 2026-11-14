@@ -19,12 +19,13 @@ use crate::jar::{
     RequestObjectSignatureVerifier, WalletRequestTrustEvidence,
 };
 use crate::{
-    AuthorizationRequestTransport, VerifiedPlatformOrigin, VerifiedWalletRequest, WalletError,
-    WalletErrorReason, WalletInvocationContext, WalletTransactionDataPolicy,
+    parse_authorization_request_transport, verify_signed_request_object, RequestTransportPolicy,
+    VerifiedClientIdentifierBinding, VerifiedClientMetadataReference, VerifiedRequestObject,
+    VerifiedVerifierAttestation, VerifiedX509CertificateBinding, WalletAuthorizationRequest,
 };
 use crate::{
-    VerifiedClientMetadataReference, VerifiedRequestObject, VerifiedVerifierAttestation,
-    VerifiedX509CertificateBinding,
+    AuthorizationRequestTransport, VerifiedPlatformOrigin, VerifiedWalletRequest, WalletError,
+    WalletErrorReason, WalletInvocationContext, WalletTransactionDataPolicy,
 };
 
 const TEST_LEAF_CERTIFICATE_DER: &[u8] = b"test leaf certificate DER";
@@ -114,6 +115,22 @@ fn rejects_dcql_format_missing_from_verifier_metadata() {
 
 struct FixtureVerifier {
     request: AuthorizationRequestObject,
+    binding: Option<VerifiedClientIdentifierBinding>,
+}
+
+impl FixtureVerifier {
+    fn with_matching_trust(request: AuthorizationRequestObject) -> Self {
+        let subject = request
+            .client_id
+            .clone()
+            .expect("test client id is present");
+        let binding = VerifiedClientIdentifierBinding::new(subject, b"test verification key")
+            .expect("test subject supports a trust receipt");
+        Self {
+            request,
+            binding: Some(binding),
+        }
+    }
 }
 
 impl RequestObjectSignatureVerifier for FixtureVerifier {
@@ -123,17 +140,10 @@ impl RequestObjectSignatureVerifier for FixtureVerifier {
         _invocation: &crate::WalletInvocationContext,
         _now_unix: u64,
     ) -> Result<VerifiedRequestObject, WalletError> {
-        let client_id =
-            self.request.client_id.clone().ok_or_else(|| {
-                WalletError::new(WalletErrorReason::InvalidClientIdentifierPrefix)
-            })?;
         Ok(VerifiedRequestObject::new(
             self.request.clone(),
-            crate::WalletRequestTrustEvidence {
-                client_identifier_binding: Some(crate::VerifiedClientIdentifierBinding::new(
-                    client_id,
-                    b"test-key",
-                )?),
+            WalletRequestTrustEvidence {
+                client_identifier_binding: self.binding.clone(),
                 verifier_attestation: None,
                 client_metadata_reference: None,
                 x509_certificate_binding: None,
@@ -157,9 +167,7 @@ fn rejects_unbound_origin() {
 #[test]
 fn rejects_transport_client_id_mismatch() {
     let err = verify_request_transport(
-        &FixtureVerifier {
-            request: signed_dc_api_request(),
-        },
+        &FixtureVerifier::with_matching_trust(signed_dc_api_request()),
         AuthorizationRequestTransport::RequestJwt {
             jwt: "header.payload.signature".to_owned(),
             expected_client_id: Some("decentralized_identifier:did:example:other".to_owned()),
@@ -182,7 +190,7 @@ fn accepts_post_wallet_nonce_echo() {
     request.wallet_nonce = Some("wallet-nonce".to_owned());
 
     verify_request_transport(
-        &FixtureVerifier { request },
+        &FixtureVerifier::with_matching_trust(request),
         AuthorizationRequestTransport::RequestJwt {
             jwt: "header.payload.signature".to_owned(),
             expected_client_id: Some("decentralized_identifier:did:example:verifier".to_owned()),
@@ -200,7 +208,7 @@ fn rejects_post_wallet_nonce_mismatch() {
     request.wallet_nonce = Some("other".to_owned());
 
     let err = verify_request_transport(
-        &FixtureVerifier { request },
+        &FixtureVerifier::with_matching_trust(request),
         AuthorizationRequestTransport::RequestJwt {
             jwt: "header.payload.signature".to_owned(),
             expected_client_id: Some("decentralized_identifier:did:example:verifier".to_owned()),
@@ -223,7 +231,7 @@ fn rejects_unexpected_request_object_wallet_nonce() {
     request.wallet_nonce = Some("unexpected".to_owned());
 
     let err = verify_request_transport(
-        &FixtureVerifier { request },
+        &FixtureVerifier::with_matching_trust(request),
         AuthorizationRequestTransport::RequestJwt {
             jwt: "header.payload.signature".to_owned(),
             expected_client_id: Some("decentralized_identifier:did:example:verifier".to_owned()),
@@ -425,6 +433,67 @@ fn structurally_validates_subject_key_prefixes_without_authorizing_them() {
 
         validate_wallet_request_object(&request, Some("https://rp.example"), 11)
             .expect("the raw validator is diagnostic and does not issue a receipt");
+    }
+}
+
+#[test]
+fn signed_request_entry_points_require_trust_for_the_exact_client_identifier() {
+    const DID: &str = "decentralized_identifier:did:example:verifier";
+    const OTHER_DID: &str = "decentralized_identifier:did:example:other";
+    const FEDERATION: &str = "openid_federation:https://verifier.example";
+    const OTHER_FEDERATION: &str = "openid_federation:https://other.example";
+    const JWT: &str = "c2lnbmVk.cmVxdWVzdA.and0";
+
+    for (client_id, mismatched_subjects) in [
+        (DID, [OTHER_DID, FEDERATION]),
+        (FEDERATION, [OTHER_FEDERATION, DID]),
+    ] {
+        let subject = ClientIdentifier::parse(client_id).expect("test client id is valid");
+        let mut request = signed_dc_api_request();
+        request.client_id = Some(subject.clone());
+        // This transport is an OAuth invocation, so use a signed direct-post
+        // request that is otherwise acceptable on both entry points.
+        request.response_mode = Some(ResponseMode::DirectPostJwt);
+        request.response_uri = Some("https://verifier.example/response".to_owned());
+        request.expected_origins = None;
+        let invocation = WalletInvocationContext::ProtocolTransport;
+        let launch = format!("openid4vp://?client_id={client_id}&request={JWT}");
+
+        for receipt_subject in [
+            None,
+            Some(mismatched_subjects[0]),
+            Some(mismatched_subjects[1]),
+            Some(client_id),
+        ] {
+            let receipt = receipt_subject.map(|value| {
+                let client_id = ClientIdentifier::parse(value).expect("test subject is valid");
+                VerifiedClientIdentifierBinding::new(client_id, b"test verification key")
+                    .expect("test subject supports a trust receipt")
+            });
+            let verifier = FixtureVerifier {
+                request: request.clone(),
+                binding: receipt,
+            };
+            let direct = verify_signed_request_object(&verifier, JWT, &invocation, 11);
+            let transport =
+                parse_authorization_request_transport(&launch, RequestTransportPolicy::default())
+                    .expect("test launch is a valid by-value Request Object");
+            let transported = verify_request_transport(&verifier, transport, &invocation, 11);
+
+            for result in [direct, transported] {
+                if receipt_subject == Some(client_id) {
+                    let verified = result.expect("a matching trust receipt is accepted");
+                    assert_eq!(verified.request().client_id.as_ref(), Some(&subject));
+                } else {
+                    assert_eq!(
+                        result
+                            .expect_err("missing or mismatched trust is rejected")
+                            .reason(),
+                        WalletErrorReason::InvalidClientIdentifierTrustBinding
+                    );
+                }
+            }
+        }
     }
 }
 

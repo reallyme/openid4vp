@@ -45,10 +45,14 @@ impl VerifiedClientIdentifierBinding {
         })
     }
 
+    pub(crate) const fn subject(&self) -> &ClientIdentifier {
+        &self.subject
+    }
+
     #[cfg(feature = "jose")]
     pub(crate) fn validates(&self, subject: &ClientIdentifier, verification_key: &[u8]) -> bool {
         let actual: [u8; 32] = Sha256::digest(verification_key).into();
-        self.subject == *subject && bool::from(self.verification_key_sha256.ct_eq(&actual))
+        self.subject() == subject && bool::from(self.verification_key_sha256.ct_eq(&actual))
     }
 }
 

@@ -16,6 +16,22 @@ for honest acceptance and repeatable Request Object retrieval. Its acceptance
 theorem requires a matching wallet presentation over the retained session
 tuple or prior compromise of the corresponding holder key.
 
+## Rust Proofs
+
+The [wallet subject-binding harness](../crates/wallet/src/jar_client_identifier_proofs.rs)
+checks the production trust requirement used by the shared signed Request
+Object authorization path. Kani checks every supported prefix and the
+missing identifier case, with and without a matching trust subject. DID and
+federation require a match at this gate. Separate checks enforce the trust
+requirements for the other prefixes.
+
+[Wallet regression tests](../crates/wallet/src/jar_tests.rs) exercise exact
+subject and prefix matching through direct and transported signed requests.
+Signature verification, trust resolution, and signing-key binding belong to
+the JOSE adapter.
+
+## Session Store Model
+
 The TLC configuration explores three sessions, two workers, two browser
 bindings, and up to two distinct leases per session. One session exposes its
 result immediately upon commit. The other two require follow-back with
@@ -52,17 +68,24 @@ SHA-256 and runs both commands. Tamarin must verify its five expected lemmas.
 TLC must finish exploring the configured state space with all invariants and
 temporal properties satisfied.
 
+The Rust proof job uses [Kani 0.68.0](https://github.com/model-checking/kani/releases/tag/kani-0.68.0)
+and its pinned compiler. With that version installed, run the proof from the
+repository root.
+
+```sh
+cargo kani -p reallyme-openid4vp-wallet \
+  --exact --harness jar::client_identifier_proofs::signed_client_identifier_requires_matching_trust
+```
+
 ## Next Proof Targets
 
 | Priority | Production boundary | Verification target |
 | --- | --- | --- |
-| P0 | [Wallet Request Object verification](../crates/wallet/src/verify_signed_request_object_with_jose.rs) | Use Kani to check that verifier identity and trust evidence are scoped to the signed identifier, signing key, and selected client identifier prefix. Check signed and permitted unsigned entry points for downgrade handling. |
+| P0 | [Wallet Request Object verification](../crates/wallet/src/verify_signed_request_object_with_jose.rs) | Extend the signed subject proof with JOSE verification-key binding and the trust evidence specific to X.509 and verifier attestation. Check permitted unsigned entry points for downgrade handling. |
 | P0 | [Verifier response validation](../crates/verifier/src/response.rs) and [holder binding](../crates/verifier/src/holder_binding.rs) | Use Kani to check that success requires the retained state, nonce, audience, and applicable authenticated evidence. Include the DC API origin path and ordered transaction-data digests. |
 | P0 | [DCQL selection](../crates/dcql/src/evaluate.rs) | Check the shared wallet and verifier coverage predicate against an independent reference for required and optional credential sets, alternatives, and unknown query IDs. Check format-specific credential and claim evidence at the verifier adapter boundary. |
 | P0 | [Wallet response construction](../crates/wallet/src/build_authorization_response.rs) | Check that query selection and transaction-bound presentation checks use the request and exact values that are serialized. Verifying user-approved claim scope requires the consent and issuance boundaries of the host wallet. |
 | P1 | [Wallet response encryption](../crates/wallet/src/encrypt_authorization_response_with_jose.rs), [direct-post JWT handling](../crates/runtime/src/handle_direct_post_jwt.rs), and [mdoc holder binding](../crates/verifier/src/mdoc_holder_binding.rs) | Verify response-mode enforcement, verifier key selection, and session-transcript input selection. Use independent vectors for encodings. |
 
-Run future Kani harnesses against production decision functions with a Kani
-release whose compiler supports the workspace and locked dependencies.
 Extend the storage model with crash and recovery transitions when a concrete
 durable adapter and its recovery semantics are available.

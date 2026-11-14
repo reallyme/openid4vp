@@ -123,6 +123,41 @@ jobs:
       - name: Check verifier session-store invariants
         run: scripts/check-verifier-session-store.sh
 
+  rust-proofs:
+    name: Rust wallet proofs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Kani and compiler
+        env:
+          KANI_VERSION: "0.68.0"
+          KANI_BUNDLE_SHA256: 32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3
+          KANI_TOOLCHAIN: nightly-2026-08-21
+        run: |
+          set -euo pipefail
+          cargo install --locked --version "=${KANI_VERSION}" kani-verifier
+          rustup toolchain install --profile minimal "${KANI_TOOLCHAIN}"
+          bundle="${RUNNER_TEMP}/kani-${KANI_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          curl --fail --location --silent --show-error \
+            "https://github.com/model-checking/kani/releases/download/kani-${KANI_VERSION}/${bundle##*/}" \
+            --output "${bundle}"
+          echo "${KANI_BUNDLE_SHA256}  ${bundle}" | sha256sum --check --strict
+          toolchain="$(rustc "+${KANI_TOOLCHAIN}" --print sysroot)"
+          cargo kani setup --use-local-bundle "${bundle}" --use-local-toolchain "${toolchain}"
+          cargo "+${KANI_TOOLCHAIN}" fetch --locked
+
+      - name: Verify signed wallet subject binding
+        run: |
+          set -euo pipefail
+          CARGO_NET_OFFLINE=true cargo kani -p reallyme-openid4vp-wallet \
+            --exact --harness jar::client_identifier_proofs::signed_client_identifier_requires_matching_trust
+          git diff --exit-code -- Cargo.lock
+
   rust:
     name: Rust workspace
     runs-on: ubuntu-24.04

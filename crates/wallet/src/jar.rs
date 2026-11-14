@@ -398,7 +398,13 @@ pub(crate) fn finish_verified_request_object_with_transaction_data_policy(
     transaction_data_policy: WalletTransactionDataPolicy<'_>,
 ) -> Result<VerifiedWalletRequest, WalletError> {
     let (request, evidence, temporal_policy) = verified.into_parts();
-    validate_client_identifier_trust_binding(&request, &evidence)?;
+    validate_client_identifier_trust_binding(
+        request.client_id.as_ref(),
+        evidence
+            .client_identifier_binding
+            .as_ref()
+            .map(VerifiedClientIdentifierBinding::subject),
+    )?;
     validate_wallet_request_object_with_evidence_and_policies(
         &request,
         invocation.expected_origin(),
@@ -458,33 +464,23 @@ pub fn verify_request_transport_with_transaction_data_policy(
     };
 
     let verified = verifier.verify_request_object(jwt, invocation, now_unix)?;
-    let (request, evidence, temporal_policy) = verified.into_parts();
-    validate_transport_client_id_binding(expected_client_id.as_deref(), &request)?;
-    validate_transport_wallet_nonce_binding(expected_wallet_nonce.as_deref(), &request)?;
-    validate_wallet_request_object_with_evidence_and_policies(
-        &request,
-        invocation.expected_origin(),
+    validate_transport_client_id_binding(expected_client_id.as_deref(), &verified.request)?;
+    validate_transport_wallet_nonce_binding(expected_wallet_nonce.as_deref(), &verified.request)?;
+    // Transport correlation is an additional check on the signed request.
+    // Issue the wallet receipt through the same trust policy as direct JAR.
+    finish_verified_request_object_with_transaction_data_policy(
+        verified,
+        invocation,
         now_unix,
-        &evidence,
-        temporal_policy,
         transaction_data_policy,
-    )?;
-    let x509_request_signer =
-        evidence
-            .x509_certificate_binding
-            .as_ref()
-            .map(|binding| VerifiedX509RequestSigner {
-                leaf_certificate_sha256: *binding.leaf_certificate_sha256(),
-                chain: binding.certificate_chain().clone(),
-                trust_context: binding.trust_context().clone(),
-            });
-    Ok(VerifiedWalletRequest {
-        request,
-        x509_request_signer,
-    })
+    )
 }
 
 include!("jar_validation.rs");
+
+#[cfg(kani)]
+#[path = "jar_client_identifier_proofs.rs"]
+mod client_identifier_proofs;
 
 #[cfg(test)]
 #[path = "jar_tests.rs"]

@@ -241,18 +241,29 @@ fn validate_wallet_request_object_with_evidence_and_policies(
 }
 
 fn validate_client_identifier_trust_binding(
-    request: &AuthorizationRequestObject,
-    evidence: &WalletRequestTrustEvidence,
+    client_id: Option<&ClientIdentifier>,
+    trusted_subject: Option<&ClientIdentifier>,
 ) -> Result<(), WalletError> {
-    let Some(client_id) = request.client_id.as_ref() else {
+    let has_matching_subject = client_id.is_some_and(|client_id| trusted_subject == Some(client_id));
+    validate_client_identifier_trust_policy(
+        client_id.map(ClientIdentifier::prefix),
+        has_matching_subject,
+    )
+}
+
+fn validate_client_identifier_trust_policy(
+    prefix: Option<ClientIdentifierPrefix>,
+    has_matching_subject: bool,
+) -> Result<(), WalletError> {
+    let Some(prefix) = prefix else {
         return Err(WalletError::new(
             WalletErrorReason::InvalidClientIdentifierPrefix,
         ));
     };
     if matches!(
-        client_id.prefix(),
+        prefix,
         ClientIdentifierPrefix::OpenIdFederation | ClientIdentifierPrefix::DecentralizedIdentifier
-    ) && evidence.client_identifier_binding.is_none()
+    ) && !has_matching_subject
     {
         return Err(WalletError::new(
             WalletErrorReason::InvalidClientIdentifierTrustBinding,
