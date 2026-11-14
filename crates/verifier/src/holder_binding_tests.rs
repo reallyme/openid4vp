@@ -9,7 +9,8 @@ use reallyme_openid4vp_types::{ClientIdentifier, TransactionDataHashAlgorithm};
 use zeroize::Zeroize;
 
 use crate::holder_binding::{
-    validate_holder_binding_claims, validate_holder_binding_claims_for_query,
+    expected_holder_binding_audience, validate_holder_binding_claims,
+    validate_holder_binding_claims_for_query,
 };
 use crate::{HolderBindingClaims, RequestBinding, TransactionDataBinding, VerifierErrorReason};
 
@@ -41,6 +42,35 @@ fn accepts_matching_holder_binding_claims() {
 
     validate_holder_binding_claims(&binding(), &claims, 10)
         .expect("matching holder binding claims validate");
+}
+
+#[test]
+fn holder_binding_audience_matches_client_identifier_wire_format() {
+    for client_id in [
+        "registered-client",
+        "redirect_uri:https://verifier.example/cb",
+        "decentralized_identifier:did:example:verifier",
+        "openid_federation:https://verifier.example",
+        "verifier_attestation:verifier.example",
+        "x509_san_dns:verifier.example",
+        "x509_hash:fingerprint",
+        "origin:https://verifier.example",
+    ] {
+        let mut binding = binding();
+        binding.client_id = ClientIdentifier::parse(client_id).expect("test client id is valid");
+        let claims = HolderBindingClaims {
+            audience: vec![client_id.to_owned()],
+            nonce: binding.nonce.clone(),
+            expiration_unix: 0,
+            issued_at_unix: 10,
+            sd_hash: None,
+            transaction_data_hashes: Vec::new(),
+            transaction_data_hashes_alg: None,
+        };
+        assert_eq!(expected_holder_binding_audience(&binding), client_id);
+        validate_holder_binding_claims(&binding, &claims, 10)
+            .expect("the entire wire client identifier is the audience without a browser origin");
+    }
 }
 
 #[test]

@@ -5,12 +5,12 @@
 use core::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize};
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use reallyme_openid4vp_dcql::QueryId;
 use reallyme_openid4vp_types::TransactionDataHashAlgorithm;
 
-use crate::compare_secret::constant_time_str_eq;
+use crate::compare_secret::constant_time_bytes_eq;
 use crate::validate_transaction_data_binding::validate_transaction_data_binding;
 use crate::{RequestBinding, VerifierError, VerifierErrorReason};
 
@@ -107,28 +107,13 @@ pub(crate) fn validate_holder_binding_claims_for_query(
     claims: &HolderBindingClaims,
     now_unix: u64,
 ) -> Result<(), VerifierError> {
-    if claims.audience.is_empty() || claims.nonce.is_empty() {
-        return Err(VerifierError::new(
-            VerifierErrorReason::MissingHolderBindingClaim,
-        ));
-    }
-
-    let expected_audience = expected_holder_binding_audience(binding);
-    if !claims
-        .audience
-        .iter()
-        .any(|audience| audience == &expected_audience)
-    {
-        return Err(VerifierError::new(
-            VerifierErrorReason::HolderBindingAudienceMismatch,
-        ));
-    }
-
-    if !constant_time_str_eq(&claims.nonce, &binding.nonce) {
-        return Err(VerifierError::new(
-            VerifierErrorReason::HolderBindingNonceMismatch,
-        ));
-    }
+    validate_holder_binding_session_claims(
+        binding.dc_api_origin.as_deref(),
+        || Zeroizing::new(binding.client_id.to_wire_value()),
+        binding.nonce.as_bytes(),
+        claims.audience.iter().map(|value| value.as_bytes()),
+        claims.nonce.as_bytes(),
+    )?;
 
     if claims.expiration_unix != 0
         && (claims.expiration_unix <= now_unix || claims.expiration_unix > binding.expiry_unix)
@@ -148,6 +133,51 @@ pub(crate) fn validate_holder_binding_claims_for_query(
     Ok(())
 }
 
+fn validate_holder_binding_session_claims<'a, C: AsRef<str>>(
+    dc_api_origin: Option<&str>,
+    client_identifier: impl FnOnce() -> C,
+    retained_nonce: &[u8],
+    audiences: impl ExactSizeIterator<Item = &'a [u8]>,
+    proof_nonce: &[u8],
+) -> Result<(), VerifierError> {
+    if audiences.len() == 0 || proof_nonce.is_empty() {
+        return Err(VerifierError::new(
+            VerifierErrorReason::MissingHolderBindingClaim,
+        ));
+    }
+
+    // The browser origin determines the audience even for signed DC API.
+    let client_identifier = dc_api_origin.is_none().then(client_identifier);
+    let mut audience_matches = false;
+    for audience in audiences {
+        let matches = match dc_api_origin {
+            Some(origin) => {
+                audience.strip_prefix(ORIGIN_AUDIENCE_PREFIX.as_bytes()) == Some(origin.as_bytes())
+            }
+            None => client_identifier
+                .as_ref()
+                .is_some_and(|identifier| audience == identifier.as_ref().as_bytes()),
+        };
+        if matches {
+            audience_matches = true;
+            break;
+        }
+    }
+    if !audience_matches {
+        return Err(VerifierError::new(
+            VerifierErrorReason::HolderBindingAudienceMismatch,
+        ));
+    }
+    if !constant_time_bytes_eq(proof_nonce, retained_nonce) {
+        return Err(VerifierError::new(
+            VerifierErrorReason::HolderBindingNonceMismatch,
+        ));
+    }
+    Ok(())
+}
+
+const ORIGIN_AUDIENCE_PREFIX: &str = "origin:";
+
 /// Resolve the one audience value used by both format-level JWT verification
 /// and protocol-level holder-binding validation.
 ///
@@ -158,7 +188,7 @@ pub(crate) fn validate_holder_binding_claims_for_query(
 pub(crate) fn expected_holder_binding_audience(binding: &RequestBinding) -> String {
     binding.dc_api_origin.as_ref().map_or_else(
         || binding.client_id.to_wire_value(),
-        |origin| ["origin:", origin.as_str()].concat(),
+        |origin| [ORIGIN_AUDIENCE_PREFIX, origin.as_str()].concat(),
     )
 }
 
@@ -178,6 +208,10 @@ where
         Audience::Many(values) => Ok(values),
     }
 }
+
+#[cfg(kani)]
+#[path = "holder_binding_proofs.rs"]
+mod proofs;
 
 #[cfg(test)]
 #[path = "holder_binding_tests.rs"]

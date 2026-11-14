@@ -5,5 +5,9 @@
 use subtle::ConstantTimeEq;
 
 pub(crate) fn constant_time_str_eq(left: &str, right: &str) -> bool {
-    bool::from(left.as_bytes().ct_eq(right.as_bytes()))
+    constant_time_bytes_eq(left.as_bytes(), right.as_bytes())
+}
+
+pub(crate) fn constant_time_bytes_eq(left: &[u8], right: &[u8]) -> bool {
+    bool::from(left.ct_eq(right))
 }

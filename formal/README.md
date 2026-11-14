@@ -43,6 +43,19 @@ metadata reference. The harnesses cover the wallet policy decisions.
 unsigned DC API protocol rejects a `request` wrapper and continues to ignore
 `client_id` and `expected_origins` as required by Appendix A.2.
 
+The [verifier holder-binding harness](../crates/verifier/src/holder_binding_proofs.rs)
+checks the gate that binds decoded holder-proof claims to the retained session.
+The proof requires a nonempty nonce that exactly matches the retained nonce
+and an audience entry equal to the full wire client identifier, or
+`origin:<browser origin>` when the session has a DC API origin. It uses an
+X.509 client identifier and an HTTPS browser origin with a nondefault port,
+lists of zero to three modeled audience values, a symbolic 16-byte retained
+nonce, and symbolic proof nonces of zero to 16 bytes. The proof covers the
+claim comparison. [Response tests](../crates/verifier/src/response_tests.rs)
+exercise the call from response validation with a fixture that supplies
+authenticated claims. Expiration, cryptographic verification, response
+state, and transaction-data binding are outside this harness.
+
 The JOSE adapter checks that each trust receipt authorizes the same key bytes
 passed to JWS verification. Its Kani harnesses exercise the production
 comparisons and their acceptance conditions.
@@ -123,18 +136,19 @@ TLC must finish exploring the configured state space with all invariants and
 temporal properties satisfied.
 
 The Rust proof job uses [Kani 0.68.0](https://github.com/model-checking/kani/releases/tag/kani-0.68.0)
-and its pinned compiler. With that version installed, run the wallet proofs
+and its pinned compiler. With that version installed, run the Rust proofs
 from the repository root.
 
 ```sh
 cargo kani -p reallyme-openid4vp-wallet --features jose
+cargo kani -p reallyme-openid4vp-verifier
 ```
 
 ## Next Proof Targets
 
 | Priority | Production boundary | Verification target |
 | --- | --- | --- |
-| P0 | [Verifier response validation](../crates/verifier/src/response.rs) and [holder binding](../crates/verifier/src/holder_binding.rs) | Use Kani to check that success requires the retained state, nonce, audience, and applicable authenticated evidence. Include the DC API origin path and ordered transaction-data digests. |
+| P0 | [Verifier response validation](../crates/verifier/src/response.rs) and [transaction-data binding](../crates/verifier/src/validate_transaction_data_binding.rs) | Prove that response state matches the retained session, including optional-state rules. Verify that authenticated transaction-data digests match the selected query in exact order and count, with the expected algorithm. |
 | P0 | [DCQL selection](../crates/dcql/src/evaluate.rs) | Check the shared wallet and verifier coverage predicate against an independent reference for required and optional credential sets, alternatives, and unknown query IDs. Check format-specific credential and claim evidence at the verifier adapter boundary. |
 | P0 | [Wallet response construction](../crates/wallet/src/build_authorization_response.rs) | Check that query selection and transaction-bound presentation checks use the request and exact values that are serialized. Verifying user-approved claim scope requires the consent and issuance boundaries of the host wallet. |
 | P1 | [Wallet response encryption](../crates/wallet/src/encrypt_authorization_response_with_jose.rs), [direct-post JWT handling](../crates/runtime/src/handle_direct_post_jwt.rs), and [mdoc holder binding](../crates/verifier/src/mdoc_holder_binding.rs) | Verify response-mode enforcement, verifier key selection, and session-transcript input selection. Use independent vectors for encodings. |

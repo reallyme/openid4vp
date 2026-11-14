@@ -169,6 +169,97 @@ fn accepts_response_matching_session() {
     .expect("response matches session");
 }
 
+struct FixedClaimsVerifier(HolderBindingClaims);
+
+impl HolderBindingVerifier for FixedClaimsVerifier {
+    fn verify_holder_binding(
+        &self,
+        _presentation: &PresentationValue,
+        _context: HolderBindingVerificationContext<'_>,
+    ) -> Result<VerifiedHolderBinding, VerifierError> {
+        Ok(VerifiedHolderBinding::new(
+            self.0.clone(),
+            VerifiedDisclosureSet::Derived,
+            VerifiedTrustProvenance::VerifiedDerivedProof,
+        ))
+    }
+}
+
+#[test]
+fn response_rechecks_authenticated_claims_against_the_retained_session() {
+    const CLIENT_AUDIENCE: &str = "x509_san_dns:verifier.example";
+    const BROWSER_ORIGIN: &str = "https://verifier.example:8443";
+    const ORIGIN_AUDIENCE: &str = "origin:https://verifier.example:8443";
+    const NONCE: &str = "0123456789abcdef";
+
+    for uses_browser in [false, true] {
+        let mut session = session();
+        let (expected_audience, other_transport_audience) = if uses_browser {
+            session.response_mode = reallyme_openid4vp_types::ResponseMode::DcApi;
+            session.binding.response_uri = None;
+            session.binding.dc_api_origin = Some(BROWSER_ORIGIN.to_owned());
+            session.state = None;
+            (ORIGIN_AUDIENCE, CLIENT_AUDIENCE)
+        } else {
+            (CLIENT_AUDIENCE, ORIGIN_AUDIENCE)
+        };
+        let response = AuthorizationResponse::single(
+            QueryId::parse("pid").expect("test query id is valid"),
+            vec![PresentationValue::Compact("presentation".to_owned())],
+            session.state.clone(),
+        )
+        .expect("test response is valid");
+
+        // Keep the format verifier's output independent of the session so this
+        // exercises the protocol check even after the adapter authenticates a proof.
+        for (audience, nonce, expected_error) in [
+            (
+                vec![other_transport_audience, expected_audience],
+                NONCE,
+                None,
+            ),
+            (
+                vec![other_transport_audience],
+                NONCE,
+                Some(VerifierErrorReason::HolderBindingAudienceMismatch),
+            ),
+            (
+                vec![expected_audience],
+                "0123456789abcdee",
+                Some(VerifierErrorReason::HolderBindingNonceMismatch),
+            ),
+            (
+                vec![if uses_browser {
+                    "origin:https://verifier.example"
+                } else {
+                    "verifier.example"
+                }],
+                NONCE,
+                Some(VerifierErrorReason::HolderBindingAudienceMismatch),
+            ),
+        ] {
+            let verifier = FixedClaimsVerifier(HolderBindingClaims {
+                audience: audience.into_iter().map(str::to_owned).collect(),
+                nonce: nonce.to_owned(),
+                expiration_unix: 90,
+                issued_at_unix: 10,
+                sd_hash: None,
+                transaction_data_hashes: Vec::new(),
+                transaction_data_hashes_alg: None,
+            });
+            let result = diagnose_authorization_response_with_options(
+                &session,
+                &response,
+                10,
+                ResponseValidationOptions {
+                    holder_binding_verifier: Some(&verifier),
+                },
+            );
+            assert_eq!(result.err().map(VerifierError::reason), expected_error);
+        }
+    }
+}
+
 #[test]
 fn rejects_credential_revocation_reported_by_format_verifier() {
     let response = AuthorizationResponse::single(
