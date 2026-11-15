@@ -43,6 +43,14 @@ metadata reference. The harnesses cover the wallet policy decisions.
 unsigned DC API protocol rejects a `request` wrapper and continues to ignore
 `client_id` and `expected_origins` as required by Appendix A.2.
 
+The [retrieved Request Object harnesses](../crates/wallet/src/jar_transport_binding_proofs.rs)
+check the exact full wire `client_id` and both value and presence of
+`wallet_nonce` before the wallet issues a verified request receipt.
+The client identifier model varies both fields among two prefixed
+identifiers and an unprefixed variant. The nonce comparison checks
+arbitrary byte strings up to 17 bytes. [Wallet regressions](../crates/wallet/src/jar_tests.rs)
+exercise these checks on the signed-request transport.
+
 The [verifier holder-binding harness](../crates/verifier/src/holder_binding_proofs.rs)
 checks the gate that binds decoded holder-proof claims to the retained session.
 The proof requires a nonempty nonce that exactly matches the retained nonce
@@ -183,6 +191,19 @@ error fallback, and real JWE decryption with a protected `kid` that names
 a different session. Host-provided resolvers receive the verified route
 context and enforce their own key-storage policy.
 
+The [request-binding freshness harness](../crates/verifier/src/binding_freshness_proofs.rs)
+checks all three independent 64-bit timestamps. The clock and request time
+must be nonzero. The request time may equal the verification time, which
+must strictly precede expiry. [Binding tests](../crates/verifier/src/binding_tests.rs)
+exercise the concrete endpoint validators.
+
+The [protobuf operation harness](../crates/proto-codec/src/operation_boundary_proofs.rs)
+checks the shared admission gate after binary or ProtoJSON decoding. It
+covers arbitrary 32-bit versions, missing operations, reserved authorization
+operations, and normalization failures. Only present non-authorizing
+operations in version 1 reach normalization. [Wire regressions](../crates/proto-codec/tests/operation_tests.rs)
+exercise both encodings with an Authorization Response operation.
+
 The JOSE adapter checks that each trust receipt authorizes the same key bytes
 passed to JWS verification. Its Kani harnesses exercise the production
 comparisons and their acceptance conditions.
@@ -246,6 +267,22 @@ exercise successful redemption, wrong-browser and replay rejection,
 expiration, and retry after atomic commit failure through the HTTP entry
 point with a test store.
 
+The plain and encrypted direct-post handlers use the same
+[reservation flow](../crates/runtime/src/handle_direct_post.rs).
+The [transition harnesses](../crates/runtime/src/response_session_transitions_proofs.rs)
+check the runtime sequence for symbolic validation, commit, and release
+outcomes. The flow maps to the model as follows.
+
+| Model operation | Runtime behavior |
+| --- | --- |
+| `Reserve` | The store returns a fresh lease and its retained session snapshot. A snapshot that differs from the route's loaded session is released before validation. |
+| `Commit` | Validation uses the reserved snapshot. Only a successful validation can reach commit, which uses that same lease and its session to publish the result and response code. |
+| `CommitError` then `Release` | A failing commit leaves the row unchanged by contract. The runtime asks the store to release the same lease. Decryption, validation, and success-response preparation failures go directly to release. A store error during release is returned to the caller. |
+| `HoldsReservation` | Both release and commit require the active lease ID. The test store covers an old lease against a new lease for the same snapshot, followed by a successful commit with the current lease. |
+
+The durable commit precedes delivery of the HTTP response and optional
+evidence recording. Those operations cannot reopen a committed session.
+
 ## Checking
 
 From the repository root, use Tamarin 1.12.0 and Maude 3.5.1 on `PATH`,
@@ -272,13 +309,17 @@ cargo kani -p reallyme-openid4vp-verifier
 cargo kani -p reallyme-openid4vp-formats
 cargo kani -p reallyme-openid4vp-dcql
 cargo kani -p reallyme-openid4vp-runtime
+cargo kani -p reallyme-openid4vp-proto-codec
 ```
 
-## Next Proof Targets
+## Deployment Proof Obligations
 
-| Priority | Production boundary | Verification target |
-| --- | --- | --- |
-| P0 | [Runtime session transitions](../crates/runtime/src/handle_direct_post_jwt.rs) | Verify that Rust response handling follows the existing session-store model. Cover release on failure, commit only after validation under the same reservation, and rejection of stale reservations. |
+Check the concrete durable `VerifierSessionStore` against the model once the
+adapter and its persistence semantics are available. Cover concurrent updates,
+crash recovery, and cancellation or lease expiry when supported by the adapter.
 
-Extend the storage model with crash and recovery transitions when a concrete
-durable adapter and its recovery semantics are available.
+The wallet host owns user consent. Its proof needs to bind approval to the
+verifier, request, and permitted claims, check that the actual presentation
+discloses only the approved scope, and enforce single-use approval where
+required. The protocol response builder checks the supplied presentations
+against the retained request and transaction data.

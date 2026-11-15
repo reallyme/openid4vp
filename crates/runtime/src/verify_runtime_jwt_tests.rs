@@ -40,13 +40,14 @@ fn direct_post_jwt_decryption_is_bound_to_the_hosted_session_key() {
     };
 
     for (expected_session_key, status) in [("session", 200), ("another-session-key", 400)] {
+        let sessions = Arc::new(FixtureSessionStore::with_response_mode(ResponseMode::DirectPostJwt));
         let runtime = VerifierHttpRuntime::new(
             Arc::new(VerifierRuntimeService::new(
                 config_with_holder_binding().with_response_jwt_decryptor(Arc::new(
                     SessionBoundResponseJwtDecryptor { expected_session_key },
                 )),
             )),
-            Arc::new(FixtureSessionStore::with_response_mode(ResponseMode::DirectPostJwt)),
+            sessions.clone(),
             Arc::new(FixtureRequestObjectStore),
             Arc::new(FixtureClock),
         );
@@ -55,6 +56,15 @@ fn direct_post_jwt_decryption_is_bound_to_the_hosted_session_key() {
             &request,
         );
         assert_eq!(response.status, status);
+        if status == 400 {
+            assert!(sessions.persisted_outcome().is_none());
+            let retry = sessions
+                .reserve_session("session")
+                .expect("a decryption failure releases the reservation");
+            sessions.release_session("session", &retry).expect("the retry can release");
+        } else {
+            assert!(sessions.persisted_outcome().is_some());
+        }
     }
 }
 

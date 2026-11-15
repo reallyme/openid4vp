@@ -101,38 +101,10 @@ fn handle_encrypted_response(
         ));
     };
     let (reservation, decryption_context) = context.reserve_encrypted_session()?;
-    let response = match decryptor.decrypt_authorization_response_jwt(jwt, decryption_context) {
-        Ok(response) => response,
-        Err(error) => {
-            context.release_session(&reservation)?;
-            return Err(error);
-        }
-    };
-    let verified = match validate_authorization_response_for_session(
-        service,
-        &response,
-        context.session,
-        context.now_unix,
-    ) {
-        Ok(verified) => verified,
-        Err(error) => {
-            context.release_session(&reservation)?;
-            return Err(error);
-        }
-    };
-    let response_code =
-        match context.commit_verified_response(&reservation, raw_inbound_body, verified) {
-            Ok(response_code) => response_code,
-            Err(error) => {
-                context.release_session(&reservation)?;
-                return Err(error);
-            }
-        };
-    crate::build_direct_post_success_response::direct_post_success_response(
-        context.session.post_response_redirect_uri.as_ref(),
-        Some(&response_code),
-    )
-    .map(RuntimeHttpResponse::accepted)
+    context.complete_reserved_response(reservation, raw_inbound_body, |session| {
+        let response = decryptor.decrypt_authorization_response_jwt(jwt, decryption_context)?;
+        validate_authorization_response_for_session(service, &response, session, context.now_unix)
+    })
 }
 
 fn validate_compact_jwe(jwt: &str) -> Result<(), RuntimeError> {

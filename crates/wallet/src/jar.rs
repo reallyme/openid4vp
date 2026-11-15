@@ -8,7 +8,7 @@ use reallyme_openid4vp_types::{
     AuthorizationRequestObject, ClientIdentifier, ClientIdentifierPrefix, VerifierInfoEntry,
 };
 use subtle::ConstantTimeEq;
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::WalletTransactionDataPolicy;
 use crate::{

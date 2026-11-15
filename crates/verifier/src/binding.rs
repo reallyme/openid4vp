@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use core::fmt;
+use core::num::NonZeroU64;
 
 use reallyme_openid4vp_dcql::QueryId;
 use reallyme_openid4vp_types::{
@@ -130,9 +131,7 @@ pub fn validate_request_binding(
     binding: &RequestBinding,
     now_unix: u64,
 ) -> Result<(), VerifierError> {
-    if now_unix == 0 {
-        return Err(VerifierError::new(VerifierErrorReason::ClockUnavailable));
-    }
+    let now_unix = require_verification_clock(now_unix)?;
     if binding.nonce.len() < MIN_SESSION_BINDING_BYTES {
         return Err(VerifierError::new(VerifierErrorReason::InvalidBinding));
     }
@@ -141,12 +140,40 @@ pub fn validate_request_binding(
     if binding.transaction_data_bindings.len() > MAX_TRANSACTION_DATA_BINDINGS {
         return Err(VerifierError::new(VerifierErrorReason::InvalidBinding));
     }
-    if binding.request_time_unix == 0
-        || binding.request_time_unix > now_unix
-        || binding.request_time_unix >= binding.expiry_unix
+    validate_request_issued_at(binding.request_time_unix, binding.expiry_unix, now_unix)?;
+    validate_request_endpoints(binding)?;
+    validate_request_expiry(binding.expiry_unix, now_unix)
+}
+
+fn require_verification_clock(now_unix: u64) -> Result<NonZeroU64, VerifierError> {
+    NonZeroU64::new(now_unix)
+        .ok_or_else(|| VerifierError::new(VerifierErrorReason::ClockUnavailable))
+}
+
+fn validate_request_issued_at(
+    request_time_unix: u64,
+    expiry_unix: u64,
+    now_unix: NonZeroU64,
+) -> Result<(), VerifierError> {
+    if request_time_unix == 0
+        || request_time_unix > now_unix.get()
+        || request_time_unix >= expiry_unix
     {
         return Err(VerifierError::new(VerifierErrorReason::InvalidBinding));
     }
+    Ok(())
+}
+
+fn validate_request_expiry(expiry_unix: u64, now_unix: NonZeroU64) -> Result<(), VerifierError> {
+    // OAuth/JWT expiry is an exclusive upper bound: the binding is no longer
+    // valid at the instant represented by `expiry_unix`.
+    if now_unix.get() >= expiry_unix {
+        return Err(VerifierError::new(VerifierErrorReason::BindingExpired));
+    }
+    Ok(())
+}
+
+fn validate_request_endpoints(binding: &RequestBinding) -> Result<(), VerifierError> {
     let has_endpoint = binding.response_uri.is_some() || binding.redirect_uri.is_some();
     match (has_endpoint, binding.dc_api_origin.as_deref()) {
         (true, None) => {}
@@ -161,13 +188,7 @@ pub fn validate_request_binding(
     if let Some(redirect_uri) = binding.redirect_uri.as_deref() {
         validate_endpoint_uri(redirect_uri)?;
     }
-    validate_endpoint_client_identifier_binding(binding)?;
-    // OAuth/JWT expiry is an exclusive upper bound: the binding is no longer
-    // valid at the instant represented by `expiry_unix`.
-    if binding.expiry_unix == 0 || now_unix >= binding.expiry_unix {
-        return Err(VerifierError::new(VerifierErrorReason::BindingExpired));
-    }
-    Ok(())
+    validate_endpoint_client_identifier_binding(binding)
 }
 
 fn validate_dc_api_origin(origin: &str) -> Result<(), VerifierError> {
@@ -238,3 +259,7 @@ fn validate_endpoint_host_matches_client_id(
 #[cfg(test)]
 #[path = "binding_tests.rs"]
 mod tests;
+
+#[cfg(kani)]
+#[path = "binding_freshness_proofs.rs"]
+mod freshness_proofs;

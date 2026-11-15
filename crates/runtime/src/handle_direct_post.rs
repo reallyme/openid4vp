@@ -4,9 +4,9 @@
 
 use reallyme_openid4vp_proto_codec::{decode_vp_token_json, MAX_PRESENTATION_JSON_BYTES};
 use reallyme_openid4vp_types::AuthorizationResponse;
-use reallyme_openid4vp_verifier::NonAuthorizingResponseDiagnostics;
-use reallyme_openid4vp_verifier::SessionRecord;
+use reallyme_openid4vp_verifier::{NonAuthorizingResponseDiagnostics, SessionRecord};
 
+use crate::build_direct_post_success_response::direct_post_success_response;
 use crate::build_problem_response::problem_http_response;
 use crate::define_http_message::{RuntimeHttpMethod, RuntimeHttpRequest, RuntimeHttpResponse};
 use crate::handle_authorization_error_response::{
@@ -112,20 +112,29 @@ impl<'a> DirectPostValidationContext<'a> {
     fn reserve_session_for_key(&self, key: &str) -> Result<SessionReservation, RuntimeError> {
         let store = self.session_store.ok_or_else(missing_session_store)?;
         let reservation = store.reserve_session(key)?;
-        if reservation.session() != self.session {
-            let release_result = store.release_session(key, &reservation);
-            if release_result.is_err() {
-                return Err(RuntimeError::new(RuntimeErrorReason::SessionReleaseFailed));
-            }
-            return Err(RuntimeError::new(RuntimeErrorReason::SessionConsumeFailed));
-        }
-        Ok(reservation)
+        let matches_session = reservation.session() == self.session;
+        require_matching_reservation(reservation, matches_session, |reservation| {
+            store.release_session(key, reservation)
+        })
     }
 
-    pub(crate) fn release_session(
+    pub(crate) fn complete_reserved_response(
         &self,
-        reservation: &SessionReservation,
-    ) -> Result<(), RuntimeError> {
+        reservation: SessionReservation,
+        raw_inbound_body: &[u8],
+        validate: impl FnOnce(&SessionRecord) -> Result<NonAuthorizingResponseDiagnostics, RuntimeError>,
+    ) -> Result<RuntimeHttpResponse, RuntimeError> {
+        complete_reserved_response(
+            &reservation,
+            |reservation| validate(reservation.session()),
+            |reservation, verified| {
+                self.commit_verified_response(reservation, raw_inbound_body, verified)
+            },
+            |reservation| self.release_session(reservation),
+        )
+    }
+
+    fn release_session(&self, reservation: &SessionReservation) -> Result<(), RuntimeError> {
         let (Some(store), Some(key)) = (self.session_store, self.session_key) else {
             return Err(RuntimeError::new(
                 RuntimeErrorReason::MissingVerifiedResponseStore,
@@ -134,31 +143,70 @@ impl<'a> DirectPostValidationContext<'a> {
         store.release_session(key, reservation)
     }
 
-    pub(crate) fn commit_verified_response(
+    fn commit_verified_response(
         &self,
         reservation: &SessionReservation,
         raw_inbound_body: &[u8],
         verified: NonAuthorizingResponseDiagnostics,
-    ) -> Result<ResponseCode, RuntimeError> {
+    ) -> Result<RuntimeHttpResponse, RuntimeError> {
         let (Some(store), Some(key)) = (self.session_store, self.session_key) else {
             return Err(RuntimeError::new(
                 RuntimeErrorReason::MissingVerifiedResponseStore,
             ));
         };
         let response_code = ResponseCode::generate()?;
+        let session = reservation.session();
+        // Prepare the whole HTTP body before consuming the lease so an
+        // encoding or allocation error leaves the session retryable.
+        let response = direct_post_success_response(
+            session.post_response_redirect_uri.as_ref(),
+            Some(&response_code),
+        )?;
         store.commit_verified_authorization_response(
             key,
             reservation,
             &response_code,
             VerifiedAuthorizationResponse::new(
-                self.session,
+                session,
                 VerifiedAuthorizationResult::new(
                     raw_inbound_body,
                     verified.into_verified_presentations(),
                 ),
             ),
         )?;
-        Ok(response_code)
+        Ok(response.accepted())
+    }
+}
+
+fn require_matching_reservation<R>(
+    reservation: R,
+    matches_session: bool,
+    release: impl FnOnce(&R) -> Result<(), RuntimeError>,
+) -> Result<R, RuntimeError> {
+    if !matches_session {
+        // Release the lease the store actually issued, even when its
+        // snapshot differs from the one loaded by the route.
+        release(&reservation)
+            .map_err(|_| RuntimeError::new(RuntimeErrorReason::SessionReleaseFailed))?;
+        return Err(RuntimeError::new(RuntimeErrorReason::SessionConsumeFailed));
+    }
+    Ok(reservation)
+}
+
+fn complete_reserved_response<R, V, O>(
+    reservation: &R,
+    validate: impl FnOnce(&R) -> Result<V, RuntimeError>,
+    commit: impl FnOnce(&R, V) -> Result<O, RuntimeError>,
+    release: impl FnOnce(&R) -> Result<(), RuntimeError>,
+) -> Result<O, RuntimeError> {
+    // A commit error is nonpublishing by contract, so validation and commit
+    // failures share the same release path. A successful commit owns the lease.
+    match validate(reservation).and_then(|verified| commit(reservation, verified)) {
+        Ok(output) => Ok(output),
+        Err(error) => {
+            release(reservation)?;
+            Err(error)
+        }
     }
 }
 
@@ -183,6 +231,10 @@ fn reserve_with_decryption_context<'a, R>(
 #[cfg(kani)]
 #[path = "direct_post_jwt_session_proofs.rs"]
 mod proofs;
+
+#[cfg(kani)]
+#[path = "response_session_transitions_proofs.rs"]
+mod transition_proofs;
 
 /// Handle an OpenID4VP `direct_post` HTTP response.
 pub(crate) fn handle_direct_post_http(
@@ -222,26 +274,10 @@ fn try_handle_direct_post_http(
     }
 
     let response = parse_direct_post_response_pairs(&pairs)?;
-    let verified = validate_authorization_response_for_session(
-        service,
-        &response,
-        context.session,
-        context.now_unix,
-    )?;
     let reservation = context.reserve_session()?;
-    let response_code =
-        match context.commit_verified_response(&reservation, &request.body, verified) {
-            Ok(response_code) => response_code,
-            Err(error) => {
-                context.release_session(&reservation)?;
-                return Err(error);
-            }
-        };
-    crate::build_direct_post_success_response::direct_post_success_response(
-        context.session.post_response_redirect_uri.as_ref(),
-        Some(&response_code),
-    )
-    .map(RuntimeHttpResponse::accepted)
+    context.complete_reserved_response(reservation, &request.body, |session| {
+        validate_authorization_response_for_session(service, &response, session, context.now_unix)
+    })
 }
 
 pub(crate) fn parse_direct_post_response_pairs(

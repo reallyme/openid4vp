@@ -272,8 +272,78 @@ fn verifier_http_runtime_releases_reservation_when_atomic_commit_fails() {
     );
 
     assert_eq!(response.status, 500);
-    assert!(sessions.load_session("session").is_ok());
+    let retry = sessions
+        .reserve_session("session")
+        .expect("a failed commit releases the lease for retry");
+    sessions
+        .release_session("session", &retry)
+        .expect("retry lease can be released");
     assert!(sessions.inner.persisted_outcome().is_none());
+}
+
+#[test]
+fn stale_session_lease_cannot_release_or_commit_after_rereservation() {
+    const KEY: &str = "session";
+    let store = FixtureSessionStore::new();
+    let stale = store.reserve_session(KEY).expect("the live row can be reserved");
+    store.release_session(KEY, &stale).expect("the first lease can release");
+    let current = store.reserve_session(KEY).expect("the row can be reserved again");
+    assert_eq!(stale.session(), current.session());
+    assert_ne!(stale.reservation_id(), current.reservation_id());
+
+    let service = VerifierRuntimeService::new(config_with_holder_binding());
+    let validated = crate::validate_authorization_response::validate_authorization_response_for_session(
+        &service,
+        &response("fedcba9876543210"),
+        current.session(),
+        10,
+    )
+    .expect("the current session has a valid response");
+    let verified = VerifiedAuthorizationResult::new(b"verified", validated.into_verified_presentations());
+    let code = ResponseCode::parse("0123456789abcdefghijklmn".to_owned()).expect("test response code is valid");
+
+    assert_eq!(
+        store.release_session(KEY, &stale).map_err(RuntimeError::reason),
+        Err(RuntimeErrorReason::SessionReleaseFailed)
+    );
+    assert_eq!(
+        store.commit_verified_authorization_response(
+            KEY,
+            &stale,
+            &code,
+            VerifiedAuthorizationResponse::new(current.session(), verified.clone()),
+        ).map_err(RuntimeError::reason),
+        Err(RuntimeErrorReason::SessionCommitFailed)
+    );
+    assert!(store.persisted_outcome().is_none());
+    assert_eq!(
+        store.reserve_session(KEY).err().map(RuntimeError::reason),
+        Some(RuntimeErrorReason::SessionReservationConflict)
+    );
+    store.commit_verified_authorization_response(
+        KEY,
+        &current,
+        &code,
+        VerifiedAuthorizationResponse::new(current.session(), verified),
+    ).expect("the active lease still owns the commit");
+    assert!(store.persisted_outcome().is_some());
+    assert_eq!(
+        store.release_session(KEY, &current).map_err(RuntimeError::reason),
+        Err(RuntimeErrorReason::SessionReleaseFailed)
+    );
+}
+
+#[test]
+fn reservation_releases_a_snapshot_that_differs_from_the_loaded_session() {
+    const KEY: &str = "session";
+    let store = FixtureSessionStore::new();
+    let mut loaded = session();
+    loaded.binding.nonce = "a-different-nonce".to_owned();
+    let context = DirectPostValidationContext::new(&loaded, 10).with_session_store(&store, KEY);
+    let error = context.reserve_session().expect_err("the session snapshot changed");
+    assert_eq!(error.reason(), RuntimeErrorReason::SessionConsumeFailed);
+    let retry = store.reserve_session(KEY).expect("the issued lease was released");
+    store.release_session(KEY, &retry).expect("the retry lease can release");
 }
 
 #[test]

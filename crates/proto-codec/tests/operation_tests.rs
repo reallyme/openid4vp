@@ -6,8 +6,9 @@
 use buffa::{DecodeOptions, EnumValue, Message};
 use reallyme_openid4vp_proto::generated::proto::reallyme::openid4vp::v1 as pb;
 use reallyme_openid4vp_proto_codec::{
-    decode_operation_response_v1, execute_operation_v1, OpenId4VpOperationKind,
-    OpenId4VpProtoError, MAX_OPENID4VP_PROTO_MESSAGE_BYTES,
+    decode_operation_response_v1, execute_operation_json_v1, execute_operation_v1,
+    openid4vp_proto_to_json, OpenId4VpOperationKind, OpenId4VpProtoError,
+    MAX_OPENID4VP_PROTO_MESSAGE_BYTES,
 };
 
 fn problem_operation() -> pb::OpenId4VpOperationRequest {
@@ -112,15 +113,23 @@ fn arbitrary_presentation_text_cannot_yield_an_authorization_receipt() {
         __buffa_unknown_fields: Default::default(),
     };
 
-    let response: pb::OpenId4VpOperationResponse = DecodeOptions::new()
-        .decode_from_slice(execute_operation_v1(&request.encode_to_vec()).as_slice())
-        .unwrap();
-    let reason = match response.outcome {
-        Some(pb::open_id4vp_operation_response::Outcome::Error(error)) => error.reason.as_known(),
-        _ => None,
-    };
-    assert_eq!(
-        reason,
-        Some(pb::OpenId4VpErrorReason::RuntimeUnsupportedFeature)
-    );
+    let json = openid4vp_proto_to_json(&request).unwrap();
+    for bytes in [
+        execute_operation_v1(&request.encode_to_vec()),
+        execute_operation_json_v1(json.as_bytes()),
+    ] {
+        let response: pb::OpenId4VpOperationResponse = DecodeOptions::new()
+            .decode_from_slice(bytes.as_slice())
+            .unwrap();
+        let reason = match response.outcome {
+            Some(pb::open_id4vp_operation_response::Outcome::Error(error)) => {
+                error.reason.as_known()
+            }
+            _ => None,
+        };
+        assert_eq!(
+            reason,
+            Some(pb::OpenId4VpErrorReason::RuntimeUnsupportedFeature)
+        );
+    }
 }

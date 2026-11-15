@@ -79,8 +79,8 @@ struct FailingCommitSessionStore {
 }
 
 enum FixtureAuthorizationState {
-    Live(SessionRecord),
-    Reserved(SessionRecord),
+    Live(SessionRecord, u64),
+    Reserved(SessionRecord, u64),
     Committed {
         session: SessionRecord,
         result: VerifiedAuthorizationResult,
@@ -226,7 +226,7 @@ impl crate::SessionBoundJweContentEncryptionKeyResolver for FixtureEcdhEsP256Res
 impl FixtureSessionStore {
     fn new() -> Self {
         Self {
-            state: Mutex::new(FixtureAuthorizationState::Live(session())),
+            state: Mutex::new(FixtureAuthorizationState::Live(session(), 0)),
         }
     }
 
@@ -234,7 +234,7 @@ impl FixtureSessionStore {
         let mut value = session();
         value.response_mode = response_mode;
         Self {
-            state: Mutex::new(FixtureAuthorizationState::Live(value)),
+            state: Mutex::new(FixtureAuthorizationState::Live(value, 0)),
         }
     }
 
@@ -249,7 +249,7 @@ impl FixtureSessionStore {
                 .expect("test follow-back requirement is valid"),
         );
         Self {
-            state: Mutex::new(FixtureAuthorizationState::Live(value)),
+            state: Mutex::new(FixtureAuthorizationState::Live(value, 0)),
         }
     }
 
@@ -261,8 +261,8 @@ impl FixtureSessionStore {
                 released: false,
                 ..
             } => Some(response_code.clone()),
-            FixtureAuthorizationState::Live(_)
-            | FixtureAuthorizationState::Reserved(_)
+            FixtureAuthorizationState::Live(..)
+            | FixtureAuthorizationState::Reserved(..)
             | FixtureAuthorizationState::Committed { .. } => None,
         }
     }
@@ -279,7 +279,7 @@ impl FixtureSessionStore {
             FixtureAuthorizationState::Committed {
                 released: false, ..
             } => None,
-            FixtureAuthorizationState::Live(_) | FixtureAuthorizationState::Reserved(_) => None,
+            FixtureAuthorizationState::Live(..) | FixtureAuthorizationState::Reserved(..) => None,
         }
     }
 }
@@ -292,6 +292,15 @@ impl FailingCommitSessionStore {
     }
 }
 
+fn fixture_reservation_id(lease: u64) -> [u8; crate::SESSION_RESERVATION_ID_BYTES] {
+    // A deterministic counter gives each test reservation a distinct ID,
+    // including when the session snapshot remains byte-for-byte identical.
+    let generation = lease.to_be_bytes();
+    let mut id = [0; crate::SESSION_RESERVATION_ID_BYTES];
+    id[..generation.len()].copy_from_slice(&generation);
+    id
+}
+
 impl VerifierSessionStore for FixtureSessionStore {
     fn load_session(&self, key: &str) -> Result<SessionRecord, RuntimeError> {
         if key != "session" {
@@ -302,8 +311,8 @@ impl VerifierSessionStore for FixtureSessionStore {
             .lock()
             .map_err(|_| RuntimeError::new(RuntimeErrorReason::SessionConsumeFailed))?;
         match &*state {
-            FixtureAuthorizationState::Live(session)
-            | FixtureAuthorizationState::Reserved(session) => Ok(session.clone()),
+            FixtureAuthorizationState::Live(session, _)
+            | FixtureAuthorizationState::Reserved(session, _) => Ok(session.clone()),
             FixtureAuthorizationState::Committed { .. } => Err(RuntimeError::new(
                 RuntimeErrorReason::SessionAlreadyConsumed,
             )),
@@ -319,12 +328,18 @@ impl VerifierSessionStore for FixtureSessionStore {
             .lock()
             .map_err(|_| RuntimeError::new(RuntimeErrorReason::SessionConsumeFailed))?;
         match &*state {
-            FixtureAuthorizationState::Live(session) => {
+            FixtureAuthorizationState::Live(session, last_lease) => {
+                let lease = last_lease.checked_add(1).ok_or_else(|| {
+                    RuntimeError::new(RuntimeErrorReason::SessionReservationConflict)
+                })?;
                 let reserved = session.clone();
-                *state = FixtureAuthorizationState::Reserved(reserved.clone());
-                Ok(SessionReservation::new(reserved, [7_u8; 32]))
+                *state = FixtureAuthorizationState::Reserved(reserved.clone(), lease);
+                Ok(SessionReservation::new(
+                    reserved,
+                    fixture_reservation_id(lease),
+                ))
             }
-            FixtureAuthorizationState::Reserved(_) => Err(RuntimeError::new(
+            FixtureAuthorizationState::Reserved(..) => Err(RuntimeError::new(
                 RuntimeErrorReason::SessionReservationConflict,
             )),
             FixtureAuthorizationState::Committed { .. } => Err(RuntimeError::new(
@@ -338,7 +353,7 @@ impl VerifierSessionStore for FixtureSessionStore {
         key: &str,
         reservation: &SessionReservation,
     ) -> Result<(), RuntimeError> {
-        if key != "session" || reservation.reservation_id() != &[7_u8; 32] {
+        if key != "session" {
             return Err(RuntimeError::new(RuntimeErrorReason::SessionReleaseFailed));
         }
         let mut state = self
@@ -346,12 +361,15 @@ impl VerifierSessionStore for FixtureSessionStore {
             .lock()
             .map_err(|_| RuntimeError::new(RuntimeErrorReason::SessionReleaseFailed))?;
         match &*state {
-            FixtureAuthorizationState::Reserved(session) if session == reservation.session() => {
-                *state = FixtureAuthorizationState::Live(session.clone());
+            FixtureAuthorizationState::Reserved(session, lease)
+                if session == reservation.session()
+                    && reservation.reservation_id() == &fixture_reservation_id(*lease) =>
+            {
+                *state = FixtureAuthorizationState::Live(session.clone(), *lease);
                 Ok(())
             }
-            FixtureAuthorizationState::Live(_)
-            | FixtureAuthorizationState::Reserved(_)
+            FixtureAuthorizationState::Live(..)
+            | FixtureAuthorizationState::Reserved(..)
             | FixtureAuthorizationState::Committed { .. } => {
                 Err(RuntimeError::new(RuntimeErrorReason::SessionReleaseFailed))
             }
@@ -365,7 +383,7 @@ impl VerifierSessionStore for FixtureSessionStore {
         response_code: &ResponseCode,
         result: VerifiedAuthorizationResponse<'_>,
     ) -> Result<(), RuntimeError> {
-        if key != "session" || reservation.reservation_id() != &[7_u8; 32] {
+        if key != "session" {
             return Err(RuntimeError::new(RuntimeErrorReason::SessionCommitFailed));
         }
         if result.result().presentations().is_empty() {
@@ -379,8 +397,10 @@ impl VerifierSessionStore for FixtureSessionStore {
             .lock()
             .map_err(|_| RuntimeError::new(RuntimeErrorReason::SessionCommitFailed))?;
         match &*state {
-            FixtureAuthorizationState::Reserved(session)
-                if session == reservation.session() && session == result.session() =>
+            FixtureAuthorizationState::Reserved(session, lease)
+                if session == reservation.session()
+                    && session == result.session()
+                    && reservation.reservation_id() == &fixture_reservation_id(*lease) =>
             {
                 *state = FixtureAuthorizationState::Committed {
                     session: session.clone(),
@@ -390,8 +410,8 @@ impl VerifierSessionStore for FixtureSessionStore {
                 };
                 Ok(())
             }
-            FixtureAuthorizationState::Live(_)
-            | FixtureAuthorizationState::Reserved(_)
+            FixtureAuthorizationState::Live(..)
+            | FixtureAuthorizationState::Reserved(..)
             | FixtureAuthorizationState::Committed { .. } => {
                 Err(RuntimeError::new(RuntimeErrorReason::SessionCommitFailed))
             }

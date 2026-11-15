@@ -16,9 +16,6 @@ use crate::encode_message::{
 use crate::map_authorization_request_transport::{
     authorization_request_transport_to_proto, proto_to_authorization_request_transport,
 };
-use crate::map_authorization_response::{
-    authorization_response_to_proto, proto_to_authorization_response,
-};
 use crate::map_dc_api::{
     digital_credential_request_options_to_proto, proto_to_digital_credential_request_options,
 };
@@ -60,27 +57,36 @@ pub enum OpenId4VpOperationKind {
 pub fn execute_operation_request(
     mut request: pb::OpenId4VpOperationRequest,
 ) -> pb::OpenId4VpOperationResponse {
-    if request.contract_version.as_known() != Some(pb::OpenId4VpOperationContractVersion::V1) {
-        return error_response(pb::OpenId4VpErrorReason::ProtoInvalidEnumValue);
-    }
-
     // Keep the generated owner alive through normalization so hardened Drop
     // implementations wipe any retained unknown fields after child extraction.
-    let Some(operation) = request.operation.take() else {
-        return error_response(pb::OpenId4VpErrorReason::ProtoMissingField);
-    };
+    match normalize_unprivileged_operation(
+        request.contract_version,
+        request.operation.take(),
+        |operation| matches!(operation, RequestOperation::AuthorizationResponse(_)),
+        normalize_operation,
+    ) {
+        Ok(result) => result_response(result),
+        Err(reason) => error_response(reason),
+    }
+}
 
-    if matches!(operation, RequestOperation::AuthorizationResponse(_)) {
+fn normalize_unprivileged_operation<T, R>(
+    version: EnumValue<pb::OpenId4VpOperationContractVersion>,
+    operation: Option<T>,
+    requires_authorization: impl FnOnce(&T) -> bool,
+    normalize: impl FnOnce(T) -> Result<R, OpenId4VpProtoError>,
+) -> Result<R, pb::OpenId4VpErrorReason> {
+    if version.as_known() != Some(pb::OpenId4VpOperationContractVersion::V1) {
+        return Err(pb::OpenId4VpErrorReason::ProtoInvalidEnumValue);
+    }
+    let operation = operation.ok_or(pb::OpenId4VpErrorReason::ProtoMissingField)?;
+    if requires_authorization(&operation) {
         // Message shape is not authorization. Verification requires a
         // server-owned session, clock, trust/status adapters, holder-proof
         // verification, and an atomic one-time commit.
-        return error_response(pb::OpenId4VpErrorReason::RuntimeUnsupportedFeature);
+        return Err(pb::OpenId4VpErrorReason::RuntimeUnsupportedFeature);
     }
-
-    match normalize_operation(operation) {
-        Ok(result) => result_response(result),
-        Err(error) => error_response(proto_error_reason_to_proto(error)),
-    }
+    normalize(operation).map_err(proto_error_reason_to_proto)
 }
 
 /// Executes bounded binary protobuf input and returns a canonical response.
@@ -131,12 +137,7 @@ fn normalize_operation(
                 authorization_request_to_proto(&domain)?,
             )))
         }
-        RequestOperation::AuthorizationResponse(value) => {
-            let domain = proto_to_authorization_response(&value)?;
-            Ok(OperationResult::AuthorizationResponse(Box::new(
-                authorization_response_to_proto(&domain)?,
-            )))
-        }
+        RequestOperation::AuthorizationResponse(_) => Err(OpenId4VpProtoError::Decode),
         RequestOperation::AuthorizationRequestTransport(value) => {
             let domain = proto_to_authorization_request_transport(&value)?;
             Ok(OperationResult::AuthorizationRequestTransport(Box::new(
@@ -238,3 +239,7 @@ fn encode_response_or_error(response: pb::OpenId4VpOperationResponse) -> Zeroizi
     // fails after a successful operation normalization.
     Zeroizing::new(error_response(pb::OpenId4VpErrorReason::ProtoEncode).encode_to_vec())
 }
+
+#[cfg(kani)]
+#[path = "operation_boundary_proofs.rs"]
+mod proofs;

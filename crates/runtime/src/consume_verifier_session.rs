@@ -92,7 +92,10 @@ pub trait VerifierSessionStore: Send + Sync {
     /// Atomically reserve a live session for one response attempt.
     fn reserve_session(&self, key: &str) -> Result<SessionReservation, RuntimeError>;
 
-    /// Release the exact reservation after decryption or validation failure.
+    /// Release the exact reservation after decryption, validation, or commit failure.
+    ///
+    /// The adapter atomically checks that the lease ID is still current for
+    /// this session key. A released or superseded lease cannot change the row.
     fn release_session(
         &self,
         key: &str,
@@ -100,6 +103,9 @@ pub trait VerifierSessionStore: Send + Sync {
     ) -> Result<(), RuntimeError>;
 
     /// Atomically consume the reservation and persist the verified result.
+    ///
+    /// The adapter requires the current lease ID and a verified result for
+    /// the same session. It rejects a stale lease without changing the row.
     fn commit_verified_authorization_response(
         &self,
         key: &str,

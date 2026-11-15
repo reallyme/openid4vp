@@ -471,10 +471,12 @@ fn maps_direct_post_session_mismatch_to_problem_response() {
         body: b"vp_token=%7B%22pid%22%3A%5B%22presentation%22%5D%7D&state=other".to_vec(),
     };
 
+    let session = session();
+    let store = FixtureSessionStore::new();
     let response = handle_direct_post_http(
         &service,
         &request,
-        DirectPostValidationContext::new(&session(), 10),
+        DirectPostValidationContext::new(&session, 10).with_session_store(&store, "session"),
     );
 
     assert_eq!(response.status, 400);

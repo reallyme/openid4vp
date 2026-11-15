@@ -277,19 +277,21 @@ pub fn validate_transport_client_id_binding(
     expected_client_id: Option<&str>,
     request: &AuthorizationRequestObject,
 ) -> Result<(), WalletError> {
-    let expected = expected_client_id
-        .ok_or_else(|| WalletError::new(WalletErrorReason::TransportClientIdentifierMismatch))?;
-    let Some(actual) = request.client_id.as_ref() else {
-        return Err(WalletError::new(
-            WalletErrorReason::TransportClientIdentifierMismatch,
-        ));
-    };
-    if actual.to_wire_value() != expected {
-        return Err(WalletError::new(
-            WalletErrorReason::TransportClientIdentifierMismatch,
-        ));
+    let signed = request
+        .client_id
+        .as_ref()
+        .map(|identifier| Zeroizing::new(identifier.to_wire_value()));
+    validate_transport_client_id_wire(expected_client_id, signed.as_ref().map(|id| id.as_str()))
+}
+
+fn validate_transport_client_id_wire(
+    expected: Option<&str>,
+    signed: Option<&str>,
+) -> Result<(), WalletError> {
+    match (expected, signed) {
+        (Some(expected), Some(signed)) if expected == signed => Ok(()),
+        _ => Err(WalletError::new(WalletErrorReason::TransportClientIdentifierMismatch)),
     }
-    Ok(())
 }
 
 /// Enforce that POST `request_uri` wallet_nonce is echoed by the signed Request Object.
@@ -297,8 +299,18 @@ pub fn validate_transport_wallet_nonce_binding(
     expected_wallet_nonce: Option<&str>,
     request: &AuthorizationRequestObject,
 ) -> Result<(), WalletError> {
-    match (expected_wallet_nonce, request.wallet_nonce.as_deref()) {
-        (Some(expected), Some(actual)) if constant_time_str_eq(expected, actual) => Ok(()),
+    validate_transport_wallet_nonce_bytes(
+        expected_wallet_nonce.map(str::as_bytes),
+        request.wallet_nonce.as_deref().map(str::as_bytes),
+    )
+}
+
+fn validate_transport_wallet_nonce_bytes(
+    expected: Option<&[u8]>,
+    signed: Option<&[u8]>,
+) -> Result<(), WalletError> {
+    match (expected, signed) {
+        (Some(expected), Some(actual)) if bool::from(expected.ct_eq(actual)) => Ok(()),
         (Some(_), Some(_)) | (Some(_), None) => Err(WalletError::new(
             WalletErrorReason::TransportWalletNonceMismatch,
         )),
@@ -307,6 +319,6 @@ pub fn validate_transport_wallet_nonce_binding(
     }
 }
 
-fn constant_time_str_eq(left: &str, right: &str) -> bool {
-    bool::from(left.as_bytes().ct_eq(right.as_bytes()))
-}
+#[cfg(kani)]
+#[path = "jar_transport_binding_proofs.rs"]
+mod transport_binding_proofs;

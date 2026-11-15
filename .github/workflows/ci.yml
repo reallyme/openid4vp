@@ -162,7 +162,9 @@ jobs:
             --harness verifier_attestation::proofs::attestation_claims_match_signed_client_identifier_and_redirect \
             --harness verifier_attestation::proofs::jose_attestation_requires_fresh_matching_confirmation_key \
             --harness validate_endpoint_binding::endpoint_binding_digest::proofs::jose_x509_requires_matching_leaf_signing_key \
-            --harness validate_endpoint_binding::endpoint_binding_chain::proofs::jose_x509_requires_exact_signed_certificate_chain
+            --harness validate_endpoint_binding::endpoint_binding_chain::proofs::jose_x509_requires_exact_signed_certificate_chain \
+            --harness jar::transport_binding_proofs::retrieved_request_requires_an_exact_full_wire_client_identifier \
+            --harness jar::transport_binding_proofs::retrieved_request_requires_exact_wallet_nonce_value_and_presence
           git diff --exit-code -- Cargo.lock
 
       - name: Verify wallet response construction and encryption
@@ -179,6 +181,7 @@ jobs:
         run: |
           set -euo pipefail
           CARGO_NET_OFFLINE=true cargo kani -p reallyme-openid4vp-verifier --exact \
+            --harness binding::freshness_proofs::request_binding_requires_nonzero_clock_and_exclusive_expiry \
             --harness holder_binding::proofs::holder_binding_requires_retained_nonce_and_transport_audience \
             --harness response::state_proofs::response_state_requires_exact_retained_value_and_presence \
             --harness validate_transaction_data_binding::proofs::transaction_data_matches_selected_query_in_order \
@@ -203,7 +206,16 @@ jobs:
             --harness handle_direct_post_jwt::proofs::direct_post_jwt_requires_an_exclusive_encrypted_success_or_plain_error \
             --harness handle_direct_post::proofs::direct_post_jwt_uses_the_same_hosted_key_for_reservation_and_decryption \
             --harness handle_authorization_error_response::proofs::plaintext_authorization_errors_require_exact_retained_state_and_presence \
-            --harness decrypt_authorization_response_with_jose::proofs::direct_jwe_resolver_only_exposes_key_material_in_its_exact_scope
+            --harness decrypt_authorization_response_with_jose::proofs::direct_jwe_resolver_only_exposes_key_material_in_its_exact_scope \
+            --harness handle_direct_post::transition_proofs::reserved_response_commits_only_after_validation_and_releases_on_failure \
+            --harness handle_direct_post::transition_proofs::mismatched_session_snapshot_releases_the_issued_lease_before_validation
+          git diff --exit-code -- Cargo.lock
+
+      - name: Verify protobuf operation admission
+        run: |
+          set -euo pipefail
+          CARGO_NET_OFFLINE=true cargo kani -p reallyme-openid4vp-proto-codec --exact \
+            --harness operation::proofs::binary_and_json_operation_gate_only_normalizes_admitted_requests
           git diff --exit-code -- Cargo.lock
 
       - name: Verify shared DCQL selection and credential requirements
