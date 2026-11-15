@@ -36,6 +36,7 @@ trap 'rm -f "${formal_output}"' EXIT
 lemmas=(
   sanity_acceptance_exists
   sanity_request_object_refetch_exists
+  wallet_presentation_follows_authenticated_request
   accepted_presentation_has_exact_session_binding
   verifier_session_accepts_at_most_once
   accepted_presentation_follows_session_start

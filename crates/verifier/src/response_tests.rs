@@ -634,6 +634,24 @@ fn accepts_transaction_bound_zk_from_injected_format_verifier() {
 }
 
 #[test]
+fn rejects_duplicate_transaction_bindings_for_a_single_digest_zk_presentation() {
+    let mut session = transaction_bound_zk_session();
+    let duplicate = session.binding.transaction_data_bindings[0].clone();
+    session.binding.transaction_data_bindings.push(duplicate);
+
+    let error = diagnose_authorization_response_with_options(
+        &session,
+        &transaction_bound_zk_response(),
+        10,
+        ResponseValidationOptions {
+            holder_binding_verifier: Some(&FixtureHolderBindingVerifier),
+        },
+    )
+    .expect_err("the envelope cannot bind two rows even if their bytes match");
+    assert_eq!(error.reason(), VerifierErrorReason::InvalidBinding);
+}
+
+#[test]
 fn rejects_zk_binding_mismatch_before_format_verification() {
     let response = zk_response_for_binding(build_zk_presentation_binding(
         "different-nonce",

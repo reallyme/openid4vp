@@ -8,13 +8,14 @@ cryptographic adapters, and wire encodings.
 
 | Model | Scope | Checked properties |
 | --- | --- | --- |
-| [`tamarin/openid4vp_session_binding.spthy`](tamarin/openid4vp_session_binding.spthy) | Signed Request Object, holder-bound presentation, verifier session consumption, and hosted `request_uri` | Accepted presentations are bound to the exact session tuple unless the holder key was revealed; a verifier session cannot accept twice; a hosted Request Object can be fetched repeatedly |
+| [`tamarin/openid4vp_session_binding.spthy`](tamarin/openid4vp_session_binding.spthy) | Signed Request Object, holder-bound presentation, verifier session consumption, and hosted `request_uri` | Wallet presentation follows authentication of the exact Request Object context. Acceptance requires a wallet presentation for the exact retained tuple or prior holder-key compromise. A verifier session cannot accept twice, and a hosted Request Object can be fetched repeatedly. |
 | [`tla/VerifierSessionStore.tla`](tla/VerifierSessionStore.tla) | Atomic verifier-session reservation, release, commit, and browser follow-back | Current lease required for release and commit, same-session validation receipt, at most one immutable commit, and one-time redemption bound to the initiating browser and deadline |
 
-The Tamarin model uses symbolic signatures and includes reachability lemmas
-for honest acceptance and repeatable Request Object retrieval. Its acceptance
-theorem requires a matching wallet presentation over the retained session
-tuple or prior compromise of the corresponding holder key.
+The Tamarin model uses symbolic signatures with a trusted verifier signing
+key. It includes reachability lemmas for honest acceptance and repeatable
+Request Object retrieval. The holder signature authenticates the nonce,
+audience, and credential. The verifier checks the outer session routing
+and response state separately.
 
 ## Rust Proofs
 
@@ -50,6 +51,14 @@ The client identifier model varies both fields among two prefixed
 identifiers and an unprefixed variant. The nonce comparison checks
 arbitrary byte strings up to 17 bytes. [Wallet regressions](../crates/wallet/src/jar_tests.rs)
 exercise these checks on the signed-request transport.
+
+The [HTTP peer-binding harness](../crates/http/src/resolve_request_uri_proofs.rs)
+checks that the approved DNS answers are all in the configured network class
+and that the observed connection used one of those exact addresses. It
+models up to three answers drawn from two public addresses, a private
+address, and loopback. [HTTP regressions](../crates/http/src/resolve_request_uri_tests.rs)
+cover the production DNS answer budget, IPv6 policy, an unapproved public
+peer, and a reported redirect.
 
 The [verifier holder-binding harness](../crates/verifier/src/holder_binding_proofs.rs)
 checks the gate that binds decoded holder-proof claims to the retained session.
@@ -94,6 +103,18 @@ it is exactly `sha-256`, using arbitrary byte strings up to eight bytes.
 exercise the production path with two credential queries and fixture claims
 from the format-verifier boundary. Hash computation and signature verification
 are outside the harness.
+
+The ZK response envelope has one transaction-digest slot. The
+[ZK digest harness](../crates/verifier/src/zk_transaction_data_proofs.rs)
+models three rows with arbitrary 32-byte digests. The selected query gets
+no digest for zero matching rows, the exact bytes for one match, and an error
+for multiple matches even when they carry identical bytes. The
+[ZK issuer-status harness](../crates/verifier/src/zk_issuer_status_freshness_proofs.rs)
+checks that the signed refresh deadline and local maximum age are exclusive,
+that future observations are rejected, and that an overflowing deadline
+fails closed. Both signature admission and reuse of retained status apply
+the same freshness check. [Status regressions](../crates/verifier/src/zk_holder_binding_common_credential_root_status_tests.rs)
+exercise the check before the rollback floor can be advanced.
 
 The [DCQL selection harness](../crates/dcql/src/query_selection_proofs.rs)
 checks the credential-query coverage rule shared by wallet selection and
@@ -295,18 +316,24 @@ TLA2TOOLS_JAR=/path/to/tla2tools.jar scripts/check-verifier-session-store.sh
 ```
 
 The [formal CI job](../.github/workflows/ci.yml) verifies tool downloads by
-SHA-256 and runs both commands. Tamarin must verify its five expected lemmas.
+SHA-256 and runs both commands. Tamarin must verify its six expected lemmas.
 TLC must finish exploring the configured state space with all invariants and
 temporal properties satisfied.
 
-The Rust proof job uses [Kani 0.68.0](https://github.com/model-checking/kani/releases/tag/kani-0.68.0)
-and its pinned compiler. With that version installed, run the Rust proofs
+The Rust proof jobs use [Kani 0.68.0](https://github.com/model-checking/kani/releases/tag/kani-0.68.0)
+and its pinned compiler. They discover and run every harness in each
+listed package. Wallet and verifier each have a 50-minute job budget
+because their X.509 and mdoc checks dominate solver time. Other packages
+have 30 minutes including tool setup. The aggregate check requires every
+package to succeed. A timeout leaves the proof incomplete and fails the
+aggregate check. With the pinned version installed, use these commands
 from the repository root.
 
 ```sh
 cargo kani -p reallyme-openid4vp-wallet --features jose
 cargo kani -p reallyme-openid4vp-verifier
 cargo kani -p reallyme-openid4vp-formats
+cargo kani -p reallyme-openid4vp-http
 cargo kani -p reallyme-openid4vp-dcql
 cargo kani -p reallyme-openid4vp-runtime
 cargo kani -p reallyme-openid4vp-proto-codec
@@ -323,3 +350,8 @@ verifier, request, and permitted claims, check that the actual presentation
 discloses only the approved scope, and enforce single-use approval where
 required. The protocol response builder checks the supplied presentations
 against the retained request and transaction data.
+
+The concrete HTTP fetcher must connect only to approved addresses, enforce
+the body limit while streaming, disable redirects, preserve the URI host for
+TLS verification, and report the actual connected peer. The protocol checks
+use that reported peer.

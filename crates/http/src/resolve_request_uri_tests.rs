@@ -381,6 +381,18 @@ fn rejects_private_dns_answers_before_sending_http_request() {
     assert!(!fetcher.fetch_called.load(Ordering::SeqCst));
 }
 
+#[test]
+fn dns_answer_budget_includes_sixteen_and_rejects_seventeen() {
+    let approved = "93.184.216.34".parse().expect("fixture public IP parses");
+    let policy = RequestUriNetworkPolicy::PublicOnly;
+    assert!(super::validate_resolved_ips(&[approved; 16], policy).is_ok());
+    for answers in [&[][..], &[approved; 17][..]] {
+        let error = super::validate_resolved_ips(answers, policy)
+            .expect_err("the DNS answer budget is one to sixteen");
+        assert_eq!(error.reason(), HttpAdapterErrorReason::UnsafeRequestUri);
+    }
+}
+
 struct UnsafeIpv6DnsAnswerFetcher {
     address: IpAddr,
     fetch_called: AtomicBool,
@@ -428,9 +440,12 @@ fn rejects_ipv6_transition_destinations_from_dns() {
     }
 }
 
-struct MismatchedConnectedPeerFetcher;
+struct ObservedConnectionFetcher {
+    connected_ip: IpAddr,
+    redirect_count: u32,
+}
 
-impl RequestUriFetcher for MismatchedConnectedPeerFetcher {
+impl RequestUriFetcher for ObservedConnectionFetcher {
     resolve_to_public_fixture_ip!();
 
     fn fetch_request_object(
@@ -443,28 +458,35 @@ impl RequestUriFetcher for MismatchedConnectedPeerFetcher {
             200,
             REQUEST_OBJECT_MEDIA_TYPE.to_owned(),
             VALID_COMPACT_JWS.to_owned(),
-            "2002:5db8:d822::1"
-                .parse::<IpAddr>()
-                .expect("fixture 6to4 address parses"),
-            0,
+            self.connected_ip,
+            self.redirect_count,
         ))
     }
 }
 
 #[test]
-fn rejects_connected_peer_outside_the_approved_dns_set() {
-    let error = resolve_request_uri_transport(
-        AuthorizationRequestTransport::RequestUri {
-            uri: "https://verifier.example/request.jwt".to_owned(),
-            method: RequestUriMethod::Get,
-            wallet_nonce: None,
-            expected_client_id: None,
-        },
-        &MismatchedConnectedPeerFetcher,
-        RequestUriResolutionPolicy::default(),
-    )
-    .expect_err("the transport must attest the exact connected peer");
-    assert_eq!(error.reason(), HttpAdapterErrorReason::UnsafeRequestUri);
+fn rejects_unapproved_connected_peers_and_reported_redirects() {
+    for (peer, redirect_count) in [
+        ("2002:5db8:d822::1", 0),
+        ("8.8.8.8", 0),
+        ("93.184.216.34", 1),
+    ] {
+        let error = resolve_request_uri_transport(
+            AuthorizationRequestTransport::RequestUri {
+                uri: "https://verifier.example/request.jwt".to_owned(),
+                method: RequestUriMethod::Get,
+                wallet_nonce: None,
+                expected_client_id: None,
+            },
+            &ObservedConnectionFetcher {
+                connected_ip: peer.parse().expect("fixture peer address parses"),
+                redirect_count,
+            },
+            RequestUriResolutionPolicy::default(),
+        )
+        .expect_err("the fetch must connect directly to an approved address");
+        assert_eq!(error.reason(), HttpAdapterErrorReason::UnsafeRequestUri);
+    }
 }
 
 #[test]

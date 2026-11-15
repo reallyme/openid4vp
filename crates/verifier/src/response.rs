@@ -261,7 +261,15 @@ fn validate_presentations(
                 ));
             }
             if let Some(zk_presentation) = zk_presentation {
-                let transaction_data_hash = zk_transaction_data_hash(session, query_id)?;
+                let transaction_data_hash = zk_transaction_data_hash(
+                    session
+                        .binding
+                        .transaction_data_bindings
+                        .iter()
+                        .map(|binding| (binding.query_id.as_str(), &binding.digest)),
+                    query_id.as_str(),
+                )?
+                .copied();
                 let expected_binding = build_zk_presentation_binding(
                     &session.binding.nonce,
                     &crate::holder_binding::expected_holder_binding_audience(&session.binding),
@@ -287,20 +295,18 @@ fn validate_presentations(
     Ok(verified_presentations)
 }
 
-fn zk_transaction_data_hash(
-    session: &SessionRecord,
-    query_id: &QueryId,
-) -> Result<Option<[u8; 32]>, VerifierError> {
-    let mut matches = session
-        .binding
-        .transaction_data_bindings
-        .iter()
-        .filter(|binding| &binding.query_id == query_id);
-    let first = matches.next().map(|binding| binding.digest);
+fn zk_transaction_data_hash<'a>(
+    retained: impl IntoIterator<Item = (&'a str, &'a [u8; 32])>,
+    query_id: &str,
+) -> Result<Option<&'a [u8; 32]>, VerifierError> {
+    let mut matches = retained
+        .into_iter()
+        .filter_map(|(retained_query, digest)| (retained_query == query_id).then_some(digest));
+    let first = matches.next();
     if matches.next().is_some() {
-        // The current ZK envelope has one fixed transaction digest public
-        // input. Accepting only the first element would silently discard the
-        // ordered transaction-data semantics required by OpenID4VP.
+        // The current ZK envelope has one transaction digest public input.
+        // A second binding for this query cannot be represented, even when
+        // both rows have the same digest.
         return Err(VerifierError::new(VerifierErrorReason::InvalidBinding));
     }
     Ok(first)
@@ -348,6 +354,10 @@ fn presentation_sha256(
 #[cfg(kani)]
 #[path = "response_state_proofs.rs"]
 mod state_proofs;
+
+#[cfg(kani)]
+#[path = "zk_transaction_data_proofs.rs"]
+mod zk_transaction_data_proofs;
 
 #[cfg(test)]
 #[path = "response_tests.rs"]

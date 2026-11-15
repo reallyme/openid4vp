@@ -244,12 +244,7 @@ pub fn resolve_request_uri_transport(
         ));
     }
     validate_request_object_media_type(&response.media_type)?;
-    validate_resolved_ip(response.connected_ip, policy.network_policy)?;
-    if !resolved_ips.contains(&response.connected_ip) {
-        return Err(HttpAdapterError::new(
-            HttpAdapterErrorReason::UnsafeRequestUri,
-        ));
-    }
+    validate_connected_peer(response.connected_ip, &resolved_ips, policy.network_policy)?;
 
     if response.jwt.is_empty() {
         return Err(HttpAdapterError::new(
@@ -354,6 +349,18 @@ fn validate_resolved_ips(
     Ok(())
 }
 
+fn validate_connected_peer(
+    peer: IpAddr,
+    resolved_ips: &[IpAddr],
+    network_policy: RequestUriNetworkPolicy,
+) -> Result<(), HttpAdapterError> {
+    validate_resolved_ip(peer, network_policy)?;
+    if !resolved_ips.contains(&peer) {
+        return unsafe_uri_error();
+    }
+    Ok(())
+}
+
 fn validate_resolved_ip(
     ip: IpAddr,
     network_policy: RequestUriNetworkPolicy,
@@ -448,3 +455,7 @@ fn reject_unsafe_ipv6(ip: Ipv6Addr) -> Result<(), HttpAdapterError> {
 #[cfg(test)]
 #[path = "resolve_request_uri_tests.rs"]
 mod tests;
+
+#[cfg(kani)]
+#[path = "resolve_request_uri_proofs.rs"]
+mod proofs;

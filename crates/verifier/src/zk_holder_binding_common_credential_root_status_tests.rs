@@ -141,6 +141,31 @@ fn signed_but_noncanonical_status_bits_do_not_advance_issuer_floor() {
 }
 
 #[test]
+fn issuer_status_at_local_age_deadline_does_not_advance_rollback_floor() {
+    let mut secret = zeroize::Zeroizing::new([0_u8; 32]);
+    secret[31] = 41;
+    let (public_key, _) = reallyme_crypto::p256::generate_p256_keypair_from_secret_key(&secret)
+        .expect("test issuer key is valid");
+    let verifier = TestIssuerStatusVerifier {
+        issuer: "did:example:issuer",
+        public_key: public_key.to_vec(),
+    };
+    let floor = TestIssuerStatusFloor::default();
+    let url = "https://issuer.example/first";
+    let newer = signed_issuer_status_list(&secret, [1; 32], 11);
+    let mut trust = test_status_trust(&newer, url, &verifier, &floor);
+    trust.freshness.max_age_secs = 1;
+    assert_eq!(
+        super::status::verify_issuer_status(trust, 12).err().map(VerifierError::reason),
+        Some(VerifierErrorReason::InvalidCredentialStatus)
+    );
+
+    let older = signed_issuer_status_list(&secret, [1; 32], 10);
+    super::status::verify_issuer_status(test_status_trust(&older, url, &verifier, &floor), 12)
+        .expect("the rejected newer list must leave the floor untouched");
+}
+
+#[test]
 fn common_credential_root_signer_rotation_keeps_the_feed_floor() {
     let mut issuer_secret = zeroize::Zeroizing::new([0_u8; 32]);
     issuer_secret[31] = 41;

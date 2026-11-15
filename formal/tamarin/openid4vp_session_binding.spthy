@@ -19,6 +19,8 @@ Scope and abstractions:
   * The holder-compromise rule is explicit. Authenticity permits only a
     matching honest presentation or disclosure of that holder's key before
     acceptance.
+  * The holder signature binds the nonce, audience, and credential. Session
+    routing and the response state are separate checks on the outer envelope.
 
 Properties proven:
 
@@ -49,8 +51,7 @@ rule Register_Holder:
     ]
 
 /* A verifier creates an exact session tuple and a signed Request Object.
-   ValidRequest abstracts successful verifier signature production and later
-   wallet-side verification. Only this rule can create that fact. */
+   Its signing key is the trust anchor for this modeled request. */
 rule Start_Verifier_Session:
     [ Fr(~session), Fr(~nonce), Fr(~state), Fr(~verifier_key) ]
   --[ SessionStarted(~session, $V, $W, ~nonce, $audience, ~state)
@@ -85,8 +86,8 @@ rule Fetch_Request_Object:
   --[ RequestFetched(session, request_object) ]->
     [ Out(request_object) ]
 
-/* An honest wallet acts only on an authenticated Request Object and emits a
-   proof fact bound to every verifier-controlled session value. */
+/* An honest wallet copies the state into the outer envelope and signs the
+   holder claims. The nonce links the proof to the signed Request Object. */
 rule Wallet_Presents:
     [ !VerifierVerificationKey(V, verifier_public_key)
     , In(<<'request', session, V, W, nonce, audience, state>, request_signature>)
@@ -111,7 +112,7 @@ rule Wallet_Presents:
         credential,
         pk(holder_key),
         sign(
-          <session, V, W, nonce, audience, state, credential>,
+          <'holder-proof', nonce, audience, credential>,
           holder_key
         )
       )
@@ -121,7 +122,7 @@ rule Wallet_Presents:
          state,
          credential,
          sign(
-           <session, V, W, nonce, audience, state, credential>,
+           <'holder-proof', nonce, audience, credential>,
            holder_key
          )>
       )
@@ -146,7 +147,7 @@ rule Verifier_Accepts:
   --[ Eq(
         verify(
           proof,
-          <session, V, W, nonce, audience, state, credential>,
+          <'holder-proof', nonce, audience, credential>,
           holder_public_key
         ),
         true
@@ -180,6 +181,18 @@ lemma sanity_request_object_refetch_exists:
      RequestFetched(session, request_object) @ i
      & RequestFetched(session, request_object) @ j
      & not (#i = #j)"
+
+/* Wallet authentication relies on the exact signed verifier context. */
+lemma wallet_presentation_follows_authenticated_request:
+  all-traces
+  "All session V W nonce audience state credential holder_key proof #present.
+     WalletPresented(
+       session, V, W, nonce, audience, state, credential, holder_key, proof
+     ) @ present
+     ==>
+       (Ex #start.
+          SessionStarted(session, V, W, nonce, audience, state) @ start
+          & start < present)"
 
 /* Authentication and exact binding: acceptance has one matching honest
    presentation, unless that exact holder key was revealed before acceptance. */

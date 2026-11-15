@@ -3,12 +3,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #[cfg(any(feature = "native", feature = "wasm"))]
+use reallyme_credential_status::{status_list_signing_payload, validate_status_list};
 use reallyme_credential_status::{
-    status_list_signing_payload, validate_status_list, CredentialStatusError,
-    CredentialStatusInvalidReason,
-};
-use reallyme_credential_status::{
-    StatusList, StatusListFreshnessPolicy, StatusListVerifier, StatusPurpose,
+    CredentialStatusError, CredentialStatusInvalidReason, StatusList, StatusListFreshnessPolicy,
+    StatusListVerifier, StatusPurpose,
 };
 #[cfg(any(feature = "native", feature = "wasm"))]
 use reallyme_zk_api::{
@@ -199,18 +197,13 @@ impl<'a> ZkCommonCredentialRootVerificationPolicy<'a> {
             .issuer_status
             .ok_or_else(|| VerifierError::new(VerifierErrorReason::InvalidCredentialStatus))?;
         for status in issuer_status {
-            let local_expiry = status
-                .issued_at
-                .checked_add(status.max_age_secs)
-                .ok_or_else(|| VerifierError::new(VerifierErrorReason::InvalidCredentialStatus))?;
-            if now_unix < status.issued_at
-                || now_unix >= status.next_update
-                || now_unix >= local_expiry
-            {
-                return Err(VerifierError::new(
-                    VerifierErrorReason::InvalidCredentialStatus,
-                ));
-            }
+            validate_issuer_status_freshness(
+                status.issued_at,
+                status.next_update,
+                status.max_age_secs,
+                now_unix,
+            )
+            .map_err(|_| VerifierError::new(VerifierErrorReason::InvalidCredentialStatus))?;
         }
         let root_floor = self
             .root_floor
@@ -248,6 +241,16 @@ pub(super) fn verify_issuer_status(
             VerifierErrorReason::InvalidCredentialStatus,
         ));
     }
+    // Resolve the proof's purpose before any write to the rollback floor.
+    let purpose = match trust.purpose {
+        StatusPurpose::Revocation => ZkIssuerStatusPurpose::Revocation,
+        StatusPurpose::Suspension => ZkIssuerStatusPurpose::Suspension,
+        _ => {
+            return Err(VerifierError::new(
+                VerifierErrorReason::InvalidCredentialStatus,
+            ))
+        }
+    };
     let list_id = list
         .list_id
         .ok_or_else(|| VerifierError::new(VerifierErrorReason::InvalidCredentialStatus))?;
@@ -273,15 +276,6 @@ pub(super) fn verify_issuer_status(
         .floor
         .admit_verified(list_key, list.issued_at, payload_sha256)?;
     let url_hash: [u8; 32] = Sha256::digest(trust.url.as_bytes()).into();
-    let purpose = match trust.purpose {
-        StatusPurpose::Revocation => ZkIssuerStatusPurpose::Revocation,
-        StatusPurpose::Suspension => ZkIssuerStatusPurpose::Suspension,
-        _ => {
-            return Err(VerifierError::new(
-                VerifierErrorReason::InvalidCredentialStatus,
-            ))
-        }
-    };
     Ok(ZkVerifiedIssuerStatus {
         expectation: ZkCommonCredentialRootIssuerStatusExpectation {
             root,
@@ -319,21 +313,12 @@ fn verify_status_list_authenticity(
     verifier: &dyn StatusListVerifier,
 ) -> Result<(), CredentialStatusError> {
     validate_status_list(list)?;
-    if freshness.max_age_secs == 0 {
-        return Err(CredentialStatusError::InvalidInput(
-            CredentialStatusInvalidReason::InvalidTimeWindow,
-        ));
-    }
-    if now_unix < list.issued_at {
-        return Err(CredentialStatusError::NotYetValid);
-    }
-    let local_expiry = list.issued_at.checked_add(freshness.max_age_secs).ok_or(
-        CredentialStatusError::InvalidInput(CredentialStatusInvalidReason::InvalidTimeWindow),
+    validate_issuer_status_freshness(
+        list.issued_at,
+        list.next_update,
+        freshness.max_age_secs,
+        now_unix,
     )?;
-    if now_unix >= local_expiry || now_unix >= list.next_update {
-        return Err(CredentialStatusError::Expired);
-    }
-
     let payload = status_list_signing_payload(list)?;
     verifier.verify_status_list(
         list.issuer.as_str(),
@@ -341,6 +326,34 @@ fn verify_status_list_authenticity(
         payload.as_slice(),
         list.signature.sig_bytes.as_slice(),
     )
+}
+
+fn validate_issuer_status_freshness(
+    issued_at: u64,
+    next_update: u64,
+    max_age_secs: u64,
+    now_unix: u64,
+) -> Result<(), CredentialStatusError> {
+    if max_age_secs == 0 {
+        return Err(CredentialStatusError::InvalidInput(
+            CredentialStatusInvalidReason::InvalidTimeWindow,
+        ));
+    }
+    if now_unix < issued_at {
+        return Err(CredentialStatusError::NotYetValid);
+    }
+    // Both the signed refresh time and the deployment's maximum age are
+    // exclusive. An unrepresentable local deadline fails closed.
+    let local_expiry =
+        issued_at
+            .checked_add(max_age_secs)
+            .ok_or(CredentialStatusError::InvalidInput(
+                CredentialStatusInvalidReason::InvalidTimeWindow,
+            ))?;
+    if now_unix >= local_expiry || now_unix >= next_update {
+        return Err(CredentialStatusError::Expired);
+    }
+    Ok(())
 }
 
 impl core::fmt::Debug for ZkCommonCredentialRootVerificationPolicy<'_> {
@@ -360,3 +373,7 @@ pub(super) struct ZkCommonCredentialRootVerifierConfig<'a> {
     pub(super) verifier: &'a dyn ZkCommonCredentialRootVerifier,
     pub(super) policy: ZkCommonCredentialRootVerificationPolicy<'a>,
 }
+
+#[cfg(kani)]
+#[path = "zk_issuer_status_freshness_proofs.rs"]
+mod freshness_proofs;
