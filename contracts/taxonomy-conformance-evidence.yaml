@@ -1,0 +1,1699 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# Every entry pins an atomic taxonomy requirement. Exact implementation symbols
+# are retained where found; missing requirement-specific evidence remains blocked.
+---
+schema: reallyme.identity.conformance_evidence_map.v1
+repository: reallyme/openid4vp
+requirements:
+  claim-rule:claim_models.dcql.claim_selection.claim_set_preference:
+    accepted_requirement_sha256: f52aaf71cb6a817fd934198d9079c614b771794e4c59c53cc76020e85397a684
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/evaluate.rs
+      symbol: pub enum SelectedClaims
+      artifact_id:
+      source_sha256: 8a5f7f2d0fb475eac6b2a7ab83f74703ab0b504e90cef268518c863ec47b5e47
+  claim-rule:claim_models.dcql.claim_selection.claim_sets_without_claims:
+    accepted_requirement_sha256: a9047c3f1fd1615b44a39e575223da117f17b26d771b02f8778688eac1709ec3
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/evaluate.rs
+      symbol: pub enum SelectedClaims
+      artifact_id:
+      source_sha256: 8a5f7f2d0fb475eac6b2a7ab83f74703ab0b504e90cef268518c863ec47b5e47
+  claim-rule:claim_models.dcql.claim_selection.non_selectively_disclosable.claims_and_claim_sets_absent:
+    accepted_requirement_sha256: cb01130176112b88ece268550224b2bc86952d40563f0126adabfd89eba14434
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/evaluate.rs
+      symbol: pub enum SelectedClaims
+      artifact_id:
+      source_sha256: 8a5f7f2d0fb475eac6b2a7ab83f74703ab0b504e90cef268518c863ec47b5e47
+  claim-rule:claim_models.dcql.claim_selection.result_variants:
+    accepted_requirement_sha256: 46278cec64401d2a141ccbf625f9a5dc5528b17a7dcc60f9dad166f568bc35d6
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/evaluate.rs
+      symbol: pub enum SelectedClaims
+      artifact_id:
+      source_sha256: 8a5f7f2d0fb475eac6b2a7ab83f74703ab0b504e90cef268518c863ec47b5e47
+  claim-rule:claim_models.dcql.claim_selection.selection_scope:
+    accepted_requirement_sha256: a8519df97d571cf774f17e3bfa1f9e5bb3c470894a1c48550d2c8eae465a2dc0
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/evaluate.rs
+      symbol: pub enum SelectedClaims
+      artifact_id:
+      source_sha256: 8a5f7f2d0fb475eac6b2a7ab83f74703ab0b504e90cef268518c863ec47b5e47
+  claim-rule:claim_models.dcql.claim_selection.selectively_disclosable.claims_absent:
+    accepted_requirement_sha256: f763865d350f39922ffba48a51a7ea6214561095af2b11c920808f7e551b98fe
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/evaluate.rs
+      symbol: pub enum SelectedClaims
+      artifact_id:
+      source_sha256: 8a5f7f2d0fb475eac6b2a7ab83f74703ab0b504e90cef268518c863ec47b5e47
+  claim-rule:claim_models.dcql.claim_selection.selectively_disclosable.claims_and_claim_sets_present:
+    accepted_requirement_sha256: 8ca0e79c39d8085bee1575265b5ac208abe205b8388a63f1cabf184d7280bf70
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/evaluate.rs
+      symbol: pub enum SelectedClaims
+      artifact_id:
+      source_sha256: 8a5f7f2d0fb475eac6b2a7ab83f74703ab0b504e90cef268518c863ec47b5e47
+  claim-rule:claim_models.dcql.claim_selection.selectively_disclosable.claims_present_claim_sets_absent:
+    accepted_requirement_sha256: 9382edb862a2ab9c983ed9a96799ed4b4c8dd49febfedff9e68369d40c7e4ee7
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/evaluate.rs
+      symbol: pub enum SelectedClaims
+      artifact_id:
+      source_sha256: 8a5f7f2d0fb475eac6b2a7ab83f74703ab0b504e90cef268518c863ec47b5e47
+  claim-rule:claim_models.dcql.claim_selection.selectively_disclosable.no_claim_set_satisfiable:
+    accepted_requirement_sha256: e1e6213f63d58b83110ddbfd5f059022f57db75a4103b9a2f9f3466c5051a18e
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/evaluate.rs
+      symbol: pub enum SelectedClaims
+      artifact_id:
+      source_sha256: 8a5f7f2d0fb475eac6b2a7ab83f74703ab0b504e90cef268518c863ec47b5e47
+  claim-rule:claim_models.dcql.claim_selection.unable_to_deliver_all_requested_claims:
+    accepted_requirement_sha256: c3ace92ac13e17b2099da847fde1318887a25e4e6ce600948319d9961a959e04
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/evaluate.rs
+      symbol: pub enum SelectedClaims
+      artifact_id:
+      source_sha256: 8a5f7f2d0fb475eac6b2a7ab83f74703ab0b504e90cef268518c863ec47b5e47
+  ? claim-rule:claim_models.dcql.claim_selection.unselected_selectively_disclosable_claims.allowed_when_selected_by_another_query_for_same_credential
+  : accepted_requirement_sha256: 9209e29b7da175cec1d23070edcf27c3c33fe5d489102ef33ff65141be7a8a7a
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/evaluate.rs
+      symbol: pub enum SelectedClaims
+      artifact_id:
+      source_sha256: 8a5f7f2d0fb475eac6b2a7ab83f74703ab0b504e90cef268518c863ec47b5e47
+  claim-rule:claim_models.dcql.claim_selection.unselected_selectively_disclosable_claims.default:
+    accepted_requirement_sha256: 899e13657e436d98fa0c9082d6c90cec0d1caf7bafeb089bab6ec1539310fbc0
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/evaluate.rs
+      symbol: pub enum SelectedClaims
+      artifact_id:
+      source_sha256: 8a5f7f2d0fb475eac6b2a7ab83f74703ab0b504e90cef268518c863ec47b5e47
+  claim-rule:claim_models.dcql.claims_query.fields.id.otherwise_required:
+    accepted_requirement_sha256: 4ec545a04a3f0e93a465cf71b1cafb171b4dff04b30b05243658692b2b2e9507
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.claims_query.fields.id.required_when_claim_sets_present:
+    accepted_requirement_sha256: 0b5ebfe95518dd4a15b49bba2dab3ba9f6187c831e2453ea98d43da4683d37ac
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.claims_query.fields.id.type:
+    accepted_requirement_sha256: 92dd55f78acd3e60430d41271c78125d9d7f9a00d93f3dc114726fcbaec8f1c0
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.claims_query.fields.id.unique_scope:
+    accepted_requirement_sha256: a7abb6e7e152b348ce7a0263c2db8f7bc98d693281693269db1659e065f01bf6
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.claims_query.fields.intent_to_retain.allowed_formats:
+    accepted_requirement_sha256: 14812ac4eedc0e642f23b2c119794bda724045b904f39344f57dc57739bbc703
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.claims_query.fields.intent_to_retain.required:
+    accepted_requirement_sha256: 8d449f9816dbb7da1c088c2aa5cfcfac87055a51dc034725c44a560d1406fb4e
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.claims_query.fields.intent_to_retain.type:
+    accepted_requirement_sha256: 8f0e6cdba2ed796c2465ba0adcac0f669ddca497c0eb7f675d58c72bcad482b6
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.claims_query.fields.intent_to_retain.when_absent:
+    accepted_requirement_sha256: cb96fbc4c37e0cf4e96c2518e0713f2b860161dc612d0e06b5a4b1886caf0ce0
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.claims_query.fields.path.required:
+    accepted_requirement_sha256: 0122a7f873d98b0a698a9c25688ae37be15a9ae081a718aa378d23ed1a4a0fe4
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.claims_query.fields.path.type:
+    accepted_requirement_sha256: 9c116b97e9d7529d08e2b79cb0671d78b0d3414a85d22586bec2e563ffada663
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.claims_query.fields.values.comparison:
+    accepted_requirement_sha256: 6d826b6b4d4edbc49c286f4e2710f2949991628181655975f0bfd19ef2c29973
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.claims_query.fields.values.item_types:
+    accepted_requirement_sha256: 73a8bb0685efab9ba0263e5ede959355263ee86c235ff73435444b9a3b393c0a
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.claims_query.fields.values.mdoc_comparison_input:
+    accepted_requirement_sha256: 4790e614870578d84a07ab64845bf007443c030457a52df8325c23bfa586acd5
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.claims_query.fields.values.required:
+    accepted_requirement_sha256: 986bdadb8711e8fafa4f80e544ee718b380b076e53da79d541f5d5b3c8a361f6
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.claims_query.fields.values.verifier_security_reliance:
+    accepted_requirement_sha256: 6f29fe2d73a9f70faa4186d61c41e35c980bae112588a610524feff6d1505fa3
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.claims_query.fields.values.wallet_enforcement:
+    accepted_requirement_sha256: 83523f02930ed2341747ad0a328f97792a8540a889e2b61fc95c6af46dd21066
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.claims_query.fields.values.when_present:
+    accepted_requirement_sha256: cb6049218ec838f4a3f5e94f6cd5bf59c9ba342ceb66c4ee73eeacbad280f438
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.claim_sets.allowed_only_when_claims_present:
+    accepted_requirement_sha256: 7757b2443386c5ce75cf13efac7b5d48b478eac15129519ff0065292c4753dd2
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.claim_sets.items:
+    accepted_requirement_sha256: 8eec09927d27742c7c75748152101ab6a8c4ed8cc7a43e841926612ad873b65d
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.claim_sets.required:
+    accepted_requirement_sha256: 2273f40f05e321c0054015425b0330f2e52f038f13f6349f3fea47044c1149c0
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.claim_sets.when_present:
+    accepted_requirement_sha256: d04b1f2760d2361bf6e3a69eac5fc9e79f8c2e508faf97d58014c9f256136059
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.claims.duplicate_path_verifier_policy:
+    accepted_requirement_sha256: cff04eea80725f58a96fb59d38089a852a94439d9a3a1bfdb7db8651a5c2a797
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.claims.duplicate_path_wallet_policy:
+    accepted_requirement_sha256: a18647f85d8edd87479a801a4594fe4ffdc5ec449c813d7b9038a4b7b1ab8ce9
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.claims.items:
+    accepted_requirement_sha256: a93163b5b3f558c532ff28125c088877fb777caaeeb7b009f575be40becde1ea
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.claims.required:
+    accepted_requirement_sha256: 3b7f7a802d1233c04f23b707af1693f9942ab2389c5b21c15e87ba4714d1a6ed
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.claims.when_present:
+    accepted_requirement_sha256: 8265ead1638f64eaed230053ddf8282a5c683113304f5ced6ffd4f7bc3391d4c
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.format.required:
+    accepted_requirement_sha256: '0839726332c7c91d9723ca35180b3b6f099f83d1ede5c8c199d5062af579603f'
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.format.type:
+    accepted_requirement_sha256: d4a66b5d985d754513e015a0b1618f05ffa5732505eab7912ef77ad09100114c
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.id.required:
+    accepted_requirement_sha256: 1970eb3ed2118b8e46db1e87c798700a4dfbc6a506ebef4a4b2e455b09aa8f12
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.id.type:
+    accepted_requirement_sha256: 15cff30da53b6433b0639c852661b275780edc1bc2bcb4137ac5826b9b8dd2c4
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.id.unique_scope:
+    accepted_requirement_sha256: bf5ea8720f5b511055f33fc6f811fda11eb103aeecb2627c3db8b35043813546
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.meta.empty_means_no_metadata_or_validity_constraints:
+    accepted_requirement_sha256: bb24c2aabee5478842250d930f9f00e97c6a432c80debaf9c5830ce38f4b842c
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.meta.required:
+    accepted_requirement_sha256: be7c8c4906e8085944ab0e7c62237fb2df2f25ae85e9bcdf580b1f75e5194d63
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.meta.type:
+    accepted_requirement_sha256: f78c21ce6b041f31de0e048d8b1d55ca98aac12f44d0c5e6751f6c902828e5c1
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.multiple.default:
+    accepted_requirement_sha256: 6750a178bbf1d5bc3e262403002ec2fdae8e0eea2b87ccd5b36c6e1294f185c2
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.multiple.required:
+    accepted_requirement_sha256: d20744a713c9b009ca3a665fdb91e2ca12d318e9cc3c2355d3c8278617352a7c
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.multiple.type:
+    accepted_requirement_sha256: d512e35c33e30be9f2578a4cf41c89a4622c4ba79d11cd42afe9f419c3e04695
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.require_cryptographic_holder_binding.default:
+    accepted_requirement_sha256: 7df730813452c321f9de81657ec33703889b7f91b46b38dae74785c0ebafd52e
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.require_cryptographic_holder_binding.required:
+    accepted_requirement_sha256: 954d60f1a63c5dc1a8a272928f381ddb393f6a25bac4995f9f16835ea11c0706
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.require_cryptographic_holder_binding.type:
+    accepted_requirement_sha256: 89b57f6405e987be70b1c369fb298b34630382630ed91afc5f3619f07279d7c9
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.trusted_authorities.items:
+    accepted_requirement_sha256: d56849c13f83de157e55567abc74cd67948f35e3971be28237180813deaabbea
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.trusted_authorities.required:
+    accepted_requirement_sha256: 154b528b4abc8b6ab37b4d2922643368a2ccfe5b60b5d06497300403133c69fb
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.fields.trusted_authorities.when_present:
+    accepted_requirement_sha256: f02bdd90ab25bc1bdf12e7020000c84ec16fe0bc919f2c9b82e1733f4caf5687
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_query.same_credential_may_match_multiple_queries:
+    accepted_requirement_sha256: b431d5276ef778d338a459881f39de3b37fc3828f0ac82216f0f162b06f202a8
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_selection.credential_sets_absent:
+    accepted_requirement_sha256: b030c3fcda4fd0f8001e1e00797934000b2ddeb5fca2fcfa231d719a6a9357c2
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/evaluate.rs
+      symbol: pub struct CredentialSelection
+      artifact_id:
+      source_sha256: 8a5f7f2d0fb475eac6b2a7ab83f74703ab0b504e90cef268518c863ec47b5e47
+  claim-rule:claim_models.dcql.credential_selection.credential_sets_present.required_false:
+    accepted_requirement_sha256: a8a4c789593245e9db8cb2a69c01be7594d916590ebd495b7f397eecd1de5bdd
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/evaluate.rs
+      symbol: pub struct CredentialSelection
+      artifact_id:
+      source_sha256: 8a5f7f2d0fb475eac6b2a7ab83f74703ab0b504e90cef268518c863ec47b5e47
+  claim-rule:claim_models.dcql.credential_selection.credential_sets_present.required_or_default_true:
+    accepted_requirement_sha256: 21d87596478c61086cba499c0b721105ce64b8a98920dddd41d4706b192f7779
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/evaluate.rs
+      symbol: pub struct CredentialSelection
+      artifact_id:
+      source_sha256: 8a5f7f2d0fb475eac6b2a7ab83f74703ab0b504e90cef268518c863ec47b5e47
+  claim-rule:claim_models.dcql.credential_selection.unable_to_deliver_all_non_optional_credentials:
+    accepted_requirement_sha256: 7e4ed5ee78306fc3202ea8bccec5a6df81c7f32a3b4b213b2e2ca25a77c75d8e
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/evaluate.rs
+      symbol: pub struct CredentialSelection
+      artifact_id:
+      source_sha256: 8a5f7f2d0fb475eac6b2a7ab83f74703ab0b504e90cef268518c863ec47b5e47
+  claim-rule:claim_models.dcql.credential_selection.unmatched_credentials:
+    accepted_requirement_sha256: 77b3b63655d6c3470152639016a8f51cb95f0161cc46402945e907948857e3b5
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/evaluate.rs
+      symbol: pub struct CredentialSelection
+      artifact_id:
+      source_sha256: 8a5f7f2d0fb475eac6b2a7ab83f74703ab0b504e90cef268518c863ec47b5e47
+  claim-rule:claim_models.dcql.credential_set_query.fields.options.items:
+    accepted_requirement_sha256: e77db1240f66cfb7d5f82d0d29fb490ea427762c257d8fa78da3cb353d313b01
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialSetQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_set_query.fields.options.required:
+    accepted_requirement_sha256: 7c25dfd07abf5acffde67a75faf79c0a0a82bf6e8828ad49c5fe9699fdc29d00
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialSetQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_set_query.fields.options.when_present:
+    accepted_requirement_sha256: 32285a078dfb7b0c3a5da57569f667bb4e497471f87ba4078513a331f95354b9
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialSetQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_set_query.fields.required.default:
+    accepted_requirement_sha256: 5ee7726e071c13cb434b64a516bbb5b3823aa385d17516aa27eb621281385cf0
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialSetQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_set_query.fields.required.required:
+    accepted_requirement_sha256: e10bcc5edf0d58411d06ba6c79903aaffe291a43919e87ed93ecd2436f55f3c8
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialSetQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.credential_set_query.fields.required.type:
+    accepted_requirement_sha256: 0e0d140b3f6716920395fd9c796e073a4e417cf20f61d5561efe0e6f687eec70
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialSetQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.query.fields.credential_sets.items:
+    accepted_requirement_sha256: 3f3b6da501df8555226ed22b801c0e6a90f8bb63d3ddc8569e6c983ab88b1514
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct DcqlQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.query.fields.credential_sets.required:
+    accepted_requirement_sha256: 25e766a75eb0d8b5837c39277ae9dc8976f764e6ebed8ed56c3465928c33ab84
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct DcqlQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.query.fields.credential_sets.when_present:
+    accepted_requirement_sha256: 9f8a5a2e2f8e72a4c0bd53ca8c527ea6f76a87036a037c8868b281dfc9fa02fa
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct DcqlQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.query.fields.credentials.items:
+    accepted_requirement_sha256: 616b29b90c7d586a907647bebe8243446f99b13db429b8bfe79acf2e255d6e45
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct DcqlQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.query.fields.credentials.required:
+    accepted_requirement_sha256: 171f384c3bab8c4e8eb69efcb4cbc77c45a87f3e340e75867562f8991d68871c
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct DcqlQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.query.fields.credentials.when_present:
+    accepted_requirement_sha256: e45e1ff2759f37a1660d5e5d13f1a38bb918e701f23fc21dd214b688a7afb267
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct DcqlQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.query.unknown_properties:
+    accepted_requirement_sha256: 3222040bf80b773e4422cf820365b14ee0bd0eeef1eb7c0bf50f54070eed26b2
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct DcqlQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.trusted_authorities_query.fields.type.registered_values:
+    accepted_requirement_sha256: dcdbd6bfe42932906efce9d0427b8593cd89c9d70c69e753f223e5307f65623c
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct TrustedAuthorityQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.trusted_authorities_query.fields.type.required:
+    accepted_requirement_sha256: b0746304af3f0ee32342ec8b0b9af3f9952860350ec205fa3f475cace730cdd5
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct TrustedAuthorityQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.trusted_authorities_query.fields.type.type:
+    accepted_requirement_sha256: 1e003cb55cb07b2c0f0fe428b469548a1339bb42655fcba6f70ede14fbc3031c
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct TrustedAuthorityQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.trusted_authorities_query.fields.values.items:
+    accepted_requirement_sha256: f696e2f75f2d4c2107db38f181aed58bc10e77656aa8bf627b830e044730da69
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct TrustedAuthorityQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.trusted_authorities_query.fields.values.required:
+    accepted_requirement_sha256: 1387ae9a0e901ca6049bbefcdaa601918517b4c009cb48e68b94dea3f2a33728
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct TrustedAuthorityQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.trusted_authorities_query.fields.values.when_present:
+    accepted_requirement_sha256: 1a696ed306357ffbe627f310fd4f7453da9dc380118811beef7a65b9b7a2921b
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct TrustedAuthorityQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  claim-rule:claim_models.dcql.trusted_authorities_query.matching_is_authoritative_trust_decision:
+    accepted_requirement_sha256: 564dea38f8d2b1feedb64d824aca2cb28d76abf91c6a299d45822e2750a7022a
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct TrustedAuthorityQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  command:identity.dcql.build_response:
+    accepted_requirement_sha256: 9901946ed14e23f4821098f7315d9ee3c9286d138d47e35dd6a047f0e16b6e05
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.dcql.create_query:
+    accepted_requirement_sha256: adf8e001874bb400c1b05462bab5a217f8195357e15852b6bff240c7f2e803c1
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct DcqlQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  command:identity.dcql.evaluate:
+    accepted_requirement_sha256: bab0cd7692f0e56589bfd6b2e5de7dcfd1478f67ca0349fe25ba7b34e2f1196f
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/evaluate.rs
+      symbol: pub fn evaluate_query(
+      artifact_id:
+      source_sha256: 8a5f7f2d0fb475eac6b2a7ab83f74703ab0b504e90cef268518c863ec47b5e47
+  command:identity.dcql.explain_match:
+    accepted_requirement_sha256: 0e7812872685084d7edd71495df90dbf54f1b576da8f1005caa2b9c600d931d7
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.dcql.match_credentials:
+    accepted_requirement_sha256: 1d3df8c6cfdee241a0be10e235605cfe535e66486ab92e8d8259cccd32f5816a
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/evaluate.rs
+      symbol: pub fn credential_satisfies_query(
+      artifact_id:
+      source_sha256: 8a5f7f2d0fb475eac6b2a7ab83f74703ab0b504e90cef268518c863ec47b5e47
+  command:identity.dcql.parse_query:
+    accepted_requirement_sha256: e20f306b475755d1975a325e716f2d672ab07059f363254a9ac9a1634eafd6b6
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub fn from_json_slice(
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  command:identity.dcql.validate_query:
+    accepted_requirement_sha256: 786464209cb4ab9efb99137042a67822f3ac993569137ab537316b37f772b2f1
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/validate.rs
+      symbol: pub fn validate_query(
+      artifact_id:
+      source_sha256: ba3e0943ded99f8836d15fa7a62d13a2ae6326292a5dbb798f96cd37bcabfd28
+  command:identity.digital_credentials_api.create_request:
+    accepted_requirement_sha256: 8306d22003b71ca75451dbe6c48c862e4444eea6bf4251ba160adb35e5473cfd
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dc-api/src/request.rs
+      symbol: pub struct DigitalCredentialRequestOptions
+      artifact_id:
+      source_sha256: 36eab08a3305172299cc5bcd3cef33b0da9d0f3d03f52525a6ebd9d592a2081d
+  command:identity.digital_credentials_api.detect_support:
+    accepted_requirement_sha256: b3bbb51eca33c89eb7471baa82f5b7e2ba11e3143e97204002ace30f661c5dec
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.digital_credentials_api.invoke:
+    accepted_requirement_sha256: dfbe37957de22c2aac12e6b7f2f534a92a7aded4c9077a4c33755e8c2e8ab97c
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.digital_credentials_api.map_error:
+    accepted_requirement_sha256: 8374551d4f029e813feb2468bdbfdf39403d45482e972111d126993bd5a0dce3
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/proto-codec/src/map_error_reason.rs
+      symbol: pub fn dc_api_error_reason_to_proto(
+      artifact_id:
+      source_sha256: 16c0714e125294cf979e80d9f721e73274f4e9cd168b746fbb807894f70fda41
+  command:identity.digital_credentials_api.receive_response:
+    accepted_requirement_sha256: b575cf9b2ef7b00fddb17bffa8f648a7baa7a454624756423c4856d65cc30d67
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dc-api/src/response.rs
+      symbol: pub struct DcApiAuthorizationResponse
+      artifact_id:
+      source_sha256: 8d082c7bff6076badf7741fdc46706d8f263a4a0bb2bbee3bcba62311148527b
+  command:identity.digital_credentials_api.validate_response:
+    accepted_requirement_sha256: cecc6e5c5cbe85a147b16f2dae0bad28fe2db13dc44c76c19f97933166b9bf38
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vp.authorization_request.create:
+    accepted_requirement_sha256: d210f478054f5a35541bcf977fcb4f1ef920214d07485fea32857d306fc471a6
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/verifier/src/jar.rs
+      symbol: pub fn build_signed_request_object(
+      artifact_id:
+      source_sha256: c6459ab2c9f24b17a9656553bc637a941a0d014921b41f8927ce79eda0d09c36
+  command:identity.openid4vp.authorization_request.encrypt:
+    accepted_requirement_sha256: 6905874be563adb810589a86425e7cd714b436647417557e0c906cd2f013ab85
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vp.authorization_request.parse:
+    accepted_requirement_sha256: c2bee12a90e03f7822d3a8ea41c808b61c8426331ba03e222049e6f5708318d2
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/transport.rs
+      symbol: pub fn parse_authorization_request_transport(
+      artifact_id:
+      source_sha256: ee2534affb367cccfd0c86747699824da93f0353a470375f97e0d153bb45940c
+  command:identity.openid4vp.authorization_request.resolve_request_uri:
+    accepted_requirement_sha256: 1e08623cc54c8eb3d61c5bb590b13766972971ae41f10b9212bc019a9c67e8e3
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/http/src/resolve_request_uri.rs
+      symbol: pub fn resolve_request_uri_transport(
+      artifact_id:
+      source_sha256: 1ee6d408b9ddd1b2dd34cc54368560a714a36aeb8ba84675951cc0280c791a80
+  command:identity.openid4vp.authorization_request.send:
+    accepted_requirement_sha256: 44619e00be11df511e625679158e19300bc5e7e453533867fcdc945e540d5d2a
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vp.authorization_request.sign:
+    accepted_requirement_sha256: 275f1ada1016cd86f2896be15df3627210a3aa9999f54688b94891e1dd9e866c
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/verifier/src/jar.rs
+      symbol: pub fn build_signed_request_object(
+      artifact_id:
+      source_sha256: c6459ab2c9f24b17a9656553bc637a941a0d014921b41f8927ce79eda0d09c36
+  command:identity.openid4vp.authorization_request.validate:
+    accepted_requirement_sha256: 58869418741a9e0bea3c07b284aea6188a00e8f5a6b5e34756259d1b86c6a465
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/jar_validation.rs
+      symbol: pub fn validate_wallet_request_object(
+      artifact_id:
+      source_sha256: 3bc09c387a3af795ae3550ca73cf13ac81c7334ef7126dbca9ebc4a7c691fa41
+  command:identity.openid4vp.authorization_response.create:
+    accepted_requirement_sha256: 1393f5ede9ae3d5909490248e1bddc07e0917240b9bae5f6e8b84020fe2547c3
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/build_authorization_response.rs
+      symbol: pub fn build_authorization_response(
+      artifact_id:
+      source_sha256: 3f4b84ab95700b77230b8750137525ad3ccef027a7aeddd0fe93df10453acfa0
+  command:identity.openid4vp.authorization_response.encrypt:
+    accepted_requirement_sha256: c9c5928d1144e26ab3451b50c02c8fcb647a45ff2190c21d1288e5381d78d1d6
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/encrypt_authorization_response_with_jose.rs
+      symbol: pub fn encrypt_authorization_response_with_jose(
+      artifact_id:
+      source_sha256: 7c74065d123023593456b6be79244497c1335f49ac4e1799004ee351b7bd2aa7
+  command:identity.openid4vp.authorization_response.parse:
+    accepted_requirement_sha256: cfcd07f2c2940d8202fe7661f9a5c874891e40831a07fd44582d6bd0f453eba0
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/verifier/src/response.rs
+      symbol: pub fn diagnose_authorization_response(
+      artifact_id:
+      source_sha256: 667e2975caac8cb5decbe5cfc03b36286f2143d47980e78e39ac7cb5502927db
+  command:identity.openid4vp.authorization_response.receive:
+    accepted_requirement_sha256: 5c2934f57316924d55cd1879e327fbf005344d20f59dcedf25aa5bed65b49a9a
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/runtime/src/validate_authorization_response.rs
+      symbol: pub(crate) fn validate_authorization_response_for_session(
+      artifact_id:
+      source_sha256: f5384f0cc21c3af2ce6db8ed35151b54935359897850a4d71f875d02ad4cf98f
+  command:identity.openid4vp.authorization_response.submit:
+    accepted_requirement_sha256: 31a0f764258d82f2c0ea713290117ab53e61de827014e0a3305ed7a8d815ce3f
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vp.authorization_response.validate:
+    accepted_requirement_sha256: 02be7b2d77a9921c7c2e2cf5e89639083f873c58820c97d507b2596d7ec318aa
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/verifier/src/response.rs
+      symbol: pub fn diagnose_authorization_response_with_options(
+      artifact_id:
+      source_sha256: 667e2975caac8cb5decbe5cfc03b36286f2143d47980e78e39ac7cb5502927db
+  command:identity.openid4vp.error.create:
+    accepted_requirement_sha256: 9a1d4b0d9573c3158132589dd9da5d4de6592f0600b0a17b8dcf7f101b90330d
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/problem_details.rs
+      symbol: pub struct ProblemDetails
+      artifact_id:
+      source_sha256: 438b8e42e93b506588281f487088662225602ea4f95a38fd8ad28672c6e7c6c5
+  command:identity.openid4vp.error.map:
+    accepted_requirement_sha256: cc6f04962d1e27b1e205ad5ac75fc0732de9c55a7a91d9f6e621bc09c32b3982
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/proto-codec/src/map_error_reason.rs
+      symbol: pub fn identity_stack_error_from_reason(
+      artifact_id:
+      source_sha256: 16c0714e125294cf979e80d9f721e73274f4e9cd168b746fbb807894f70fda41
+  command:identity.openid4vp.error.normalize:
+    accepted_requirement_sha256: b488e5029593682302ef50c355289cb2a4330efaf4c4c6df6d20e83eb37dcc82
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vp.error.parse:
+    accepted_requirement_sha256: 17aa8a81259103d91c3e119ef695b82983b6af4c859162e8cda6a856529a6b57
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vp.transaction_data.bind:
+    accepted_requirement_sha256: 1b0e67fac85d789ab0744b39a0c7264a3b145a19f29b90d4b54117492a034a97
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/transaction_data.rs
+      symbol: pub fn canonical_transaction_data_bytes(
+      artifact_id:
+      source_sha256: b1d51f84c0767d21ffa74cbc6f9497fecabc15c91c75f1a5ab5e4e689822c124
+  command:identity.openid4vp.transaction_data.create:
+    accepted_requirement_sha256: 6e8408c214c6dc1232cf8916c3dd7f3436780fe02d91f810273da22ee97001bc
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/transaction_data.rs
+      symbol: pub struct TransactionData
+      artifact_id:
+      source_sha256: b1d51f84c0767d21ffa74cbc6f9497fecabc15c91c75f1a5ab5e4e689822c124
+  command:identity.openid4vp.transaction_data.display:
+    accepted_requirement_sha256: 3e47f3eac343f7d0c84eadb6f178d05c2a63a52062c1192810140cb9618d33f9
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/transaction_data.rs
+      symbol: pub fn decode_transaction_data_string(
+      artifact_id:
+      source_sha256: b1d51f84c0767d21ffa74cbc6f9497fecabc15c91c75f1a5ab5e4e689822c124
+  command:identity.openid4vp.transaction_data.hash:
+    accepted_requirement_sha256: 81a8e3e51f301fa306ab643aa2a6815e587fe19294c445c1dd31e3d933dfd002
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/transaction_data.rs
+      symbol: pub fn sha256_transaction_data(
+      artifact_id:
+      source_sha256: b1d51f84c0767d21ffa74cbc6f9497fecabc15c91c75f1a5ab5e4e689822c124
+  command:identity.openid4vp.transaction_data.validate:
+    accepted_requirement_sha256: 53a855706b872913052154cb3d2a0eb9d2fb19356d6cf80c855f9bd037183438
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/transaction_data.rs
+      symbol: pub fn canonical_transaction_data_bytes(
+      artifact_id:
+      source_sha256: b1d51f84c0767d21ffa74cbc6f9497fecabc15c91c75f1a5ab5e4e689822c124
+  command:identity.openid4vp.verifier_metadata.cache:
+    accepted_requirement_sha256: 91ac9b6f97f3e31d4dbb56561b0aacb0705c38edc7f014dbdbd0aa340b06c2c9
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vp.verifier_metadata.fetch:
+    accepted_requirement_sha256: 9fc5f53099e8218f2c035db2e590f7fa50901a092a5a20474188f1221718cd4c
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vp.verifier_metadata.publish:
+    accepted_requirement_sha256: 67608330e082bd202b354c309635bc4c9708a35baeda0f2b14b810e79fd9561e
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vp.verifier_metadata.refresh:
+    accepted_requirement_sha256: eb3025b46b85448694a3aefba18e6f869d90459823c0a6003346aaf1da8c4c8e
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vp.verifier_metadata.resolve:
+    accepted_requirement_sha256: d28c438dbe4162e3688ed212cb71a31f125c4eeef8adb2831be832f7dddc402f
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vp.verifier_metadata.validate:
+    accepted_requirement_sha256: e033c106a0fa2da29869ba2b2b0fe7e3bea667ddf3315eaa9c53baf4134a69d9
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/define_metadata.rs
+      symbol: pub fn validate_for_dcql(
+      artifact_id:
+      source_sha256: 93340888fe135a324305c1caee7ebcf482a2730db81b8088dcde042ebeaadc60
+  command:identity.presentation_definitions.create:
+    accepted_requirement_sha256: 87bf36a0de0229c339feb7b5921422224a2f7fa2970e19ac5b0a7071bb3af626
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.presentation_definitions.evaluate:
+    accepted_requirement_sha256: 22c117cafca0a0abd1d0137ad85b6a159cc8c62b643c0a6d2cf6098fd65cd63c
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.presentation_definitions.get:
+    accepted_requirement_sha256: 5595d077d6ed7cf63b0179c5d7cc66686a65f60b845bb03507777996a87bf6ea
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.presentation_definitions.list:
+    accepted_requirement_sha256: d853cdeedcbb8cb35e8d7e89677f12bed57692df455e604f9556f7d85286e442
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.presentation_definitions.map_from_dcql:
+    accepted_requirement_sha256: fa1447e1cf6bc19f78b4cc4e5e0cdedece7d94f716f4cb097a88e8e50b7f7d9f
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.presentation_definitions.map_to_dcql:
+    accepted_requirement_sha256: 7eea46113f6b84409405ea149af5735b62248c0c6eec63fd38238b446d3a21bc
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.presentation_definitions.update:
+    accepted_requirement_sha256: f6fbda1211b48c436eafb1b323de336d1811187ac2b11ae9bc15944af9453648
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.presentation_definitions.validate:
+    accepted_requirement_sha256: 4972c7f524fd1f1b7f1d9cf68ff85b47163f4a4e597c731a5d3318ac78dd71b0
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  oidf:vp_client_response_binding:
+    accepted_requirement_sha256: 507c11d40ac668d02e62ebdcce30587045177c5983b521ca4d6316c943a526f9
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vp_credential_integrity:
+    accepted_requirement_sha256: 2bf7cc7819c094f452eec5b09e50502b3938c60e704f74ff84fe5dcdb6e893e2
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vp_credential_status:
+    accepted_requirement_sha256: 9a3cc038ba1fb7ae9ba88ca5d74846d93023c65d1a40e7cda451221acf05c0db
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vp_credential_type_binding:
+    accepted_requirement_sha256: 176dfb040c217684145d8ab8fc676b578088810db86e46dd112240595f9b1458
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vp_dcql_path_selection:
+    accepted_requirement_sha256: 6d779500dba986e3d517c1064646c558fbf25c3cc4f418b7bfb5d22c185c5d48
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vp_dcql_selection:
+    accepted_requirement_sha256: 0aa014053eb2c806c5c81d0ede3cb046d489604b2e6cfedbf4a10fe7a2e520f5
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vp_mdoc_session_transcript:
+    accepted_requirement_sha256: 3cad52de96d470fb7adc853a8b3ae70fd58a4021eb627a8e33b5888b5f523435
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vp_nonce_binding:
+    accepted_requirement_sha256: 9c6e6475ff4944bd92658fd14e19946d866c8cb0cfed085581a37fe2c3408df7
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vp_origin_binding:
+    accepted_requirement_sha256: 611f720e147b109cf6ce742168b1a3ce5a7c659719fd13b472e229975eb4015b
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vp_presentation_flow:
+    accepted_requirement_sha256: 87a12a8e52f9dff83449680bb41566f52ed6aecfc9fc58d5bbe269684022cc0a
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vp_request_signature:
+    accepted_requirement_sha256: '04389c0976d9831de03a335d2d2e36b1be0687b976bdc0e15e05ff36488ba6d5'
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vp_request_uri:
+    accepted_requirement_sha256: 36f64ea4e1883eace7b91433a3f8ed561e0efbc17931e9b9e76e7ba669875bf6
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vp_response_encryption:
+    accepted_requirement_sha256: 14738921f85b2450263f3203bb08ee6b3b1ea9982c09831fb9f96a978f4f0cc3
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vp_sd_jwt_disclosure_binding:
+    accepted_requirement_sha256: e51a243de82bf4b94181069ce3921eb2f45891fcaa2097d4937f3e1db33ab37e
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vp_sd_jwt_key_binding:
+    accepted_requirement_sha256: ceec19ba87e817d1a75cc6b7ffdbaddb2ae0a040f20fcb31b2e9c558fced9199
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vp_transaction_data:
+    accepted_requirement_sha256: 5a590a6bc7c2f66ab731cbb9fd00d413a2f9bbfcdcf546cec045d2998d63246a
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vp_verification_flow:
+    accepted_requirement_sha256: b604bea870a013a417161ce83cab63ebd67e877246b8628a489eced5b9d6fea1
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  type-rule:types.DcqlClaimsQuery.id.required_when:
+    accepted_requirement_sha256: 07f2873f7c0b856a2a899afdf028bb1817037ba93afc8fb44c231c309058193c
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlClaimsQuery.id.type:
+    accepted_requirement_sha256: 31b62caae5c34122955673d36c0d94f8dcd0762099cdd6cb0babe8d5fef11536
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlClaimsQuery.intent_to_retain.allowed_formats:
+    accepted_requirement_sha256: ce96138ec996477e48da744c4eab91ee79d511c1e3de4f9b057214f76f593f54
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlClaimsQuery.intent_to_retain.required:
+    accepted_requirement_sha256: '08d2d47939867e2570dd5ae8ab3a5be8b392765b4041f0bd48df88895065a31c'
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlClaimsQuery.intent_to_retain.type:
+    accepted_requirement_sha256: 543400b172a7d5fdf09be15a73814ef8fb9b430860a9633be517e4d538389374
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlClaimsQuery.intent_to_retain.when_absent:
+    accepted_requirement_sha256: 2c7e893e6a9eec78d4d8acb05934fe1073aa40a95f3fbef4716714d0c8343bc6
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlClaimsQuery.path.$ref:
+    accepted_requirement_sha256: cb774168d6ef593c47e7c922a358231584df0be08a9626fd8ca8452d166b72a5
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlClaimsQuery.path.required:
+    accepted_requirement_sha256: '0248ec5e294bcd6594906a9734530b4e5ab89c4158175d08d53965ab7bf82edc'
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlClaimsQuery.values.item_types:
+    accepted_requirement_sha256: '009150a1123208eda01ca8eb1a7802b74de812d7d835587c11958c5aa912480d'
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlClaimsQuery.values.min_items:
+    accepted_requirement_sha256: 54ec4d914635ac1fab466f6ec143b900411bbf3e620b27652bc16139940d69e2
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlClaimsQuery.values.required:
+    accepted_requirement_sha256: 3bfd1280262570aac810f790e81ed83f6848a01ced7138b13131e57633c631f7
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlClaimsQuery.values.type:
+    accepted_requirement_sha256: 16bf8c39d978ff07cda51dde1fdc0be3c8f6b23c672854e4a71ee8607efdb7b4
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct ClaimQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.claim_sets.min_items:
+    accepted_requirement_sha256: 5d98cfd92cd20123afad47e405989bda4858d6e5087d112cc6c92edc136404bb
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.claim_sets.required:
+    accepted_requirement_sha256: b8910f6323a373176096535d5c2c7021e9374b6b098f222dbd84e8b2612e0431
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.claim_sets.requires:
+    accepted_requirement_sha256: 82c426456ba95699213c8fa9c65eb94959f867599a51f9b0074609dc3227d5b8
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.claim_sets.type:
+    accepted_requirement_sha256: 72f922070a21924b1bb09fedab7bc082716235cc72e6c2b9d02a45781e7f2c1d
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.claims.items:
+    accepted_requirement_sha256: 0f4422b9979e3508a1488160704578e9de26b4cca846013812fcfa1a89f36c87
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.claims.min_items:
+    accepted_requirement_sha256: 343d65c4999105943cd893c586ca460d39820fec412304529b9eb540baa6bd26
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.claims.required:
+    accepted_requirement_sha256: c9ccb4a89fef6677e60d8d44cd944e5f6a612ed09cf75aa2d1c5ac5b41bc67a3
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.claims.type:
+    accepted_requirement_sha256: 2294b1e2350be517c1fdd913bbb3b3155fbcec4bf500f4ac822e4737cabc8092
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.format.required:
+    accepted_requirement_sha256: 956951e468a33874467a9325168349125dbdc45c369bd96fabab7ecc30cbc45e
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.format.type:
+    accepted_requirement_sha256: 9c5e782359dccbcd0eaff76cb8ddfd0dbd226db0494b45ce7e559fc08953ff37
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.id.required:
+    accepted_requirement_sha256: b9c7f1fe39569bac9e9c7714184e93deaeb03ce91947b4207bc37af58debfa64
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.id.type:
+    accepted_requirement_sha256: f588db23bcaef35d8ca29ba56c6a946089634b5b120eb013d0d5fdd8e46e8657
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.meta.required:
+    accepted_requirement_sha256: 54d530bf23e13e407007452920b7fb3f312e283cd0fd3b0b65e7158849d7ac57
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.meta.type:
+    accepted_requirement_sha256: a04f994c5836d6c8da61d4abd2c980248b4db6b14c54ccb759f4b94ecd7346c0
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.multiple.default:
+    accepted_requirement_sha256: 37c1747491a3b22fd91c3c018f8355fa07b4213f694e9b034cfa4f1496a49377
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.multiple.required:
+    accepted_requirement_sha256: 179485f10b7430361f3c3a204e2c08655622e9ea23ef4ab25026fdecca46594f
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.multiple.type:
+    accepted_requirement_sha256: 6eaff528c47991847b3e2204645b7490aa841dae25527383e0985d1c970bfd87
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.require_cryptographic_holder_binding.default:
+    accepted_requirement_sha256: 030f6dcac7899ee03d485cb6b55090f13bc1aabed54bfefdb924f7f59bf7f776
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.require_cryptographic_holder_binding.required:
+    accepted_requirement_sha256: 8d6fdf95fca69f84abce977b6503058e03e2a28f32e91b7dfa75e9c4e8da22b7
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.require_cryptographic_holder_binding.type:
+    accepted_requirement_sha256: 358a25b396dcefb244cb1a18f46d1dbf4b11e28296a3e8f84b122e99bb21121b
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.trusted_authorities.min_items:
+    accepted_requirement_sha256: 12fa53adc8e900c8288796fcf4461ac65844b1cdd9ba0f8e82cdb111dd08fc20
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.trusted_authorities.required:
+    accepted_requirement_sha256: 8b8d0f3b1b1b832a4a104fdf575ce516debc471be322a91e3fdb3380c420e04f
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialQuery.trusted_authorities.type:
+    accepted_requirement_sha256: fe30bc33a0821b755654a42ce3ef9bd66e49552821b41d0902d0b1f175a5b039
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialSetQuery.options.items:
+    accepted_requirement_sha256: d526f2b50fb7100cc45bfe30275c5687d6d14f2072acdeb41cf257cf24cfd8f0
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialSetQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialSetQuery.options.min_items:
+    accepted_requirement_sha256: fde91717614ce2efe502a0ea015281fdaa69280209a2e2f3c8c41623fd721de3
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialSetQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialSetQuery.options.required:
+    accepted_requirement_sha256: 51bf583e59bf6f985c9911f0ce012c7b1ff1557ca9ea5bcac63eb6909abf22e5
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialSetQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialSetQuery.options.type:
+    accepted_requirement_sha256: f8fbf1559e8047c65f48cce9c2a93d89768a137f9f73cb12359ba97901b8b7bc
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialSetQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialSetQuery.required.default:
+    accepted_requirement_sha256: 0a79742c3ec8c2daa7224d726ed652beb56822e276efe18df11b9921c9aedb81
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialSetQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialSetQuery.required.required:
+    accepted_requirement_sha256: c379cbdab3e6718187ebb563f165746b62459854dab7d453d5f79eca59c1198b
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialSetQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
+  type-rule:types.DcqlCredentialSetQuery.required.type:
+    accepted_requirement_sha256: c5e2659e24eaf21b2e78e702b04f3e159c37c46363bbc744728cf7f1f3909e07
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/dcql/src/model.rs
+      symbol: pub struct CredentialSetQuery
+      artifact_id:
+      source_sha256: d17c521ea2a70880a8e2337e446643fdcd7a052f0df4db8ebf2a638a88d5ceaf
