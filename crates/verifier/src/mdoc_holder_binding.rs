@@ -3,10 +3,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_codec::base64url::base64url_to_bytes;
-use reallyme_openid4vp_dc_api::{
-    build_dc_api_session_transcript, build_redirect_session_transcript,
-    CanonicalMdocHandoverCborEncoder, OpenId4VpDcApiHandover, OpenId4VpRedirectHandover,
-};
 use reallyme_openid4vp_dcql::{ClaimsPathComponent, CredentialFormat};
 use reallyme_openid4vp_formats::mdoc::{
     verify_mdoc_presentation, MdocFormatError, MdocFormatErrorReason,
@@ -14,8 +10,7 @@ use reallyme_openid4vp_formats::mdoc::{
     VerifiedMdocStatusReference, MAX_MDOC_PRESENTATION_BYTES,
 };
 use reallyme_openid4vp_formats::sd_jwt::SdJwtTrustProvider;
-use reallyme_openid4vp_types::{PresentationValue, ResponseMode};
-use subtle::ConstantTimeEq;
+use reallyme_openid4vp_types::PresentationValue;
 use zeroize::Zeroizing;
 
 use crate::{
@@ -24,110 +19,9 @@ use crate::{
     VerifiedTrustProvenance, VerifierError, VerifierErrorReason,
 };
 
-/// Supplies the exact ISO SessionTranscript retained for an active verifier session.
-///
-/// Redirect and Digital Credentials API handovers require different inputs,
-/// including response-key thumbprints or browser origins that are not safely
-/// reconstructable from a presentation. The deployment must retain the
-/// canonical bytes alongside its one-time session and return only those bytes
-/// here; deriving a fresh transcript during response processing would weaken
-/// device-authentication binding.
-pub trait MdocSessionTranscriptProvider: Send + Sync {
-    /// Return zeroizing canonical SessionTranscript CBOR for this session.
-    fn session_transcript(
-        &self,
-        context: HolderBindingVerificationContext<'_>,
-    ) -> Result<Zeroizing<Vec<u8>>, VerifierError>;
-
-    /// Prove that the returned transcript was canonically rebuilt from this
-    /// session's client identifier, nonce, transport binding, and response-key
-    /// thumbprint or browser origin.
-    ///
-    /// Implementations must compare canonical bytes in constant time. Merely
-    /// loading caller-supplied bytes from the session is insufficient because
-    /// it does not show that those bytes commit to the active request.
-    fn validate_session_binding(
-        &self,
-        context: HolderBindingVerificationContext<'_>,
-        session_transcript_cbor: &[u8],
-    ) -> Result<(), VerifierError>;
-}
-
-/// Production provider that rebuilds the transcript from persisted session binding.
-///
-/// Keeping this adapter in the protocol crate gives service hosts one audited
-/// path and prevents them from re-deriving handover inputs during response
-/// processing.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct RetainedMdocSessionTranscriptProvider;
-
-impl MdocSessionTranscriptProvider for RetainedMdocSessionTranscriptProvider {
-    fn session_transcript(
-        &self,
-        context: HolderBindingVerificationContext<'_>,
-    ) -> Result<Zeroizing<Vec<u8>>, VerifierError> {
-        context
-            .session()
-            .mdoc_session_transcript
-            .as_ref()
-            .map(|transcript| Zeroizing::new(transcript.as_bytes().to_vec()))
-            .ok_or_else(|| VerifierError::new(VerifierErrorReason::InvalidBinding))
-    }
-
-    fn validate_session_binding(
-        &self,
-        context: HolderBindingVerificationContext<'_>,
-        session_transcript_cbor: &[u8],
-    ) -> Result<(), VerifierError> {
-        let session = context.session();
-        let retained = session
-            .mdoc_session_transcript
-            .as_ref()
-            .ok_or_else(invalid_binding)?;
-        let thumbprint = retained.response_key_thumbprint_sha256().copied();
-        let rebuilt = match session.response_mode {
-            ResponseMode::DirectPost | ResponseMode::DirectPostJwt => {
-                let response_uri = session
-                    .binding
-                    .response_uri
-                    .clone()
-                    .ok_or_else(invalid_binding)?;
-                build_redirect_session_transcript(
-                    OpenId4VpRedirectHandover {
-                        client_id: session.binding.client_id.clone(),
-                        nonce: session.binding.nonce.clone(),
-                        jwk_thumbprint_sha256: thumbprint,
-                        response_uri,
-                    },
-                    &CanonicalMdocHandoverCborEncoder,
-                )
-                .map_err(|_| invalid_binding())?
-            }
-            ResponseMode::DcApi | ResponseMode::DcApiJwt => {
-                let origin = session
-                    .binding
-                    .dc_api_origin
-                    .clone()
-                    .ok_or_else(invalid_binding)?;
-                build_dc_api_session_transcript(
-                    OpenId4VpDcApiHandover {
-                        origin,
-                        nonce: session.binding.nonce.clone(),
-                        jwk_thumbprint_sha256: thumbprint,
-                    },
-                    &CanonicalMdocHandoverCborEncoder,
-                )
-                .map_err(|_| invalid_binding())?
-            }
-            ResponseMode::Fragment | ResponseMode::FormPost => return Err(invalid_binding()),
-        };
-        if bool::from(rebuilt.as_bytes().ct_eq(session_transcript_cbor)) {
-            Ok(())
-        } else {
-            Err(invalid_binding())
-        }
-    }
-}
+#[path = "mdoc_session_transcript.rs"]
+mod transcript;
+pub use transcript::{MdocSessionTranscriptProvider, RetainedMdocSessionTranscriptProvider};
 
 const fn invalid_binding() -> VerifierError {
     VerifierError::new(VerifierErrorReason::InvalidBinding)

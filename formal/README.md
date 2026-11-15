@@ -125,6 +125,19 @@ exercise prefix and case variants of identifier strings. [mdoc verifier
 tests](../crates/verifier/src/mdoc_holder_binding_tests.rs) exercise the
 mapping from query and verification-result fields to those checks.
 
+The [mdoc transcript harnesses](../crates/verifier/src/mdoc_session_transcript_proofs.rs)
+check selection of the exact retained request fields for every response mode.
+Direct post uses the full wire client identifier, nonce, and response URI.
+DC API uses the browser origin and nonce. The key slot requires the retained
+32-byte JWK thumbprint in JWT modes and CBOR null in plaintext modes.
+The comparison harness checks all bytes at the canonical redirect and DC API
+transcript lengths and supplied lengths from zero through 61 bytes. Acceptance
+requires the supplied and independently rebuilt bytes to equal the retained
+transcript. [Verifier regressions](../crates/verifier/src/mdoc_holder_binding_tests.rs)
+exercise the actual CBOR encoder and SHA-256 with the published encrypted
+vectors and independently encoded plaintext counterparts.
+[OpenID4VP Appendix B.2.6](https://openid.net/specs/openid-4-verifiable-presentations-1_0-final.html#appendix-B.2.6)
+
 The [wallet response harness](../crates/wallet/src/build_authorization_response_proofs.rs)
 checks how the builder moves validated pairs into the typed `vp_token`
 that JSON serialization consumes. It models up to three presentations,
@@ -265,7 +278,7 @@ cargo kani -p reallyme-openid4vp-runtime
 
 | Priority | Production boundary | Verification target |
 | --- | --- | --- |
-| P0 | [mdoc holder binding](../crates/verifier/src/mdoc_holder_binding.rs) | Verify transport-specific SessionTranscript reconstruction from the retained client identifier or browser origin, nonce, response URI, and response-key thumbprint. Use independent CBOR vectors. |
+| P0 | [Runtime session transitions](../crates/runtime/src/handle_direct_post_jwt.rs) | Verify that Rust response handling follows the existing session-store model. Cover release on failure, commit only after validation under the same reservation, and rejection of stale reservations. |
 
 Extend the storage model with crash and recovery transitions when a concrete
 durable adapter and its recovery semantics are available.

@@ -184,7 +184,9 @@ jobs:
             --harness validate_transaction_data_binding::proofs::transaction_data_matches_selected_query_in_order \
             --harness validate_transaction_data_binding::proofs::transaction_data_compares_every_digest_byte \
             --harness mdoc_holder_binding::query_evidence_proofs::mdoc_requires_one_document_of_the_exact_requested_type \
-            --harness mdoc_holder_binding::query_evidence_proofs::mdoc_requires_each_complete_claim_path_on_the_verified_document
+            --harness mdoc_holder_binding::query_evidence_proofs::mdoc_requires_each_complete_claim_path_on_the_verified_document \
+            --harness mdoc_holder_binding::transcript::proofs::mdoc_reconstruction_selects_the_exact_retained_handover_inputs \
+            --harness mdoc_holder_binding::transcript::proofs::mdoc_requires_supplied_retained_and_rebuilt_transcripts_to_match_exactly
           git diff --exit-code -- Cargo.lock
 
       - name: Verify SD-JWT transaction-data algorithm

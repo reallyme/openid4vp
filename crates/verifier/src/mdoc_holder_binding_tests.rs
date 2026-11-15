@@ -4,9 +4,7 @@
 
 #![allow(clippy::expect_used)]
 
-use reallyme_openid4vp_dc_api::{
-    build_redirect_session_transcript, CanonicalMdocHandoverCborEncoder, OpenId4VpRedirectHandover,
-};
+use reallyme_codec::base64url::base64url_to_bytes;
 use reallyme_openid4vp_dcql::{
     ClaimQuery, ClaimSet, ClaimValue, ClaimsPath, ClaimsPathComponent, CredentialFormat,
     CredentialQuery, DcqlQuery, QueryId,
@@ -18,7 +16,7 @@ use reallyme_openid4vp_formats::mdoc::{
 use reallyme_openid4vp_formats::sd_jwt::{
     SdJwtFormatError, SdJwtTrustProvider, SdJwtVerificationKeyMaterial,
 };
-use reallyme_openid4vp_types::{ClientIdentifier, PresentationValue};
+use reallyme_openid4vp_types::{ClientIdentifier, PresentationValue, ResponseMode};
 use serde_json::{Map as JsonMap, Value as JsonValue};
 use zeroize::Zeroizing;
 
@@ -162,57 +160,188 @@ fn rejects_json_native_value_for_mdoc() {
 
 #[test]
 fn retained_transcript_provider_rebuilds_the_exact_redirect_handover() {
-    let mut session = session(CredentialFormat::MSO_MDOC);
-    let transcript = build_redirect_session_transcript(
-        OpenId4VpRedirectHandover {
-            client_id: session.binding.client_id.clone(),
-            nonce: session.binding.nonce.clone(),
-            jwk_thumbprint_sha256: None,
-            response_uri: session
-                .binding
-                .response_uri
-                .clone()
-                .expect("test response URI is present"),
-        },
-        &CanonicalMdocHandoverCborEncoder,
-    );
-    let transcript = transcript.expect("test transcript builds");
-    session.mdoc_session_transcript = Some(
-        RetainedMdocSessionTranscript::new(transcript.as_bytes().to_vec())
-            .expect("test transcript is bounded"),
-    );
-    let context = HolderBindingVerificationContext::new(
-        &session,
-        &session.dcql_query.credentials[0],
-        1_700_000_001,
-    );
+    for mode in [ResponseMode::DirectPost, ResponseMode::DirectPostJwt] {
+        let (session, expected) = transcript_vector_session(mode);
+        assert_transcript_vector(&session, &expected);
 
+        let mut changed_nonce = session.clone();
+        changed_nonce.binding.nonce.push('1');
+        assert_transcript_rejected(&changed_nonce, &expected);
+
+        let mut changed_client = session.clone();
+        changed_client.binding.client_id =
+            ClientIdentifier::parse("example.com").expect("unprefixed test identifier parses");
+        assert_transcript_rejected(&changed_client, &expected);
+
+        let mut changed_uri = session.clone();
+        changed_uri.binding.response_uri =
+            Some("https://example.com/response?changed=1".to_owned());
+        assert_transcript_rejected(&changed_uri, &expected);
+
+        let mut missing_uri = session.clone();
+        missing_uri.binding.redirect_uri = missing_uri.binding.response_uri.take();
+        assert_transcript_rejected(&missing_uri, &expected);
+    }
+}
+
+#[test]
+fn retained_transcript_provider_rebuilds_the_exact_dc_api_handover() {
+    for mode in [ResponseMode::DcApi, ResponseMode::DcApiJwt] {
+        let (session, expected) = transcript_vector_session(mode);
+        assert_transcript_vector(&session, &expected);
+
+        let mut changed_nonce = session.clone();
+        changed_nonce.binding.nonce.push('1');
+        assert_transcript_rejected(&changed_nonce, &expected);
+
+        let mut changed_origin = session.clone();
+        changed_origin.binding.dc_api_origin = Some("https://example.com:8443".to_owned());
+        assert_transcript_rejected(&changed_origin, &expected);
+
+        let mut missing_origin = session.clone();
+        missing_origin.binding.dc_api_origin = None;
+        missing_origin.binding.response_uri = Some("https://example.com".to_owned());
+        assert_transcript_rejected(&missing_origin, &expected);
+    }
+}
+
+#[test]
+fn transcript_binding_rejects_wrong_key_mode_and_persisted_bytes() {
+    for (mode, other_mode) in [
+        (ResponseMode::DirectPost, ResponseMode::DirectPostJwt),
+        (ResponseMode::DirectPostJwt, ResponseMode::DirectPost),
+        (ResponseMode::DcApi, ResponseMode::DcApiJwt),
+        (ResponseMode::DcApiJwt, ResponseMode::DcApi),
+    ] {
+        let (session, expected) = transcript_vector_session(mode);
+        let mut wrong_mode = session.clone();
+        wrong_mode.response_mode = other_mode;
+        assert_transcript_rejected(&wrong_mode, &expected);
+
+        let retained = session
+            .mdoc_session_transcript
+            .as_ref()
+            .expect("test bytes are retained");
+        let mut changed_bytes = expected.clone();
+        *changed_bytes
+            .last_mut()
+            .expect("fixture contains a handover digest") ^= 1;
+        assert_transcript_rejected(&session, &changed_bytes);
+        let mut extended_bytes = expected.clone();
+        extended_bytes.push(0xf6);
+        assert_transcript_rejected(&session, &extended_bytes);
+
+        let mut wrong_retained = session.clone();
+        wrong_retained.mdoc_session_transcript = Some(
+            RetainedMdocSessionTranscript::new_with_response_key_thumbprint(
+                changed_bytes,
+                retained.response_key_thumbprint_sha256().copied(),
+            )
+            .expect("changed fixture is bounded"),
+        );
+        assert_transcript_rejected(&wrong_retained, &expected);
+
+        if let Some(mut thumbprint) = retained.response_key_thumbprint_sha256().copied() {
+            *thumbprint.last_mut().expect("thumbprint has a final byte") ^= 1;
+            let mut wrong_key = session.clone();
+            wrong_key.mdoc_session_transcript = Some(
+                RetainedMdocSessionTranscript::new_with_response_key_thumbprint(
+                    expected.clone(),
+                    Some(thumbprint),
+                )
+                .expect("fixture is bounded"),
+            );
+            assert_transcript_rejected(&wrong_key, &expected);
+        }
+
+        let mut missing_transcript = session;
+        missing_transcript.mdoc_session_transcript = None;
+        assert_transcript_rejected(&missing_transcript, &expected);
+        let error = RetainedMdocSessionTranscriptProvider
+            .session_transcript(transcript_test_context(&missing_transcript))
+            .expect_err("missing retained transcript cannot be returned");
+        assert_eq!(error.reason(), VerifierErrorReason::InvalidBinding);
+    }
+}
+
+fn assert_transcript_vector(session: &SessionRecord, expected: &[u8]) {
+    let context = transcript_test_context(session);
     let transcript = RetainedMdocSessionTranscriptProvider
         .session_transcript(context)
-        .expect("retained transcript is returned");
-
+        .expect("committed bytes can be read");
+    assert_eq!(transcript.as_slice(), expected);
     RetainedMdocSessionTranscriptProvider
-        .validate_session_binding(context, &transcript)
-        .expect("reconstructed handover matches the retained transcript");
+        .validate_session_binding(context, expected)
+        .expect("production reconstruction matches the independent CBOR vector");
+}
 
-    let mut mismatched = transcript.to_vec();
-    let first = mismatched.first_mut().expect("transcript is non-empty");
-    *first ^= 1;
+fn assert_transcript_rejected(session: &SessionRecord, transcript: &[u8]) {
     let error = RetainedMdocSessionTranscriptProvider
-        .validate_session_binding(context, &mismatched)
-        .expect_err("a different transcript must fail closed");
+        .validate_session_binding(transcript_test_context(session), transcript)
+        .expect_err("a changed binding or transcript must be rejected");
     assert_eq!(error.reason(), VerifierErrorReason::InvalidBinding);
+}
 
-    session.mdoc_session_transcript = None;
-    let missing_context = HolderBindingVerificationContext::new(
-        &session,
+fn transcript_test_context(session: &SessionRecord) -> HolderBindingVerificationContext<'_> {
+    HolderBindingVerificationContext::new(
+        session,
         &session.dcql_query.credentials[0],
         1_700_000_001,
+    )
+}
+
+fn transcript_vector_session(mode: ResponseMode) -> (SessionRecord, Vec<u8>) {
+    // The JWT vectors are the published OpenID4VP 1.0 Appendix B.2.6.1 and
+    // B.2.6.2 transcripts. The plaintext variants use the same inputs with
+    // the key slot set to CBOR null, encoded and hashed independently.
+    let encoded = [
+        (
+            ResponseMode::DirectPost,
+            "g_b2gnFPcGVuSUQ0VlBIYW5kb3ZlclggxnK1Si-s-zKEllxb6DiozR-W99427eNHCx1d4sV9dxk",
+        ),
+        (
+            ResponseMode::DirectPostJwt,
+            "g_b2gnFPcGVuSUQ0VlBIYW5kb3ZlclggBIvAU8AEQq-bju1JTO_dnZUkDSVLBGsRtoATciqtOKw",
+        ),
+        (
+            ResponseMode::DcApi,
+            "g_b2gnZPcGVuSUQ0VlBEQ0FQSUhhbmRvdmVyWCA1Y7Yp4ovwpzbGum-qy2CpzTB05RQWoEVlAx2GkGOMQw",
+        ),
+        (
+            ResponseMode::DcApiJwt,
+            "g_b2gnZPcGVuSUQ0VlBEQ0FQSUhhbmRvdmVyWCD77ONm9CEvl2LHTP2_g7jGnjcdXWjOoJy0xIym2qt2Gg",
+        ),
+    ]
+    .into_iter()
+    .find_map(|(fixture_mode, encoded)| (fixture_mode == mode).then_some(encoded))
+    .expect("supported transcript fixture mode");
+    let expected = base64url_to_bytes(encoded).expect("transcript fixture decodes");
+    let thumbprint =
+        matches!(mode, ResponseMode::DirectPostJwt | ResponseMode::DcApiJwt).then(|| {
+            base64url_to_bytes("QoPsknrg8gjaqi0CaoFPKyLcpSz4X_qPP4Ymxr1mkEc")
+                .expect("thumbprint fixture decodes")
+                .try_into()
+                .expect("thumbprint fixture has SHA-256 length")
+        });
+    let mut session = session(CredentialFormat::MSO_MDOC);
+    session.response_mode = mode;
+    session.binding.client_id = ClientIdentifier::parse("x509_san_dns:example.com")
+        .expect("published client identifier parses");
+    session.binding.nonce = "exc7gBkxjx1rdc9udRrveKvSsJIq80avlXeLHhGwqtA".to_owned();
+    if matches!(mode, ResponseMode::DirectPost | ResponseMode::DirectPostJwt) {
+        session.binding.response_uri = Some("https://example.com/response".to_owned());
+    } else {
+        session.binding.response_uri = None;
+        session.binding.dc_api_origin = Some("https://example.com".to_owned());
+    }
+    session.mdoc_session_transcript = Some(
+        RetainedMdocSessionTranscript::new_with_response_key_thumbprint(
+            expected.clone(),
+            thumbprint,
+        )
+        .expect("published transcript is bounded"),
     );
-    let error = RetainedMdocSessionTranscriptProvider
-        .session_transcript(missing_context)
-        .expect_err("missing retained transcript must fail closed");
-    assert_eq!(error.reason(), VerifierErrorReason::InvalidBinding);
+    (session, expected)
 }
 
 #[test]
