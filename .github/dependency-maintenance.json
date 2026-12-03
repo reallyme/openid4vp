@@ -6,8 +6,8 @@
       "path": "Cargo.lock",
       "name": "slh-dsa",
       "current": "0.2.0-rc.5",
-      "latest": "0.1.0",
-      "reason": "reallyme-crypto-slh-dsa 0.5.1 requires =0.2.0-rc.5. The latest stable 0.1.0 predates that dependency. A published stable 0.2 release and an updated Crypto provider are required.",
+      "latest": "0.2.0",
+      "reason": "reallyme-crypto-slh-dsa 0.5.1 requires =0.2.0-rc.5. Stable 0.2.0 is published, and adopting it requires a published Crypto provider that accepts it.",
       "expires": "2026-12-30"
     },
     {
@@ -15,8 +15,8 @@
       "path": "fuzz/Cargo.lock",
       "name": "slh-dsa",
       "current": "0.2.0-rc.5",
-      "latest": "0.1.0",
-      "reason": "reallyme-crypto-slh-dsa 0.5.1 requires =0.2.0-rc.5. The latest stable 0.1.0 predates that dependency. A published stable 0.2 release and an updated Crypto provider are required.",
+      "latest": "0.2.0",
+      "reason": "reallyme-crypto-slh-dsa 0.5.1 requires =0.2.0-rc.5. Stable 0.2.0 is published, and adopting it requires a published Crypto provider that accepts it.",
       "expires": "2026-12-30"
     }
   ]

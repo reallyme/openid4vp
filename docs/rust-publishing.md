@@ -41,25 +41,25 @@ fields or JSON representation.
 
 The exact release order is enforced by release tooling:
 
-1. `reallyme-openid4vp-proto` 0.4.0
-2. `reallyme-openid4vp-dcql` 0.4.0
-3. `reallyme-openid4vp-types` 0.4.0
-4. `reallyme-openid4vp-dc-api` 0.4.0
-5. `reallyme-openid4vp-formats` 0.4.0
-6. `reallyme-openid4vp-wallet` 0.4.0
-7. `reallyme-openid4vp-profiles` 0.4.0
-8. `reallyme-openid4vp-verifier` 0.4.0
-9. `reallyme-openid4vp-http` 0.4.0
-10. `reallyme-openid4vp-proto-codec` 0.4.0
-11. `reallyme-openid4vp-runtime` 0.4.0
-12. `reallyme-openid4vp` 0.4.0
+1. `reallyme-openid4vp-proto` 0.4.1
+2. `reallyme-openid4vp-dcql` 0.4.1
+3. `reallyme-openid4vp-types` 0.4.1
+4. `reallyme-openid4vp-dc-api` 0.4.1
+5. `reallyme-openid4vp-formats` 0.4.1
+6. `reallyme-openid4vp-wallet` 0.4.1
+7. `reallyme-openid4vp-profiles` 0.4.1
+8. `reallyme-openid4vp-verifier` 0.4.1
+9. `reallyme-openid4vp-http` 0.4.1
+10. `reallyme-openid4vp-proto-codec` 0.4.1
+11. `reallyme-openid4vp-runtime` 0.4.1
+12. `reallyme-openid4vp` 0.4.1
 
 Adding or publishing any other crate requires a separately reviewed policy and
 release-tooling change. Cargo metadata alone cannot expand the publish set.
 
 ## Current Gate
 
-The 0.4.0 candidate uses published SSI 0.8.0 and ZK API 0.4.1. See
+The 0.4.1 candidate uses published SSI 0.8.0 and ZK API 0.4.1. See
 [registry dependency constraints](#registry-dependency-constraints) for the
 reviewed dependency graph.
 
@@ -87,7 +87,7 @@ node scripts/check-proto-first-boundaries.mjs
 RELEASE_READINESS_PUBLIC_REPO=true \
   npm exec --yes --package=github:reallyme/release-readiness#6586332b039ac6ca9723bc09bfc3003359132a6f -- \
   reallyme-release-readiness
-RELEASE_VERSION=0.4.0 node scripts/publish-crates-in-order.mjs inspect --allow-dirty
+RELEASE_VERSION=0.4.1 node scripts/publish-crates-in-order.mjs inspect --allow-dirty
 ```
 
 The inspector derives dependency order from Cargo metadata, constructs the
@@ -136,8 +136,8 @@ release artifacts.
 For local review only:
 
 ```sh
-RELEASE_VERSION=0.4.0 node scripts/publish-crates-in-order.mjs order
-RELEASE_VERSION=0.4.0 node scripts/publish-crates-in-order.mjs inspect --allow-dirty
+RELEASE_VERSION=0.4.1 node scripts/publish-crates-in-order.mjs order
+RELEASE_VERSION=0.4.1 node scripts/publish-crates-in-order.mjs inspect --allow-dirty
 review_tools=$(mktemp -d)
 python3 -m venv "$review_tools"
 "$review_tools/bin/python" -m pip install --only-binary=:all: --require-hashes \
@@ -157,7 +157,7 @@ release can be recovered without accepting different source bytes.
 
 ## Registry dependency constraints
 
-The 0.4.0 lockfiles use SSI 0.8.0, JOSE 0.8.0, COSE 0.5.1, Codec 0.4.7,
+The 0.4.1 lockfiles use SSI 0.8.0, JOSE 0.8.0, COSE 0.5.1, Codec 0.4.7,
 Crypto 0.5.1, ReallyMe Buffa 0.1.3, and ZK API 0.4.1 from crates.io.
 The public crates support Rust 1.100. Release tooling uses Rust 1.100.1.
 
@@ -186,7 +186,7 @@ The release checks audit both lockfiles against RustSec independently.
 | `rand_core 0.6.4` | `0.10.1` | `rand 0.8.8` requires `^0.6.0`. |
 | `rusticata-macros 4.1.0` | `5.0.0` | `x509-parser 0.18.1` requires `^4.0`. |
 | `sha3 0.11.0` | `0.12.0` | `multihash-codetable 0.2.2` requires `^0.11`. |
-| `slh-dsa 0.2.0-rc.5` | `0.1.0` | `reallyme-crypto-slh-dsa 0.5.1` pins the prerelease. A stable 0.2 release and a compatible Crypto release are required. |
+| `slh-dsa 0.2.0-rc.5` | `0.2.0` | `reallyme-crypto-slh-dsa 0.5.1` requires `=0.2.0-rc.5`. Upgrading requires a published Crypto provider that accepts the stable release. |
 | `syn 2.0.119` | `3.0.10` | `zeroize_derive 1.5.0` and upstream macros require `^2`. |
 | `synstructure 0.13.2` | `0.14.0` | `asn1-rs-derive 0.6.0` requires `^0.13`. |
 | `wasi 0.11.1+wasi-snapshot-preview1` | `0.14.7+wasi-0.2.4` | `getrandom 0.2.17` requires `^0.11`. |

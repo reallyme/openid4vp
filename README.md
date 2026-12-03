@@ -183,7 +183,7 @@ expiry, profile, or hash lane differs.
 | Compose the complete Rust protocol surface | Use the feature-gated `reallyme-openid4vp` facade. |
 | Integrate one focused verifier, profile, transport, codec, or runtime boundary | Use its corresponding `reallyme-openid4vp-*` crate. |
 
-The workspace pins the SSI 0.8.0 cohort and `reallyme-zk-api` 0.4.0 to their
+The workspace pins the SSI 0.8.0 cohort and `reallyme-zk-api` 0.4.1 to their
 crates.io releases. Both Cargo lockfiles record the selected releases and
 checksums for the protocol and cryptography dependencies.
 
@@ -263,7 +263,7 @@ for replay prevention and browser follow-back.
 
 ## Development
 
-The published dependency baseline for 0.4.0 is recorded in
+The release dependency baseline for 0.4.1 is recorded in
 [registry dependency constraints](docs/rust-publishing.md#registry-dependency-constraints).
 
 Development, release packaging, and primary CI use the pinned Rust 1.100.1

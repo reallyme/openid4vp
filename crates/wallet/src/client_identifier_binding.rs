@@ -114,9 +114,10 @@ pub struct VerifiedDidRequestSigner(VerifiedClientIdentifierBinding);
 
 impl VerifiedDidRequestSigner {
     pub(crate) fn from_verified_binding(
-        binding: &VerifiedClientIdentifierBinding,
+        binding: Option<&VerifiedClientIdentifierBinding>,
         client_id: Option<&ClientIdentifier>,
     ) -> Option<Self> {
+        let binding = binding?;
         let subject = binding.subject();
         if client_id == Some(subject)
             && subject.prefix() == ClientIdentifierPrefix::DecentralizedIdentifier

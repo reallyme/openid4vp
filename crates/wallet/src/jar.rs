@@ -421,12 +421,10 @@ pub(crate) fn finish_verified_request_object_with_transaction_data_policy(
         temporal_policy,
         transaction_data_policy,
     )?;
-    let did_request_signer = evidence
-        .client_identifier_binding
-        .as_ref()
-        .and_then(|binding| {
-            VerifiedDidRequestSigner::from_verified_binding(binding, request.client_id.as_ref())
-        });
+    let did_request_signer = VerifiedDidRequestSigner::from_verified_binding(
+        evidence.client_identifier_binding.as_ref(),
+        request.client_id.as_ref(),
+    );
     let x509_request_signer =
         evidence
             .x509_certificate_binding

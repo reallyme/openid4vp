@@ -1,6 +1,16 @@
 # Changelog
 
-## 0.4.0 (unreleased)
+## 0.4.1
+
+- Retain the authenticated DID client identifier and the SHA-256 digest of the
+  request-signing key in the verified Wallet Request Object. Applications can
+  bind disclosure policy to that receipt.
+- Verify that a signed native Direct Post request produces the existing
+  authorization response with the requested presentation and state.
+- Run the release privacy check after the source checkout so workspace cleanup
+  cannot remove its runner.
+
+## 0.4.0
 
 - Generate the release attestation, publication ledger, conformance vector
   metadata, and ISO transport evidence contracts from protobuf. Retain the
@@ -14,7 +24,7 @@
   `ProblemDetails` and `ProblemKind` serializers use canonical protobuf enum names.
 - Adopt Release Readiness 0.9.13 for shared CI and exact-source release receipts.
 - Use published SSI 0.8.0, JOSE 0.8.0, COSE 0.5.1, Codec 0.4.7, Crypto 0.5.1,
-  and ZK API 0.4.0. Wallet and verifier integrations use the backend-neutral
+  and ZK API 0.4.1. Wallet and verifier integrations use the backend-neutral
   persona credential evidence interfaces from the ZK API.
 - Replace direct upstream Buffa dependencies and generators with ReallyMe
   Buffa 0.1.3. Generate guarded owners and borrowed views natively, enforce

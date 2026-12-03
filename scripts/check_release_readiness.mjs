@@ -797,7 +797,7 @@ function checkRepositoryPolicy() {
   );
   requireText(
     ".github/workflows/crates-package-preflight.yml",
-    "default: 0.4.0",
+    "default: 0.4.1",
     "package preflight version default",
   );
   requireText(

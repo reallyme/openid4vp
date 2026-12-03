@@ -2711,7 +2711,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-openid4vp"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "reallyme-openid4vp-dc-api",
  "reallyme-openid4vp-dcql",
@@ -2729,7 +2729,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-openid4vp-conformance"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "proptest",
  "reallyme-codec",
@@ -2749,7 +2749,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-openid4vp-dc-api"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "reallyme-codec",
  "reallyme-openid4vp-dcql",
@@ -2764,7 +2764,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-openid4vp-dcql"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "reallyme-codec",
  "serde",
@@ -2775,7 +2775,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-openid4vp-formats"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "reallyme-buffa",
  "reallyme-codec",
@@ -2798,7 +2798,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-openid4vp-http"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "reallyme-openid4vp-types",
  "reallyme-openid4vp-wallet",
@@ -2808,7 +2808,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-openid4vp-profiles"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "reallyme-codec",
  "reallyme-openid4vc-profiles",
@@ -2822,7 +2822,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-openid4vp-proto"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "reallyme-buffa",
  "reallyme-buffa-types",
@@ -2834,7 +2834,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-openid4vp-proto-codec"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "reallyme-buffa",
  "reallyme-openid4vp-dc-api",
@@ -2853,7 +2853,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-openid4vp-runtime"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "reallyme-buffa",
  "reallyme-codec",
@@ -2876,7 +2876,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-openid4vp-types"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "idna",
  "reallyme-codec",
@@ -2892,7 +2892,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-openid4vp-verifier"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "reallyme-codec",
  "reallyme-credential-status",
@@ -2915,7 +2915,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-openid4vp-wallet"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "reallyme-codec",
  "reallyme-crypto",

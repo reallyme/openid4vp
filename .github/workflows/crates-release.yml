@@ -474,9 +474,9 @@ jobs:
             "reallyme-openid4vp-${RELEASE_VERSION}.crate"
           )
           is_draft="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')"
+          existing_assets="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --json assets --jq '.assets[].name')"
           if [[ "$is_draft" == 'false' ]]; then
-            existing_assets="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-              --json assets --jq '.assets[].name')"
             for expected_asset in "${expected_assets[@]}"; do
               if ! grep -Fxq "$expected_asset" <<<"$existing_assets"; then
                 echo "$RELEASE_TAG is already public but is missing $expected_asset" >&2
@@ -487,8 +487,7 @@ jobs:
           fi
           while IFS= read -r evidence; do
             asset_name="${evidence##*/}"
-            if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-                --json assets --jq '.assets[].name' | grep -Fxq "$asset_name"; then
+            if ! grep -Fxq "$asset_name" <<<"$existing_assets"; then
               gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" "$evidence"
             fi
           done < <(find release-evidence -maxdepth 1 -type f \
