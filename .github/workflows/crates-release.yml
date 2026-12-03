@@ -260,13 +260,6 @@ jobs:
       RELEASE_SHA: ${{ needs.verify-preflight.outputs.release_sha }}
       RELEASE_VERSION: ${{ needs.verify-preflight.outputs.release_version }}
     steps:
-      - name: Checkout publication privacy runner
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: reallyme/release-readiness
-          ref: 6586332b039ac6ca9723bc09bfc3003359132a6f # v0.9.13
-          path: .release-readiness
-          persist-credentials: false
       - name: Checkout certified release commit without credentials
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -274,10 +267,21 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Checkout publication privacy runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reallyme/release-readiness
+          ref: 6586332b039ac6ca9723bc09bfc3003359132a6f # v0.9.13
+          path: .release-readiness
+          persist-credentials: false
+
       - name: Install Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
+
+      - name: Check repository privacy before publication
+        run: node .release-readiness/scripts/repository-privacy.mjs --staged
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1

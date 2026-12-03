@@ -984,6 +984,17 @@ function checkRepositoryPolicy() {
     "publish:\n    name: Publish ReallyMe OpenID4VP crates\n    needs: [verify-preflight, prepare-source-release]",
     "publish job identity",
   );
+  const releaseWorkflow = readRepoFile(".github/workflows/crates-release.yml");
+  const publishJob = releaseWorkflow.split("\n  publish:\n", 2)[1]?.split("\n  finalize:\n", 1)[0] ?? "";
+  const sourceCheckout = publishJob.indexOf("- name: Checkout certified release commit without credentials");
+  const privacyCheckout = publishJob.indexOf("- name: Checkout publication privacy runner");
+  const privacyCheck = publishJob.indexOf("node .release-readiness/scripts/repository-privacy.mjs --staged");
+  const registryPublish = publishJob.indexOf("node scripts/publish-crates-in-order.mjs publish");
+  // The root checkout cleans its workspace and can remove a nested checkout.
+  if (!(sourceCheckout >= 0 && sourceCheckout < privacyCheckout &&
+      privacyCheckout < privacyCheck && privacyCheck < registryPublish)) {
+    recordFailure("crates-release.yml: publish must check out the source before the privacy runner and verify privacy before uploading crates");
+  }
   requireText(
     ".github/workflows/crates-release.yml",
     "    permissions:\n      actions: read\n      contents: read",
