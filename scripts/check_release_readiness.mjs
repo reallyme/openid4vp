@@ -984,15 +984,34 @@ function checkRepositoryPolicy() {
     "publish:\n    name: Publish ReallyMe OpenID4VP crates\n    needs: [verify-preflight, prepare-source-release]",
     "publish job identity",
   );
-  const releaseWorkflow = readRepoFile(".github/workflows/crates-release.yml");
-  const publishJob = releaseWorkflow.split("\n  publish:\n", 2)[1]?.split("\n  finalize:\n", 1)[0] ?? "";
-  const sourceCheckout = publishJob.indexOf("- name: Checkout certified release commit without credentials");
-  const privacyCheckout = publishJob.indexOf("- name: Checkout publication privacy runner");
-  const privacyCheck = publishJob.indexOf("node .release-readiness/scripts/repository-privacy.mjs --staged");
-  const registryPublish = publishJob.indexOf("node scripts/publish-crates-in-order.mjs publish");
-  // The root checkout cleans its workspace and can remove a nested checkout.
-  if (!(sourceCheckout >= 0 && sourceCheckout < privacyCheckout &&
-      privacyCheckout < privacyCheck && privacyCheck < registryPublish)) {
+  const releaseWorkflowPath = ".github/workflows/crates-release.yml";
+  const { lines: releaseWorkflowLines } = shared.readPublicWorkflow(releaseWorkflowPath);
+  const publishSteps = shared.extractWorkflowSteps(releaseWorkflowPath, { includeUnnamed: true })
+    .filter((step) => step.job === "publish");
+  const checkouts = publishSteps
+    .filter((step) => /^actions\/checkout@/u.test(step.uses ?? ""))
+    .map((step) => ({
+      index: step.index,
+      directory: resolve(repoRoot, shared.readWorkflowStepInputs(
+        releaseWorkflowPath, step, releaseWorkflowLines,
+      ).get("path") ?? "."),
+    }));
+  // Any later workspace checkout can clean away the nested privacy runner.
+  const sourceCheckout = checkouts.findLast((checkout) => checkout.directory === repoRoot);
+  const privacyCheckout = checkouts.findLast((checkout) =>
+    checkout.directory === resolve(repoRoot, ".release-readiness"));
+  const privacyCheck = shared.assertWorkflowRunStep(
+    releaseWorkflowPath,
+    "Check repository privacy before publication",
+    "node .release-readiness/scripts/repository-privacy.mjs --staged",
+    "publish",
+  );
+  const registryPublish = publishSteps.find((step) => step.name === "Publish crates in reviewed dependency order");
+  if (sourceCheckout === undefined || privacyCheckout === undefined || registryPublish === undefined ||
+      sourceCheckout.index >= privacyCheckout.index || privacyCheckout.index >= privacyCheck.index ||
+      privacyCheck.index >= registryPublish.index || privacyCheck.condition !== null ||
+      (privacyCheck.continueOnError !== null && privacyCheck.continueOnError !== "false") ||
+      resolve(repoRoot, privacyCheck.workingDirectory ?? ".") !== repoRoot) {
     recordFailure("crates-release.yml: publish must check out the source before the privacy runner and verify privacy before uploading crates");
   }
   requireText(
