@@ -34,6 +34,7 @@ impl VerifiedWalletRequest {
     pub(crate) const fn for_test(request: AuthorizationRequestObject) -> Self {
         Self {
             request,
+            did_request_signer: None,
             x509_request_signer: None,
         }
     }
@@ -484,6 +485,12 @@ fn signed_request_entry_points_require_trust_for_the_exact_client_identifier() {
                 if receipt_subject == Some(client_id) {
                     let verified = result.expect("a matching trust receipt is accepted");
                     assert_eq!(verified.request().client_id.as_ref(), Some(&subject));
+                    if client_id == DID {
+                        let signer = verified.did_request_signer().expect("bound DID signer");
+                        assert_eq!(signer.client_id(), &subject);
+                    } else {
+                        assert!(verified.did_request_signer().is_none());
+                    }
                 } else {
                     assert_eq!(
                         result

@@ -15,8 +15,8 @@ use crate::{
     validate_client_metadata_reference_binding, validate_response_endpoint_binding,
     validate_verifier_attestation_binding,
     verifier_attestation::validate_verifier_attestation_claim_binding, BoundedX509CertificateChain,
-    VerifiedClientIdentifierBinding, VerifiedClientMetadataReference, VerifiedVerifierAttestation,
-    VerifiedX509CertificateBinding, X509TrustDecisionContext,
+    VerifiedClientIdentifierBinding, VerifiedClientMetadataReference, VerifiedDidRequestSigner,
+    VerifiedVerifierAttestation, VerifiedX509CertificateBinding, X509TrustDecisionContext,
 };
 use crate::{
     AuthorizationRequestTransport, WalletError, WalletErrorReason, WalletInvocationContext,
@@ -40,6 +40,7 @@ use crate::{
 pub struct VerifiedWalletRequest {
     /// Parsed Authorization Request Object.
     request: AuthorizationRequestObject,
+    did_request_signer: Option<VerifiedDidRequestSigner>,
     /// Request-signing leaf provenance retained for downstream RP binding.
     x509_request_signer: Option<VerifiedX509RequestSigner>,
 }
@@ -98,6 +99,12 @@ impl Drop for VerifiedX509RequestSigner {
 impl ZeroizeOnDrop for VerifiedX509RequestSigner {}
 
 impl VerifiedWalletRequest {
+    /// Return the authenticated signer for a signed DID request.
+    #[must_use]
+    pub const fn did_request_signer(&self) -> Option<&VerifiedDidRequestSigner> {
+        self.did_request_signer.as_ref()
+    }
+
     /// Return authenticated X.509 signer provenance when the request used it.
     #[must_use]
     pub const fn x509_request_signer(&self) -> Option<&VerifiedX509RequestSigner> {
@@ -198,6 +205,7 @@ impl fmt::Debug for VerifiedWalletRequest {
 impl Zeroize for VerifiedWalletRequest {
     fn zeroize(&mut self) {
         self.request.zeroize();
+        self.did_request_signer.zeroize();
         self.x509_request_signer.zeroize();
     }
 }
@@ -413,6 +421,12 @@ pub(crate) fn finish_verified_request_object_with_transaction_data_policy(
         temporal_policy,
         transaction_data_policy,
     )?;
+    let did_request_signer = evidence
+        .client_identifier_binding
+        .as_ref()
+        .and_then(|binding| {
+            VerifiedDidRequestSigner::from_verified_binding(binding, request.client_id.as_ref())
+        });
     let x509_request_signer =
         evidence
             .x509_certificate_binding
@@ -424,6 +438,7 @@ pub(crate) fn finish_verified_request_object_with_transaction_data_policy(
             });
     Ok(VerifiedWalletRequest {
         request,
+        did_request_signer,
         x509_request_signer,
     })
 }

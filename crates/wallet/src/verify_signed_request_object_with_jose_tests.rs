@@ -332,11 +332,25 @@ fn verifier_attestation_request() -> AuthorizationRequestObject {
 #[test]
 fn verifies_signed_request_object_with_jose() {
     let jwt = signed_request_object();
-    let verifier = verifier(key_resolver(&TEST_P256_SECRET));
+    let resolver = key_resolver(&TEST_P256_SECRET);
+    let signing_key_sha256: [u8; 32] = Sha256::digest(&resolver.public_key).into();
+    let verifier = verifier(resolver);
     let verified = verify_signed_request_object(&verifier, &jwt, &dc_api_invocation(), 11)
         .expect("signed Request Object verifies");
 
     assert_eq!(verified.request().nonce, "0123456789abcdef");
+    let signer = verified
+        .did_request_signer()
+        .expect("authenticated DID signer");
+    assert_eq!(
+        signer.client_id(),
+        verified
+            .request()
+            .client_id
+            .as_ref()
+            .expect("signed client ID")
+    );
+    assert_eq!(signer.verification_key_sha256(), &signing_key_sha256);
 }
 
 #[test]
@@ -493,6 +507,7 @@ fn accepts_x509_request_with_x5c_and_matching_certificate_evidence() {
         verified.request().verifier_info.as_ref().map(Vec::len),
         Some(1)
     );
+    assert!(verified.did_request_signer().is_none());
     let signer = verified
         .x509_request_signer()
         .expect("X.509 signer provenance survives verification");

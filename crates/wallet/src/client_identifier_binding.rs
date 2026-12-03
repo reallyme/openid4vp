@@ -105,6 +105,59 @@ impl Drop for VerifiedClientIdentifierBinding {
 
 impl ZeroizeOnDrop for VerifiedClientIdentifierBinding {}
 
+/// DID signer authenticated for one verified OpenID4VP Request Object.
+///
+/// Wallet policy can bind its disclosure entitlement to this identity and
+/// key. Wallet policy grants relying-party authorization separately.
+#[derive(Clone, PartialEq, Eq)]
+pub struct VerifiedDidRequestSigner(VerifiedClientIdentifierBinding);
+
+impl VerifiedDidRequestSigner {
+    pub(crate) fn from_verified_binding(
+        binding: &VerifiedClientIdentifierBinding,
+        client_id: Option<&ClientIdentifier>,
+    ) -> Option<Self> {
+        let subject = binding.subject();
+        if client_id == Some(subject)
+            && subject.prefix() == ClientIdentifierPrefix::DecentralizedIdentifier
+        {
+            Some(Self(binding.clone()))
+        } else {
+            None
+        }
+    }
+
+    /// The authenticated DID client identifier from the signed request.
+    #[must_use]
+    pub const fn client_id(&self) -> &ClientIdentifier {
+        self.0.subject()
+    }
+
+    /// SHA-256 digest of the exact key bytes used to verify the signature.
+    ///
+    /// Compare with a digest computed from the same key encoding supplied to
+    /// the signature verifier.
+    #[must_use]
+    pub const fn verification_key_sha256(&self) -> &[u8; 32] {
+        &self.0.verification_key_sha256
+    }
+}
+
+impl fmt::Debug for VerifiedDidRequestSigner {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("VerifiedDidRequestSigner(<redacted>)")
+    }
+}
+
+impl Zeroize for VerifiedDidRequestSigner {
+    fn zeroize(&mut self) {
+        self.0.zeroize();
+    }
+}
+
+// The inner binding owns and zeroizes the DID and key digest on drop.
+impl ZeroizeOnDrop for VerifiedDidRequestSigner {}
+
 #[cfg(all(kani, feature = "jose"))]
 #[path = "client_identifier_binding_proof_tests.rs"]
 mod proofs;

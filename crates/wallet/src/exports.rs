@@ -6,7 +6,7 @@ pub use build_authorization_response::{
     build_authorization_response, TransactionDataPresentationVerificationContext,
     TransactionDataPresentationVerifier, WalletSelectedPresentation, WalletSelectedPresentationSet,
 };
-pub use client_identifier_binding::VerifiedClientIdentifierBinding;
+pub use client_identifier_binding::{VerifiedClientIdentifierBinding, VerifiedDidRequestSigner};
 #[cfg(feature = "jose")]
 pub use encrypt_authorization_response_with_jose::{
     encrypt_authorization_response_with_jose, response_encryption_key_thumbprint_sha256,
