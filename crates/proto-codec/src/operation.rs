@@ -130,28 +130,28 @@ pub fn decode_operation_response_v1(
 fn normalize_operation(
     operation: RequestOperation,
 ) -> Result<OperationResult, OpenId4VpProtoError> {
-    match operation {
+    match &operation {
         RequestOperation::AuthorizationRequest(value) => {
-            let domain = proto_to_authorization_request(&value)?;
+            let domain = proto_to_authorization_request(value.as_ref())?;
             Ok(OperationResult::AuthorizationRequest(Box::new(
                 authorization_request_to_proto(&domain)?,
             )))
         }
         RequestOperation::AuthorizationResponse(_) => Err(OpenId4VpProtoError::Decode),
         RequestOperation::AuthorizationRequestTransport(value) => {
-            let domain = proto_to_authorization_request_transport(&value)?;
+            let domain = proto_to_authorization_request_transport(value.as_ref())?;
             Ok(OperationResult::AuthorizationRequestTransport(Box::new(
                 authorization_request_transport_to_proto(&domain),
             )))
         }
         RequestOperation::DigitalCredentialRequestOptions(value) => {
-            let domain = proto_to_digital_credential_request_options(&value)?;
+            let domain = proto_to_digital_credential_request_options(value.as_ref())?;
             Ok(OperationResult::DigitalCredentialRequestOptions(Box::new(
                 digital_credential_request_options_to_proto(&domain)?,
             )))
         }
         RequestOperation::ProblemDetails(value) => {
-            let domain = proto_to_problem_details(&value)?;
+            let domain = proto_to_problem_details(value.as_ref())?;
             Ok(OperationResult::ProblemDetails(Box::new(
                 problem_details_to_proto(&domain),
             )))
@@ -206,7 +206,6 @@ fn result_response(result: OperationResult) -> pb::OpenId4VpOperationResponse {
     response_with_outcome(ResponseOutcome::Result(Box::new(
         pb::OpenId4VpOperationResult {
             result: Some(result),
-            __buffa_unknown_fields: Default::default(),
         },
     )))
 }
@@ -215,7 +214,6 @@ fn error_response(reason: pb::OpenId4VpErrorReason) -> pb::OpenId4VpOperationRes
     response_with_outcome(ResponseOutcome::Error(Box::new(
         pb::OpenId4VpOperationError {
             reason: EnumValue::from(reason),
-            ..Default::default()
         },
     )))
 }
@@ -224,7 +222,6 @@ fn response_with_outcome(outcome: ResponseOutcome) -> pb::OpenId4VpOperationResp
     pb::OpenId4VpOperationResponse {
         outcome: Some(outcome),
         contract_version: EnumValue::from(pb::OpenId4VpOperationContractVersion::V1),
-        ..Default::default()
     }
 }
 
@@ -241,5 +238,5 @@ fn encode_response_or_error(response: pb::OpenId4VpOperationResponse) -> Zeroizi
 }
 
 #[cfg(kani)]
-#[path = "operation_boundary_proofs.rs"]
+#[path = "operation_boundary_proof_tests.rs"]
 mod proofs;

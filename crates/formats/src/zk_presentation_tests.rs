@@ -17,6 +17,14 @@ use super::{
 };
 use crate::ZkFormatErrorReason;
 
+fn fixture_json(value: &mut PresentationValue) -> &mut serde_json::Value {
+    let json = match value {
+        PresentationValue::Json(json) => Some(json),
+        PresentationValue::Compact(_) => None,
+    };
+    json.expect("ZK fixture uses the JSON wire representation")
+}
+
 #[test]
 fn encodes_and_parses_backend_neutral_zk_envelope() {
     let presentation = presentation_fixture();
@@ -28,6 +36,29 @@ fn encodes_and_parses_backend_neutral_zk_envelope() {
         .expect("encoded presentation parses")
         .expect("encoded presentation has the ZK marker");
     assert_eq!(parsed, presentation);
+}
+
+#[test]
+fn protobuf_and_deployed_zk_wire_shapes_share_validation() {
+    let presentation = presentation_fixture();
+    let protobuf = crate::zk_presentation_to_proto(&presentation);
+    let canonical = serde_json::to_value(protobuf).expect("generated ProtoJSON encodes");
+    let canonical = PresentationValue::Json(canonical);
+    assert_eq!(
+        parse_zk_presentation_value(&canonical).expect("ProtoJSON decodes"),
+        Some(presentation.clone())
+    );
+
+    let mut deployed = encode_zk_presentation_value(presentation).expect("deployed shape encodes");
+    let json = fixture_json(&mut deployed);
+    assert_eq!(
+        json["proof_suite"],
+        "barretenberg_ultra_honk_keccak_zk_no_ipa"
+    );
+    assert!(json["binding"]["nonce_hash"].is_array());
+    assert_eq!(json["stages"][0]["artifact_identity"]["kind"], "manifest");
+    json["stages"][0]["unknown_member"] = serde_json::json!(true);
+    assert!(parse_zk_presentation_value(&deployed).is_err());
 }
 
 #[test]
@@ -254,8 +285,9 @@ fn rejects_zero_artifact_set_identity_and_legacy_json_identity() {
     assert_invalid_encoding(&presentation);
 
     for retain_tagged_identity in [false, true] {
-        let mut json =
-            serde_json::to_value(presentation_fixture()).expect("test presentation serializes");
+        let mut source =
+            encode_zk_presentation_value(presentation_fixture()).expect("fixture encodes");
+        let json = fixture_json(&mut source);
         let stage = json["stages"][0]
             .as_object_mut()
             .expect("test stage is an object");
@@ -266,7 +298,7 @@ fn rejects_zero_artifact_set_identity_and_legacy_json_identity() {
             "artifact_manifest_sha256".to_owned(),
             serde_json::json!(vec![41; 32]),
         );
-        let error = parse_zk_presentation_value(&PresentationValue::Json(json))
+        let error = parse_zk_presentation_value(&source)
             .expect_err("an obsolete untagged field cannot supply or accompany an identity");
         assert_eq!(
             error.reason(),

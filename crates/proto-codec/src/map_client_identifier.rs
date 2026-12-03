@@ -11,9 +11,8 @@ use crate::report_proto_error::OpenId4VpProtoError;
 pub fn client_identifier_to_proto(client_id: &ClientIdentifier) -> pb::ClientIdentifier {
     pb::ClientIdentifier {
         prefix: buffa::EnumValue::from(client_identifier_prefix_to_proto(client_id.prefix())),
-        identifier: client_id.identifier().to_owned(),
-        wire_value: client_id.to_wire_value(),
-        __buffa_unknown_fields: Default::default(),
+        identifier: client_id.identifier().to_owned().into(),
+        wire_value: client_id.to_wire_value().into(),
     }
 }
 
@@ -24,7 +23,7 @@ pub fn proto_to_client_identifier(
     let parsed =
         ClientIdentifier::parse(&client_id.wire_value).map_err(OpenId4VpProtoError::from)?;
     let prefix = proto_to_client_identifier_prefix(&client_id.prefix)?;
-    if parsed.prefix() != prefix || parsed.identifier() != client_id.identifier {
+    if parsed.prefix() != prefix || parsed.identifier() != client_id.identifier.as_ref() {
         return Err(OpenId4VpProtoError::InvalidField);
     }
     Ok(parsed)

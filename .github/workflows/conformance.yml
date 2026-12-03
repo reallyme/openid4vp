@@ -26,19 +26,25 @@ jobs:
           path: openid4vp
           persist-credentials: false
 
-      - name: Validate the complete protocol profile inventory
+      - name: Install hash-locked OIDF tooling
         run: |
-          jq -e '
-            (.profiles | length) == 6
-            and ([.profiles[] | select(.role == "verifier")] | length) == 2
-            and ([.profiles[] | select(.role == "wallet")] | length) == 4
-            and ([.profiles[].id] | unique | length) == 6
-          ' conformance/oidf/profile-matrix.json >/dev/null
+          runner_venv="${RUNNER_TEMP}/openid4vp-oidf-python"
+          python3 -m venv "${runner_venv}"
+          "${runner_venv}/bin/python" -m pip install \
+            --disable-pip-version-check \
+            --no-input \
+            --only-binary=:all: \
+            --require-hashes \
+            -r conformance/scripts/oidf-runner-requirements.lock
+          echo "${runner_venv}/bin" >> "${GITHUB_PATH}"
+
+      - name: Validate the complete protocol profile inventory
+        run: python3 conformance/scripts/read_oidf_certification_matrix.py inventory conformance/oidf/profile-matrix.json
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@2c7215f132e9ebf062739d9130488b56d53c060c # master
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
-          toolchain: 1.99.0
+          toolchain: 1.100.1
 
       - name: Test repository-owned conformance boundaries
         run: cargo test --locked -p reallyme-openid4vp-conformance --all-features
@@ -65,7 +71,7 @@ jobs:
             -v "${maven_home}:/maven-home" \
             -v "${PWD}:/workspace" \
             -w /workspace \
-            maven@sha256:c2a2c58516d160f43b50f12baa427ca86989e0bc942609e04aff61da5d9a7d74 \
+            maven@sha256:851ccd76d49d5646915645e5fb51e9b00ef53ad3dc68b0e9a2a9846b9c56bde3 \
             mvn -B -Dmaven.repo.local=/maven-home/repository \
               -Dmaven.test.skip -Dpmd.skip clean package
 
@@ -81,28 +87,18 @@ jobs:
             -v "${maven_home}:/maven-home" \
             -v "${PWD}:/workspace" \
             -w /workspace \
-            maven@sha256:c2a2c58516d160f43b50f12baa427ca86989e0bc942609e04aff61da5d9a7d74 \
+            maven@sha256:851ccd76d49d5646915645e5fb51e9b00ef53ad3dc68b0e9a2a9846b9c56bde3 \
             mvn -B -Dmaven.repo.local=/maven-home/repository \
               -Dpmd.skip test \
               -Dtest='VariantCondition_UnitTest,LoadBuiltInDcqlQuery_UnitTest,*VP1Final*'
-
-      - name: Install hash-locked OIDF tooling
-        run: |
-          runner_venv="${RUNNER_TEMP}/openid4vp-oidf-python"
-          python3 -m venv "${runner_venv}"
-          "${runner_venv}/bin/python" -m pip install \
-            --disable-pip-version-check \
-            --no-input \
-            --only-binary=:all: \
-            --require-hashes \
-            -r conformance/scripts/oidf-runner-requirements.lock
-          echo "${runner_venv}/bin" >> "${GITHUB_PATH}"
 
       - name: Test conformance control-plane validation
         run: >-
           python3 -m unittest
           conformance/scripts/test_assert_oidf_results.py
           conformance/scripts/test_collect_oidf_verifier_evidence.py
+          conformance/scripts/test_control_proto_boundaries.py
+          conformance/scripts/test_oidf_certification_contract.py
           conformance/scripts/test_drive_oidf_verifier_flow.py
           conformance/scripts/test_drive_oidf_wallet_flow.py
           conformance/scripts/test_oidf_wallet_error_evidence.py
@@ -131,23 +127,13 @@ jobs:
 
       - name: Record compatibility scope
         run: |
-          mkdir -p target/oidf-protocol-compatibility
-          jq -n \
-            --arg repository_revision "${GITHUB_SHA}" \
-            --arg suite_revision "$(git -C target/oidf/conformance-suite rev-parse HEAD)" \
-            '{
-              schema_version: 1,
-              scope: "protocol_compatibility",
-              status: "validated",
-              repository_revision: $repository_revision,
-              suite_revision: $suite_revision,
-              profile_inventory_count: 6,
-              oidf_plan_execution: false,
-              certification_evidence: false
-            }' > target/oidf-protocol-compatibility/result.json
+          python3 conformance/scripts/oidf_certification_result.py compatibility \
+            target/oidf-protocol-compatibility/result.json \
+            conformance/oidf/profile-matrix.json "${GITHUB_SHA}" \
+            "$(git -C target/oidf/conformance-suite rev-parse HEAD)"
 
       - name: Upload protocol compatibility evidence
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: oidf-protocol-compatibility-${{ github.sha }}
           path: openid4vp/target/oidf-protocol-compatibility

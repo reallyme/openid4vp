@@ -19,7 +19,7 @@ and response state separately.
 
 ## Rust Proofs
 
-The [wallet subject-binding harness](../crates/wallet/src/jar_client_identifier_proofs.rs)
+The [wallet subject-binding harness](../crates/wallet/src/jar_client_identifier_proof_tests.rs)
 checks the production trust requirement used by the shared signed Request
 Object authorization path. Kani checks every supported prefix and the
 missing identifier case, with and without a matching trust subject. DID and
@@ -29,13 +29,13 @@ requirements for the other prefixes.
 [Wallet regression tests](../crates/wallet/src/jar_tests.rs) exercise exact
 subject and prefix matching through direct and transported signed requests.
 
-The [inline transport harness](../crates/wallet/src/transport_proofs.rs)
+The [inline transport harness](../crates/wallet/src/transport_proof_tests.rs)
 checks all parsed identifier prefixes, missing and malformed identifiers,
 metadata-reference and wallet-nonce presence, and both settings of the
 deployment signature policy. Inline classification requires explicit
 permission and refuses signed trust profiles, the reserved browser-origin
 prefix, metadata references, and wallet nonces.
-The [unsigned DC API harness](../crates/wallet/src/unsigned_dc_api_request_proofs.rs)
+The [unsigned DC API harness](../crates/wallet/src/unsigned_dc_api_request_proof_tests.rs)
 checks all response modes and combinations of endpoint, wallet nonce, and
 metadata-reference presence. Only the two browser response modes may use the
 unsigned receipt path, with no explicit endpoint, POST wallet nonce, or
@@ -44,7 +44,7 @@ metadata reference. The harnesses cover the wallet policy decisions.
 unsigned DC API protocol rejects a `request` wrapper and continues to ignore
 `client_id` and `expected_origins` as required by Appendix A.2.
 
-The [retrieved Request Object harnesses](../crates/wallet/src/jar_transport_binding_proofs.rs)
+The [retrieved Request Object harnesses](../crates/wallet/src/jar_transport_binding_proof_tests.rs)
 check the exact full wire `client_id` and both value and presence of
 `wallet_nonce` before the wallet issues a verified request receipt.
 The client identifier model varies both fields among two prefixed
@@ -52,7 +52,7 @@ identifiers and an unprefixed variant. The nonce comparison checks
 arbitrary byte strings up to 17 bytes. [Wallet regressions](../crates/wallet/src/jar_tests.rs)
 exercise these checks on the signed-request transport.
 
-The [HTTP peer-binding harness](../crates/http/src/resolve_request_uri_proofs.rs)
+The [HTTP peer-binding harness](../crates/http/src/resolve_request_uri_proof_tests.rs)
 checks that the approved DNS answers are all in the configured network class
 and that the observed connection used one of those exact addresses. It
 models up to three answers drawn from two public addresses, a private
@@ -60,7 +60,7 @@ address, and loopback. [HTTP regressions](../crates/http/src/resolve_request_uri
 cover the production DNS answer budget, IPv6 policy, an unapproved public
 peer, and a reported redirect.
 
-The [verifier holder-binding harness](../crates/verifier/src/holder_binding_proofs.rs)
+The [verifier holder-binding harness](../crates/verifier/src/holder_binding_proof_tests.rs)
 checks the gate that binds decoded holder-proof claims to the retained session.
 The proof requires a nonempty nonce that exactly matches the retained nonce
 and an audience entry equal to the full wire client identifier, or
@@ -73,7 +73,7 @@ exercise the call from response validation with a fixture that supplies
 authenticated claims. Expiration, cryptographic verification, response
 state, and transaction-data binding are outside this harness.
 
-The [response state harness](../crates/verifier/src/response_state_proofs.rs)
+The [response state harness](../crates/verifier/src/response_state_proof_tests.rs)
 checks the production gate that compares the retained session `state`
 with the response `state`. Both may be absent. When both are present, the
 retained value must meet the minimum length and OAuth binding syntax and the
@@ -84,7 +84,7 @@ both sides of the 16-byte minimum and an otherwise exact echo with extra
 bytes. [Response tests](../crates/verifier/src/response_tests.rs)
 exercise the full validator, including the retained value's syntax check.
 
-The [transaction-data harnesses](../crates/verifier/src/transaction_data_binding_proofs.rs)
+The [transaction-data harnesses](../crates/verifier/src/transaction_data_binding_proof_tests.rs)
 check that authenticated holder-proof digests equal the retained sequence
 for the selected credential query in order, count, and bytes. The sequence
 harness models two query IDs, up to three retained rows, and up to three
@@ -96,7 +96,7 @@ rejection of reordered, missing, extra, and cross-query digests. SHA-256
 is the supported algorithm. Omitting the claim uses that default when the
 query has retained digests. With no retained digests for the selected query,
 the digest list must be empty and the algorithm claim must be absent.
-The [SD-JWT algorithm harness](../crates/formats/src/transaction_data_algorithm_proofs.rs)
+The [SD-JWT algorithm harness](../crates/formats/src/transaction_data_algorithm_proof_tests.rs)
 checks that an explicit wire name yields typed SHA-256 evidence only when
 it is exactly `sha-256`, using arbitrary byte strings up to eight bytes.
 [Response tests](../crates/verifier/src/response_transaction_data_tests.rs)
@@ -105,18 +105,18 @@ from the format-verifier boundary. Hash computation and signature verification
 are outside the harness.
 
 The ZK response envelope has one transaction-digest slot. The
-[ZK digest harness](../crates/verifier/src/zk_transaction_data_proofs.rs)
+[ZK digest harness](../crates/verifier/src/zk_transaction_data_proof_tests.rs)
 models three rows with arbitrary 32-byte digests. The selected query gets
 no digest for zero matching rows, the exact bytes for one match, and an error
 for multiple matches even when they carry identical bytes. The
-[ZK issuer-status harness](../crates/verifier/src/zk_issuer_status_freshness_proofs.rs)
+[ZK issuer-status harness](../crates/verifier/src/zk_issuer_status_freshness_proof_tests.rs)
 checks that the signed refresh deadline and local maximum age are exclusive,
 that future observations are rejected, and that an overflowing deadline
 fails closed. Both signature admission and reuse of retained status apply
 the same freshness check. [Status regressions](../crates/verifier/src/zk_holder_binding_common_credential_root_status_tests.rs)
 exercise the check before the rollback floor can be advanced.
 
-The [DCQL selection harness](../crates/dcql/src/query_selection_proofs.rs)
+The [DCQL selection harness](../crates/dcql/src/query_selection_proof_tests.rs)
 checks the credential-query coverage rule shared by wallet selection and
 verifier response validation. Its independent reference forms every union
 obtained by choosing one complete alternative per required set and checks
@@ -132,18 +132,18 @@ The SD-JWT proofs cover the query check after the adapter verifies the issuer
 signature, disclosure digests, and Key Binding JWT. The adapter takes holder
 binding from the authenticated issuer payload's `cnf.jwk` and uses the
 resolved claims and credential type from the verified presentation. The
-[DCQL requirement harnesses](../crates/dcql/src/credential_requirements_proofs.rs)
+[DCQL requirement harnesses](../crates/dcql/src/credential_requirements_proof_tests.rs)
 check the shared matcher with symbolic format, holder-binding, type, and
 claim match results, including a two-claim alternative. Separate harnesses
 check propagation of evaluation errors, missing claim paths,
 resolved-value matching with boolean constraints and null values, and
-[exact credential-type membership](../crates/dcql/src/sd_jwt_metadata_proofs.rs)
+[exact credential-type membership](../crates/dcql/src/sd_jwt_metadata_proof_tests.rs)
 in a three-entry allowlist model. JSON path traversal and signature verification
 are exercised by the [signed SD-JWT regression](../crates/formats/src/sd_jwt_query_tests.rs)
 with a missing disclosure, a satisfiable alternative, a JSON type mismatch,
 and a different requested format.
 
-The [mdoc harnesses](../crates/verifier/src/mdoc_query_evidence_proofs.rs)
+The [mdoc harnesses](../crates/verifier/src/mdoc_query_evidence_proof_tests.rs)
 check the verifier's query gate after issuer and device authentication.
 One checks exact document type across zero, one, or two verified documents.
 The other models up to two required paths and two issuer-authenticated
@@ -154,7 +154,7 @@ exercise prefix and case variants of identifier strings. [mdoc verifier
 tests](../crates/verifier/src/mdoc_holder_binding_tests.rs) exercise the
 mapping from query and verification-result fields to those checks.
 
-The [mdoc transcript harnesses](../crates/verifier/src/mdoc_session_transcript_proofs.rs)
+The [mdoc transcript harnesses](../crates/verifier/src/mdoc_session_transcript_proof_tests.rs)
 check selection of the exact retained request fields for every response mode.
 Direct post uses the full wire client identifier, nonce, and response URI.
 DC API uses the browser origin and nonce. The key slot requires the retained
@@ -167,7 +167,7 @@ exercise the actual CBOR encoder and SHA-256 with the published encrypted
 vectors and independently encoded plaintext counterparts.
 [OpenID4VP Appendix B.2.6](https://openid.net/specs/openid-4-verifiable-presentations-1_0-final.html#appendix-B.2.6)
 
-The [wallet response harness](../crates/wallet/src/build_authorization_response_proofs.rs)
+The [wallet response harness](../crates/wallet/src/build_authorization_response_proof_tests.rs)
 checks how the builder moves validated pairs into the typed `vp_token`
 that JSON serialization consumes. It models up to three presentations,
 two query IDs, and independent verification and coverage decisions. A
@@ -181,7 +181,7 @@ interleaved compact and JSON-native presentations. Kani checks the typed
 handoff with bounded groups and modeled verification outcomes. The
 regression exercises the production map and JSON encoders.
 
-The [wallet encryption harnesses](../crates/wallet/src/response_encryption_proofs.rs)
+The [wallet encryption harnesses](../crates/wallet/src/response_encryption_proof_tests.rs)
 check the mode gate shared by JWE encryption and mdoc key thumbprinting.
 They cover every response mode and omission. Only `direct_post.jwt` and
 `dc_api.jwt` reach encryption preparation. The key-selection model covers
@@ -196,14 +196,14 @@ handover thumbprint for both JWT modes. They also compare thumbprinting
 against the OpenID4VP mdoc handover example.
 
 The hosted `direct_post.jwt` proofs cover the runtime after form decoding.
-The [body harness](../crates/runtime/src/direct_post_jwt_body_proofs.rs)
+The [body harness](../crates/runtime/src/direct_post_jwt_body_proof_tests.rs)
 rejects plaintext `vp_token` and mixed success/error envelopes. The
-[hosted session harness](../crates/runtime/src/direct_post_jwt_session_proofs.rs)
+[hosted session harness](../crates/runtime/src/direct_post_jwt_session_proof_tests.rs)
 passes the same route key to session reservation and the decryption
 context. Missing hosted context or a failed reservation prevents decryption.
-The [direct JWE resolver harness](../crates/runtime/src/direct_jwe_key_scope_proofs.rs)
+The [direct JWE resolver harness](../crates/runtime/src/direct_jwe_key_scope_proof_tests.rs)
 requires an exact scope match before passing key material to JOSE.
-The [error state harness](../crates/runtime/src/authorization_error_state_proofs.rs)
+The [error state harness](../crates/runtime/src/authorization_error_state_proof_tests.rs)
 checks exact byte and presence matching for state values up to 17 bytes,
 including both omissions and either one-sided omission.
 [Runtime regressions](../crates/runtime/src/verify_runtime_jwt_tests.rs)
@@ -212,13 +212,13 @@ error fallback, and real JWE decryption with a protected `kid` that names
 a different session. Host-provided resolvers receive the verified route
 context and enforce their own key-storage policy.
 
-The [request-binding freshness harness](../crates/verifier/src/binding_freshness_proofs.rs)
+The [request-binding freshness harness](../crates/verifier/src/binding_freshness_proof_tests.rs)
 checks all three independent 64-bit timestamps. The clock and request time
 must be nonzero. The request time may equal the verification time, which
 must strictly precede expiry. [Binding tests](../crates/verifier/src/binding_tests.rs)
 exercise the concrete endpoint validators.
 
-The [protobuf operation harness](../crates/proto-codec/src/operation_boundary_proofs.rs)
+The [protobuf operation harness](../crates/proto-codec/src/operation_boundary_proof_tests.rs)
 checks the shared admission gate after binary or ProtoJSON decoding. It
 covers arbitrary 32-bit versions, missing operations, reserved authorization
 operations, and normalization failures. Only present non-authorizing
@@ -231,9 +231,9 @@ comparisons and their acceptance conditions.
 
 | Harness | Checked property |
 | --- | --- |
-| [DID and federation](../crates/wallet/src/client_identifier_binding_proofs.rs) | An exact subject match and equality of both SHA-256 key digests are required. Kani checks arbitrary 32-byte digests and both subject-match outcomes. |
-| [Verifier attestation](../crates/wallet/src/verifier_attestation_proofs.rs) | The confirmation key matches the verification key and the clock is nonzero and strictly before expiration. Kani checks arbitrary key bytes and lengths through 65 bytes and arbitrary modeled clock values. |
-| [X.509 leaf key](../crates/wallet/src/endpoint_binding_digest_proofs.rs) | The verification key is nonempty and exactly equals the trusted leaf key. Kani checks arbitrary key bytes and lengths through 65 bytes. |
+| [DID and federation](../crates/wallet/src/client_identifier_binding_proof_tests.rs) | An exact subject match and equality of both SHA-256 key digests are required. Kani checks arbitrary 32-byte digests and both subject-match outcomes. |
+| [Verifier attestation](../crates/wallet/src/verifier_attestation_proof_tests.rs) | The confirmation key matches the verification key and the clock is nonzero and strictly before expiration. Kani checks arbitrary key bytes and lengths through 65 bytes and arbitrary modeled clock values. |
+| [X.509 leaf key](../crates/wallet/src/endpoint_binding_digest_proof_tests.rs) | The verification key is nonempty and exactly equals the trusted leaf key. Kani checks arbitrary key bytes and lengths through 65 bytes. |
 
 The 65-byte bound covers compressed and uncompressed SEC1 P-256 key lengths.
 The key harnesses verify functional equality and rejection conditions.
@@ -242,7 +242,7 @@ exercise correctly signed requests with matching and mismatched receipts.
 
 The wallet checks verifier attestation claims after signature verification
 when the Request Object uses the `verifier_attestation` prefix. The
-[claim binding harness](../crates/wallet/src/verifier_attestation_proofs.rs)
+[claim binding harness](../crates/wallet/src/verifier_attestation_proof_tests.rs)
 checks that the unprefixed signed client identifier equals the attestation
 subject and that a present `redirect_uris` claim requires a signed
 `redirect_uri` that exactly equals a list entry. Kani models optional claim
@@ -253,7 +253,7 @@ and `response_uri`. The attestation issuer, signature, and key authentication
 are supplied by the host verifier. The separate key harness above checks
 confirmation key equality and expiration in the JOSE adapter.
 
-The [X.509 chain harness](../crates/wallet/src/endpoint_binding_chain_proofs.rs)
+The [X.509 chain harness](../crates/wallet/src/endpoint_binding_chain_proof_tests.rs)
 checks the comparison required before the wallet issues an X.509 trust receipt.
 The trusted chain and the decoded signed `x5c` chain must have the same number
 of certificates and identical DER bytes in leaf-first order. Kani models all
@@ -290,7 +290,7 @@ point with a test store.
 
 The plain and encrypted direct-post handlers use the same
 [reservation flow](../crates/runtime/src/handle_direct_post.rs).
-The [transition harnesses](../crates/runtime/src/response_session_transitions_proofs.rs)
+The [transition harnesses](../crates/runtime/src/response_session_transitions_proof_tests.rs)
 check the runtime sequence for symbolic validation, commit, and release
 outcomes. The flow maps to the model as follows.
 

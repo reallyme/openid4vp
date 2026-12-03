@@ -73,5 +73,5 @@ fn validate_error_code(error: &str) -> Result<(), RuntimeError> {
 }
 
 #[cfg(kani)]
-#[path = "authorization_error_state_proofs.rs"]
+#[path = "authorization_error_state_proof_tests.rs"]
 mod proofs;

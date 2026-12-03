@@ -375,5 +375,5 @@ pub(super) struct ZkCommonCredentialRootVerifierConfig<'a> {
 }
 
 #[cfg(kani)]
-#[path = "zk_issuer_status_freshness_proofs.rs"]
+#[path = "zk_issuer_status_freshness_proof_tests.rs"]
 mod freshness_proofs;

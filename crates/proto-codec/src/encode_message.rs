@@ -48,7 +48,17 @@ impl_openid4vp_proto_json!(
     pb::AuthorizationRequestTransport,
     pb::ClientMetadata,
     pb::ProblemDetails,
+    pb::HolderBindingClaims,
     pb::DirectPostSuccessResponse,
+    pb::VerifierLaunchRequest,
+    pb::VerifierLaunchResponse,
+    pb::VerifierEvidenceContext,
+    pb::VerifierEvidenceRecord,
+    pb::VerifierEvidenceObservation,
+    pb::VerifierEvidenceExport,
+    pb::VerifierEvidenceHttpError,
+    pb::VerifierControlHealth,
+    pb::VerifiedAuthorizationRecord,
     pb::DigitalCredentialRequestOptions,
     pb::DcApiAuthorizationResponse,
     pb::BuildAuthorizationRequestRequest,
@@ -84,7 +94,6 @@ pub const MAX_OPENID4VP_PROTO_JSON_BYTES: usize = 3_145_728;
 pub const MAX_OPENID4VP_PROTO_JSON_ELEMENTS: usize = 65_536;
 
 const OPENID4VP_PROTO_RECURSION_LIMIT: u32 = 64;
-const OPENID4VP_PROTO_UNKNOWN_FIELD_LIMIT: usize = 0;
 
 pub(crate) fn encode_generated_proto<M: Message>(
     message: &M,
@@ -119,7 +128,7 @@ pub(crate) fn decode_generated_proto_with_limit<M: Message>(
     DecodeOptions::new()
         .with_recursion_limit(OPENID4VP_PROTO_RECURSION_LIMIT)
         .with_max_message_size(max_message_bytes)
-        .with_unknown_field_limit(OPENID4VP_PROTO_UNKNOWN_FIELD_LIMIT)
+        .reject_unknown_fields()
         .decode_from_slice(bytes)
         .map_err(|_| OpenId4VpProtoError::Decode)
 }
@@ -445,4 +454,20 @@ pub fn authorization_request_json_to_proto(
     json: &str,
 ) -> Result<pb::AuthorizationRequest, OpenId4VpProtoError> {
     openid4vp_proto_from_json(json)
+}
+
+/// Encode the authenticated verifier snapshot before the host applies encryption.
+pub fn encode_verifier_snapshot(
+    snapshot: &pb::VerifierStoreSnapshot,
+    max_bytes: usize,
+) -> Result<Zeroizing<Vec<u8>>, OpenId4VpProtoError> {
+    encode_generated_proto_with_limit(snapshot, max_bytes)
+}
+
+/// Decode the bounded protobuf payload after the host authenticates decryption.
+pub fn decode_verifier_snapshot(
+    bytes: &[u8],
+    max_bytes: usize,
+) -> Result<pb::VerifierStoreSnapshot, OpenId4VpProtoError> {
+    decode_generated_proto_with_limit(bytes, max_bytes)
 }

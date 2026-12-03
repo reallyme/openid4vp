@@ -122,6 +122,13 @@ pub fn validate_unsigned_dc_api_request_with_transaction_data_policy(
     validate_unsigned_dc_api_metadata_reference(request.client_metadata_uri.is_some())?;
 
     transaction_data_policy.validate(request)?;
+    // The invoking origin supplies identity. Inline metadata must still be
+    // consistent with every requested credential format.
+    if let Some(metadata) = request.client_metadata.as_ref() {
+        metadata
+            .validate_for_dcql(&request.dcql_query)
+            .map_err(|_| WalletError::new(WalletErrorReason::InvalidVerifierMetadata))?;
+    }
     let untrusted_time_hint =
         request
             .iat
@@ -184,7 +191,7 @@ fn validate_unsigned_dc_api_metadata_reference(
 }
 
 #[cfg(kani)]
-#[path = "unsigned_dc_api_request_proofs.rs"]
+#[path = "unsigned_dc_api_request_proof_tests.rs"]
 mod proofs;
 
 #[cfg(test)]

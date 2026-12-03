@@ -185,7 +185,7 @@ fn validate_verifier_attestation_claims<'a>(
 }
 
 #[cfg(all(kani, feature = "jose"))]
-#[path = "verifier_attestation_proofs.rs"]
+#[path = "verifier_attestation_proof_tests.rs"]
 mod proofs;
 
 #[cfg(test)]

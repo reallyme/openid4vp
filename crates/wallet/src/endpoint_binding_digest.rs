@@ -33,5 +33,5 @@ pub(super) fn validate_leaf_signing_key(
 }
 
 #[cfg(all(kani, feature = "jose"))]
-#[path = "endpoint_binding_digest_proofs.rs"]
+#[path = "endpoint_binding_digest_proof_tests.rs"]
 mod proofs;

@@ -46,7 +46,6 @@ impl VerifierRuntimeService {
             problem: MessageField::some(runtime_error_to_problem_proto(RuntimeError::new(
                 RuntimeErrorReason::UnsupportedFeature,
             ))),
-            ..Default::default()
         }
     }
 
@@ -77,7 +76,7 @@ impl VerifierRuntimeService {
             let jwt = signer
                 .sign_request_object(&domain_request)
                 .map_err(|_| RuntimeError::new(RuntimeErrorReason::SigningFailed))?;
-            response.request_jwt = Some(jwt.as_str().to_owned());
+            response.request_jwt = Some(jwt.as_str().to_owned().into());
         } else {
             response.request = MessageField::some(
                 authorization_request_to_proto(&domain_request)

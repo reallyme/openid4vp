@@ -16,15 +16,15 @@ fn problem_operation() -> pb::OpenId4VpOperationRequest {
         contract_version: EnumValue::from(pb::OpenId4VpOperationContractVersion::V1),
         operation: Some(pb::open_id4vp_operation_request::Operation::ProblemDetails(
             Box::new(pb::ProblemDetails {
-                r#type: "https://errors.really.me/openid4vp/invalid-request".to_owned(),
-                title: "Invalid request".to_owned(),
+                r#type: "https://errors.really.me/openid4vp/invalid-request"
+                    .to_owned()
+                    .into(),
+                title: "Invalid request".to_owned().into(),
                 status: 400,
                 instance: None,
                 kind: EnumValue::from(pb::ProblemKind::InvalidRequest),
-                __buffa_unknown_fields: Default::default(),
             }),
         )),
-        __buffa_unknown_fields: Default::default(),
     }
 }
 
@@ -50,8 +50,7 @@ fn malformed_oversized_and_unversioned_requests_fail_with_typed_errors() {
         vec![0_u8; MAX_OPENID4VP_PROTO_MESSAGE_BYTES + 1],
         pb::OpenId4VpOperationRequest {
             contract_version: EnumValue::from(pb::OpenId4VpOperationContractVersion::Unspecified),
-            operation: problem_operation().operation,
-            __buffa_unknown_fields: Default::default(),
+            operation: problem_operation().operation.clone(),
         }
         .encode_to_vec(),
     ] {
@@ -73,11 +72,9 @@ fn response_validation_rejects_a_mismatched_result_kind() {
                 result: Some(
                     pb::open_id4vp_operation_result::Result::AuthorizationResponse(Box::default()),
                 ),
-                __buffa_unknown_fields: Default::default(),
             }),
         )),
         contract_version: EnumValue::from(pb::OpenId4VpOperationContractVersion::V1),
-        __buffa_unknown_fields: Default::default(),
     };
 
     let error = decode_operation_response_v1(
@@ -96,21 +93,19 @@ fn arbitrary_presentation_text_cannot_yield_an_authorization_receipt() {
             pb::open_id4vp_operation_request::Operation::AuthorizationResponse(Box::new(
                 pb::AuthorizationResponse {
                     vp_token: vec![pb::VpTokenEntry {
-                        query_id: "pid".to_owned(),
+                        query_id: "pid".to_owned().into(),
                         presentations: vec![pb::PresentationValue {
                             kind: Some(pb::presentation_value::Kind::Compact(
-                                "not-a-signed-presentation".to_owned(),
+                                "not-a-signed-presentation".to_owned().into(),
                             )),
-                            __buffa_unknown_fields: Default::default(),
-                        }],
-                        __buffa_unknown_fields: Default::default(),
-                    }],
+                        }]
+                        .into(),
+                    }]
+                    .into(),
                     state: None,
-                    __buffa_unknown_fields: Default::default(),
                 },
             )),
         ),
-        __buffa_unknown_fields: Default::default(),
     };
 
     let json = openid4vp_proto_to_json(&request).unwrap();
@@ -121,7 +116,7 @@ fn arbitrary_presentation_text_cannot_yield_an_authorization_receipt() {
         let response: pb::OpenId4VpOperationResponse = DecodeOptions::new()
             .decode_from_slice(bytes.as_slice())
             .unwrap();
-        let reason = match response.outcome {
+        let reason = match response.outcome.as_ref() {
             Some(pb::open_id4vp_operation_response::Outcome::Error(error)) => {
                 error.reason.as_known()
             }

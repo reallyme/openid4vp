@@ -136,12 +136,10 @@ proptest! {
     ) {
         let proto = pb::AuthorizationResponse {
             vp_token: vec![pb::VpTokenEntry {
-                query_id: query_id.clone(),
-                presentations: vec![compact_presentation(); presentation_count],
-                __buffa_unknown_fields: Default::default(),
-            }],
-            state: include_state.then(|| "fedcba9876543210".to_owned()),
-            __buffa_unknown_fields: Default::default(),
+                query_id: query_id.clone().into(),
+                presentations: vec![compact_presentation(); presentation_count].into(),
+            }].into(),
+            state: include_state.then(|| "fedcba9876543210".to_owned()).map(Into::into),
         };
         let parsed = proto_to_authorization_response(&proto);
         let valid_query_id = QueryId::parse(&query_id).is_ok();
@@ -304,9 +302,8 @@ fn dcql_query_for_claim_set_case(case: u8) -> Result<DcqlQuery, DcqlError> {
 fn compact_presentation() -> pb::PresentationValue {
     pb::PresentationValue {
         kind: Some(pb::presentation_value::Kind::Compact(
-            "presentation".to_owned(),
+            "presentation".to_owned().into(),
         )),
-        __buffa_unknown_fields: Default::default(),
     }
 }
 

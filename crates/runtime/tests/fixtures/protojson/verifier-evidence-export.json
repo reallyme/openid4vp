@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "plan_id": "oid4vp-1final-verifier-haip-test-plan",
+  "profile_id": "verifier-sd-jwt-vc-direct-post-jwt",
+  "module_id": "module-1",
+  "module_name": "oid4vp-1final-verifier-invalid-kb-jwt-signature",
+  "decision": "rejected",
+  "reason_code": "runtime_rejected",
+  "observations": [
+    {
+      "kind": "request_object_retrieval",
+      "outcome": "accepted",
+      "reason_code": "runtime_accepted"
+    },
+    {
+      "kind": "authorization_response_validation",
+      "outcome": "rejected",
+      "reason_code": "runtime_rejected"
+    },
+    {
+      "kind": "follow_back_redemption",
+      "outcome": "accepted",
+      "reason_code": "runtime_accepted"
+    }
+  ]
+}

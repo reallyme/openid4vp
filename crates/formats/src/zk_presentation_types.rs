@@ -4,11 +4,10 @@
 
 use core::fmt;
 
-use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 /// Statement proven by a derived ZK presentation.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct DerivedClaimStatement {
     /// Stable statement identifier from policy or DCQL matching context.
     pub statement_id: String,
@@ -42,7 +41,7 @@ impl Drop for DerivedClaimStatement {
 impl ZeroizeOnDrop for DerivedClaimStatement {}
 
 /// Binding hashes embedded in the ZK presentation envelope.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct ZkPresentationBinding {
     /// SHA-256 hash of the active OpenID4VP nonce.
     pub nonce_hash: [u8; 32],
@@ -75,7 +74,7 @@ impl Drop for ZkPresentationBinding {
 impl ZeroizeOnDrop for ZkPresentationBinding {}
 
 /// Exact imported circuit source used for an artifact-backed proof.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct ZkPresentationCircuitRef {
     /// Hash lane used by the concrete imported circuit.
     pub hash_strategy: String,
@@ -117,16 +116,14 @@ impl Drop for ZkPresentationCircuitRef {
 impl ZeroizeOnDrop for ZkPresentationCircuitRef {}
 
 /// Fully specified proof suite carried by a ZK presentation envelope.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ZkPresentationProofSuite {
     /// Approved production suite with a Keccak transcript and ZK masking.
     BarretenbergUltraHonkKeccakZkNoIpa,
 }
 
 /// Production credential-proof profile carried by a ZK presentation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ZkPresentationProfile {
     /// Private first-person claim proof.
     CredentialSubjectClaimV1,
@@ -139,8 +136,7 @@ pub enum ZkPresentationProfile {
 }
 
 /// Required production stage carried in a ZK presentation bundle.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ZkPresentationStageKind {
     /// Session challenge and holder authorization.
     Session,
@@ -171,13 +167,7 @@ pub enum ZkPresentationStageKind {
 }
 
 /// Explicit artifact construction carried by a presentation stage.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(
-    tag = "kind",
-    content = "sha256",
-    rename_all = "snake_case",
-    deny_unknown_fields
-)]
+#[derive(Clone, PartialEq, Eq, Zeroize, ZeroizeOnDrop)]
 pub enum ZkPresentationArtifactIdentity {
     /// SHA-256 of the canonical artifact manifest.
     Manifest([u8; 32]),
@@ -195,8 +185,7 @@ impl fmt::Debug for ZkPresentationArtifactIdentity {
 }
 
 /// One exact circuit proof inside the production presentation bundle.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct ZkPresentationStage {
     /// Stable production stage identity.
     pub stage: ZkPresentationStageKind,
@@ -243,10 +232,9 @@ impl Drop for ZkPresentationStage {
 impl ZeroizeOnDrop for ZkPresentationStage {}
 
 /// JSON-native ZK `vp_token` presentation entry.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct ZkPresentation {
     /// Format marker for fail-closed detection.
-    #[serde(rename = "type")]
     pub type_: String,
     /// Production credential-proof profile shared by every stage.
     pub profile: ZkPresentationProfile,

@@ -21,7 +21,7 @@ fuzz_target!(|data: &[u8]| {
 });
 
 fn candidate_from_bytes(data: &[u8]) -> Option<CredentialCandidate> {
-    let first = data.first().copied().map_or(0, core::convert::identity);
+    let first = data.first().copied().unwrap_or(0);
     let format_name = if first & 1 == 0 {
         CredentialFormat::DC_SD_JWT
     } else {

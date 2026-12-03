@@ -6,16 +6,15 @@
 
 use reallyme_codec::base64url::bytes_to_base64url;
 use reallyme_crypto::core::Algorithm;
-use reallyme_crypto::dispatch::{generate_keypair, sign};
-use reallyme_crypto::jwk::{ed25519_public_key_to_jwk, Jwk, JwkOptions};
+use reallyme_crypto::dispatch::sign;
 use reallyme_jose::jwt::{encode_signed_jwt_with_header_options, JwtHeaderEncodeOptions};
 use reallyme_openid4vp_dcql::{CredentialFormat, CredentialQuery, QueryId};
+use reallyme_sd_jwt::SdJwtReceiptJwk as Jwk;
 use reallyme_sd_jwt::{
     build_key_binding_jwt, serialize_sd_jwt_compact, KeyBindingJwtBuildOptions,
     MAX_SD_JWT_COMPACT_BYTES,
 };
 use serde_json::{json, Map as JsonMap, Value as JsonValue};
-use zeroize::Zeroizing;
 
 use super::{
     verify_sd_jwt_presentation, SdJwtFormatError, SdJwtFormatErrorReason, SdJwtIssuerIdentity,
@@ -36,33 +35,9 @@ mod x5c_tests;
 
 const EXAMPLE_VCT: &str = "https://credentials.example/pid";
 
-struct TestKey {
-    public: Vec<u8>,
-    private: Zeroizing<Vec<u8>>,
-    jwk: Jwk,
-}
-
-fn test_key() -> TestKey {
-    let (public, private) =
-        generate_keypair(Algorithm::Ed25519).expect("test Ed25519 key generation succeeds");
-    let jwk = Jwk::Okp(
-        ed25519_public_key_to_jwk(
-            &public,
-            JwkOptions {
-                alg: true,
-                use_sig: true,
-                ..JwkOptions::default()
-            },
-        )
-        .expect("test public key converts to JWK")
-        .into(),
-    );
-    TestKey {
-        public,
-        private,
-        jwk,
-    }
-}
+#[path = "sd_jwt_key_compatibility_tests.rs"]
+mod key_compatibility;
+use key_compatibility::{current_signing_jwk, test_key, TestKey};
 
 struct FixtureTrustProvider {
     issuer_jwk: Jwk,
@@ -753,7 +728,7 @@ fn presentation_with_issuer_times_and_type(
     } else {
         encode_signed_jwt_with_header_options(
             &issuer_payload,
-            &issuer.jwk,
+            &current_signing_jwk(&issuer.jwk),
             &issuer.private,
             &JwtHeaderEncodeOptions::new(options.issuer_type.map(str::to_owned)),
         )

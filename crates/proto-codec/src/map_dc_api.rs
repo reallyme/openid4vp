@@ -25,7 +25,6 @@ pub fn dc_api_protocol_to_proto(protocol: &DcApiProtocolModel) -> pb::DcApiProto
     pb::DcApiProtocol {
         version: u32::from(protocol.version),
         kind: buffa::EnumValue::from(dc_api_request_kind_to_proto(protocol.kind)),
-        __buffa_unknown_fields: Default::default(),
     }
 }
 
@@ -54,30 +53,27 @@ pub fn digital_credential_get_request_to_proto(
             ))
         }
         DigitalCredentialGetRequestDataModel::Signed { request } => Some(
-            pb::digital_credential_get_request::Data::SignedRequest(request.clone()),
+            pb::digital_credential_get_request::Data::SignedRequest(request.clone().into()),
         ),
         DigitalCredentialGetRequestDataModel::Multisigned { request } => Some(
             pb::digital_credential_get_request::Data::MultisignedRequest(Box::new(
                 pb::JwsJsonGeneral {
-                    payload: request.payload.clone(),
+                    payload: request.payload.clone().into(),
                     signatures: request
                         .signatures
                         .iter()
                         .map(|signature| pb::JwsJsonSignature {
-                            protected: signature.protected.clone(),
-                            signature: signature.signature.clone(),
-                            __buffa_unknown_fields: Default::default(),
+                            protected: signature.protected.clone().into(),
+                            signature: signature.signature.clone().into(),
                         })
                         .collect(),
-                    __buffa_unknown_fields: Default::default(),
                 },
             )),
         ),
     };
     Ok(pb::DigitalCredentialGetRequest {
-        protocol: request.protocol.clone(),
+        protocol: request.protocol.clone().into(),
         data,
-        __buffa_unknown_fields: Default::default(),
     })
 }
 
@@ -90,7 +86,7 @@ pub fn proto_to_digital_credential_get_request(
     };
     match data {
         pb::digital_credential_get_request::Data::UnsignedRequest(data) => {
-            if request.protocol != "openid4vp-v1-unsigned" {
+            if request.protocol.as_ref() != "openid4vp-v1-unsigned" {
                 return Err(OpenId4VpProtoError::InvalidField);
             }
             DigitalCredentialGetRequestModel::new(
@@ -100,30 +96,30 @@ pub fn proto_to_digital_credential_get_request(
             .map_err(|_| OpenId4VpProtoError::InvalidField)
         }
         pb::digital_credential_get_request::Data::SignedRequest(compact) => {
-            if request.protocol != "openid4vp-v1-signed" || compact.is_empty() {
+            if request.protocol.as_ref() != "openid4vp-v1-signed" || compact.is_empty() {
                 return Err(OpenId4VpProtoError::InvalidField);
             }
             DigitalCredentialGetRequestModel::new_signed_request_object(
                 DcApiProtocolModel::v1(DcApiRequestKindModel::Signed),
-                compact.clone(),
+                compact.as_ref().to_owned(),
             )
             .map_err(|_| OpenId4VpProtoError::InvalidField)
         }
         pb::digital_credential_get_request::Data::MultisignedRequest(general) => {
-            if request.protocol != "openid4vp-v1-multisigned" {
+            if request.protocol.as_ref() != "openid4vp-v1-multisigned" {
                 return Err(OpenId4VpProtoError::InvalidField);
             }
             DigitalCredentialGetRequestModel::new_multisigned_request_object(
                 DcApiProtocolModel::v1(DcApiRequestKindModel::Multisigned),
                 JwsJsonGeneralModel::new(
-                    general.payload.clone(),
+                    general.payload.as_ref().to_owned(),
                     general
                         .signatures
                         .iter()
                         .map(|signature| {
                             JwsJsonSignatureModel::new(
-                                signature.protected.clone(),
-                                signature.signature.clone(),
+                                signature.protected.as_ref().to_owned(),
+                                signature.signature.as_ref().to_owned(),
                             )
                             .map_err(|_| OpenId4VpProtoError::InvalidField)
                         })
@@ -145,8 +141,8 @@ pub fn digital_credential_request_options_to_proto(
             .requests
             .iter()
             .map(digital_credential_get_request_to_proto)
-            .collect::<Result<Vec<_>, _>>()?,
-        __buffa_unknown_fields: Default::default(),
+            .collect::<Result<Vec<_>, _>>()?
+            .into(),
     })
 }
 
@@ -169,7 +165,6 @@ pub fn dc_api_authorization_response_to_proto(
 ) -> Result<pb::DcApiAuthorizationResponse, OpenId4VpProtoError> {
     Ok(pb::DcApiAuthorizationResponse {
         data: MessageField::some(authorization_response_to_proto(&response.data)?),
-        __buffa_unknown_fields: Default::default(),
     })
 }
 
@@ -190,8 +185,7 @@ pub fn encrypted_dc_api_authorization_response_to_proto(
     response: &EncryptedDcApiAuthorizationResponseModel,
 ) -> pb::EncryptedDcApiAuthorizationResponse {
     pb::EncryptedDcApiAuthorizationResponse {
-        response: response.response.clone(),
-        __buffa_unknown_fields: Default::default(),
+        response: response.response.clone().into(),
     }
 }
 
@@ -199,7 +193,7 @@ pub fn encrypted_dc_api_authorization_response_to_proto(
 pub fn proto_to_encrypted_dc_api_authorization_response(
     response: &pb::EncryptedDcApiAuthorizationResponse,
 ) -> Result<EncryptedDcApiAuthorizationResponseModel, OpenId4VpProtoError> {
-    EncryptedDcApiAuthorizationResponseModel::new(response.response.clone())
+    EncryptedDcApiAuthorizationResponseModel::new(response.response.as_ref().to_owned())
         .map_err(|_| OpenId4VpProtoError::InvalidField)
 }
 

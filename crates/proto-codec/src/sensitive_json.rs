@@ -14,6 +14,13 @@ use zeroize::Zeroizing;
 
 use crate::OpenId4VpProtoError;
 
+#[path = "project_verifier_evidence_json.rs"]
+mod project_verifier_evidence_json;
+
+pub use project_verifier_evidence_json::{
+    encode_verifier_evidence_error_json, encode_verifier_evidence_export_json,
+};
+
 /// Maximum canonical JSON bytes accepted for DCQL at protobuf boundaries.
 pub const MAX_DCQL_JSON_BYTES: usize = 256 * 1024;
 /// Maximum canonical JSON bytes accepted for client metadata.
@@ -272,18 +279,6 @@ where
     T: Serialize,
 {
     serialize_sensitive_json(value, max_bytes).map(Zeroizing::new)
-}
-
-pub(crate) fn serialize_sensitive_json_value<T>(
-    value: &T,
-    max_bytes: usize,
-) -> Result<JsonValue, OpenId4VpProtoError>
-where
-    T: Serialize,
-{
-    let bytes = Zeroizing::new(serialize_sensitive_json(value, max_bytes)?);
-    let mut value = parse_strict_json_value(&bytes, max_bytes)?;
-    Ok(core::mem::replace(&mut value.0, JsonValue::Null))
 }
 
 fn validate_sensitive_json(bytes: &[u8], max_bytes: usize) -> Result<(), OpenId4VpProtoError> {

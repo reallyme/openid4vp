@@ -37,15 +37,6 @@ if (generatedFreshnessMode && suppliedArguments.includes("--policy-only")) {
   );
   process.exit(2);
 }
-const generatedBuffaFiles = [
-  "crates/proto/src/generated/buffa/mod.rs",
-  "crates/proto/src/generated/buffa/reallyme.openid4vp.v1.mod.rs",
-  "crates/proto/src/generated/buffa/reallyme.openid4vp.v1.openid4vp.rs",
-  "crates/proto/src/generated/buffa/reallyme.openid4vp.v1.openid4vp.__oneof.rs",
-  "crates/proto/src/generated/buffa/reallyme.openid4vp.v1.openid4vp.__view.rs",
-  "crates/proto/src/generated/buffa/reallyme.openid4vp.v1.openid4vp.__view_oneof.rs",
-];
-
 const shared = createReleaseReadinessContext({
   scriptUrl: import.meta.url,
   requireTrackedFiles: true,
@@ -53,17 +44,21 @@ const shared = createReleaseReadinessContext({
 
 shared.assertReallyMeReleasePackagePolicy({
   scriptPath: "scripts/check_release_readiness.mjs",
-  version: "0.6.9",
+  version: "0.9.13",
 });
-shared.assertWorkflowActionsPinned();
-shared.assertNodeWorkflowJobsPinNode({ nodeVersion: "24" });
+const releaseReadinessConfig = JSON.parse(shared.readText(".github/release-readiness.json"));
+shared.assertWorkflowActionsPinned({
+  allowLocalActions: false,
+  allowedNonShaUses: Object.values(releaseReadinessConfig.lanes)
+    .map(({ workflow }) => `./.github/workflows/${workflow}`),
+});
+shared.assertNodeWorkflowJobsPinNode({ nodeVersion: "26" });
 shared.assertCargoFuzzWorkflowPolicy({
-  workflow: ".github/workflows/fuzz.yml",
+  workflow: ".github/workflows/fuzz-ci.yml",
   version: "0.13.2",
-  minimumInstallations: 2,
+  minimumInstallations: 1,
   requiredInstallSteps: [
     { job: "build", name: "Install cargo-fuzz" },
-    { job: "scheduled", name: "Install cargo-fuzz" },
   ],
 });
 shared.assertCargoWorkspacePolicy();
@@ -115,73 +110,24 @@ shared.assertRustSourcePolicy({
 // This repository currently owns no TypeScript, Swift, or Kotlin source lanes.
 // Add the corresponding source policy when one of those lanes is introduced.
 shared.assertSpdxHeaders({
-  exclusions: [{ path: "crates/proto/src/generated/buffa", reason: "generated" }],
+  exclusions: [
+    { path: ".github/dependabot.yml", reason: "generated" },
+    { path: "crates/proto/src/generated/buffa", reason: "generated" },
+  ],
   requireExclusionsMatched: true,
   requireExclusionReasons: true,
   license: "SPDX-License-Identifier: MIT OR Apache-2.0",
 });
+// Keep native hardening independently checked against the schema and generated
+// output so regeneration cannot silently discard a security property.
 const generatedHardeningPolicy = {
-  hardeningScript: "scripts/proto-hardening/core.mjs",
-  protoSchema:
-    "crates/proto/proto/reallyme/openid4vp/v1/openid4vp.proto",
-  generatedRust:
-    "crates/proto/src/generated/buffa/reallyme.openid4vp.v1.openid4vp.rs",
-  generatedView:
-    "crates/proto/src/generated/buffa/reallyme.openid4vp.v1.openid4vp.__view.rs",
-  protoCargo: "crates/proto/Cargo.toml",
-  requiredScriptNeedles: [
-    "parseProtoContracts",
-    "deserialize_zeroizing_bytes",
-    "deserialize_zeroizing_string",
-    "hardenOneofDeserializers",
-    "hardenOneofs",
-    "hardenViewOneofs",
-    "scalarFieldClassifications",
-  ],
-  requiredCargoNeedles: ['"dep:zeroize"'],
+  protoSchema: "crates/proto/proto/reallyme/openid4vp/v1/openid4vp.proto",
+  generatedRust: "crates/proto/src/generated/buffa/reallyme.openid4vp.v1.openid4vp.rs",
   scalarFieldClassifications: OPENID4VP_SCALAR_FIELD_CLASSIFICATIONS,
-  requiredGeneratedNeedles: [
-    "deserialize_zeroizing_bytes",
-    "deserialize_zeroizing_string",
-    "impl ::core::ops::Drop for ZkPresentation",
-    "__reallyme_zeroize_unknown_fields(&mut self.__buffa_unknown_fields);",
-  ],
-  forbiddenGeneratedNeedles: [
-    '.field("proof", &self.proof)',
-    '.field("public_inputs", &self.public_inputs)',
-    "::buffa::alloc::format!(",
-  ],
-  requiredViewNeedles: [
-    'formatter.write_str("ZkPresentationView(<redacted>)")',
-    'formatter.write_str("ZkPresentationOwnedView(<redacted>)")',
-  ],
-  additionalGeneratedPolicies: [
-    {
-      path:
-        "crates/proto/src/generated/buffa/reallyme.openid4vp.v1.openid4vp.__oneof.rs",
-      required: [
-        'formatter.write_str("Kind::Json(<redacted>)")',
-        "impl ::core::ops::Drop for Kind",
-        "Self::Json(value) => ::zeroize::Zeroize::zeroize(value)",
-      ],
-    },
-    {
-      path:
-        "crates/proto/src/generated/buffa/reallyme.openid4vp.v1.openid4vp.__view_oneof.rs",
-      required: ['formatter.write_str("KindView::Json(<redacted>)")'],
-    },
-    {
-      path: "crates/proto/tests/generated_security_tests.rs",
-      required: [
-        "generated_zk_presentation_debug_output_is_redacted",
-        "generated_oneof_json_debug_output_is_redacted",
-        "generated_clear_removes_sensitive_byte_fields",
-      ],
-    },
-  ],
 };
+
 shared.assertReallyMeProtobufReleasePolicy({
-  buffaVersion: "0.9.2",
+  buffaVersion: "0.1.3",
   generatedFreshnessMode,
   workflowMode: "delegated",
   generatedFreshnessStepRun:
@@ -191,27 +137,12 @@ shared.assertReallyMeProtobufReleasePolicy({
   hardeningPolicy: generatedHardeningPolicy,
   generatedFreshness: {
     generatedPaths: ["crates/proto/src/generated/buffa"],
-    commands: [
-      ["buf", ["build", "."]],
-      ["buf", ["lint"]],
-      ["buf", ["generate"]],
-      ["node", ["scripts/harden-generated-openid4vp-proto.mjs"]],
-      ["rustfmt", ["--edition", "2021", ...generatedBuffaFiles]],
-      ["node", ["scripts/harden-generated-openid4vp-proto.mjs", "--check-idempotent"]],
-    ],
+    commands: [["bash", ["scripts/regenerate-openid4vp-proto.sh"]]],
   },
 });
 shared.assertContains(
-  "scripts/harden-generated-openid4vp-proto.mjs",
-  "hardenGeneratedProto({",
-);
-shared.assertContains(
-  "scripts/harden-generated-openid4vp-proto.mjs",
-  "OPENID4VP_SCALAR_FIELD_CLASSIFICATIONS",
-);
-shared.assertContains(
   "crates/proto-codec/src/encode_message.rs",
-  ".with_unknown_field_limit(OPENID4VP_PROTO_UNKNOWN_FIELD_LIMIT)",
+  ".reject_unknown_fields()",
 );
 shared.assertContains(
   "crates/proto-codec/src/encode_message.rs",
@@ -245,6 +176,33 @@ shared.assertContains(
   ".gitleaksignore",
   "dacf7fbb55e538a2b06edb8a965e0fa2c2b1dc6f:conformance/oidf/configs/vp-wallet-test-config-dcql-sdjwt-haip.json:jwt:41",
 );
+shared.assertRustReleasePolicy({
+  release: {
+    workflow: ".github/workflows/rust-ci.yml",
+    job: "rust",
+    step: "Test on the release toolchain",
+  },
+  artifacts: [],
+  msrv: [
+    { package: "reallyme-openid4vp-proto", workflow: ".github/workflows/rust-ci.yml", job: "public-msrv", step: "Test reallyme-openid4vp-proto at its declared MSRV" },
+    { package: "reallyme-openid4vp-dcql", workflow: ".github/workflows/rust-ci.yml", job: "public-msrv", step: "Test reallyme-openid4vp-dcql at its declared MSRV" },
+    { package: "reallyme-openid4vp-types", workflow: ".github/workflows/rust-ci.yml", job: "public-msrv", step: "Test reallyme-openid4vp-types at its declared MSRV" },
+    { package: "reallyme-openid4vp-dc-api", workflow: ".github/workflows/rust-ci.yml", job: "public-msrv", step: "Test reallyme-openid4vp-dc-api at its declared MSRV" },
+    { package: "reallyme-openid4vp-formats", workflow: ".github/workflows/rust-ci.yml", job: "public-msrv", step: "Test reallyme-openid4vp-formats at its declared MSRV" },
+    { package: "reallyme-openid4vp-wallet", workflow: ".github/workflows/rust-ci.yml", job: "public-msrv", step: "Test reallyme-openid4vp-wallet at its declared MSRV" },
+    { package: "reallyme-openid4vp-profiles", workflow: ".github/workflows/rust-ci.yml", job: "public-msrv", step: "Test reallyme-openid4vp-profiles at its declared MSRV" },
+    { package: "reallyme-openid4vp-verifier", workflow: ".github/workflows/rust-ci.yml", job: "public-msrv", step: "Test reallyme-openid4vp-verifier at its declared MSRV" },
+    { package: "reallyme-openid4vp-http", workflow: ".github/workflows/rust-ci.yml", job: "public-msrv", step: "Test reallyme-openid4vp-http at its declared MSRV" },
+    { package: "reallyme-openid4vp-proto-codec", workflow: ".github/workflows/rust-ci.yml", job: "public-msrv", step: "Test reallyme-openid4vp-proto-codec at its declared MSRV" },
+    { package: "reallyme-openid4vp-runtime", workflow: ".github/workflows/rust-ci.yml", job: "public-msrv", step: "Test reallyme-openid4vp-runtime at its declared MSRV" },
+    { package: "reallyme-openid4vp", workflow: ".github/workflows/rust-ci.yml", job: "public-msrv", step: "Test reallyme-openid4vp at its declared MSRV" },
+  ],
+  dependencyReview: {
+    workflow: ".github/workflows/rust-ci.yml",
+    job: "rust",
+    step: "Check locked dependencies",
+  },
+});
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const failures = [];
 
@@ -414,31 +372,6 @@ function checkRepositoryPolicy() {
     );
   }
 
-  requireText(
-    ".github/workflows/ci.yml",
-    'pull_request:\n    paths-ignore:\n      - ".github/renovate.json"\n      - "**/*.md"',
-    "documentation-only pull-request exclusion",
-  );
-  requireText(
-    ".github/workflows/ci.yml",
-    'push:\n    branches:\n      - main\n      - trunk\n    # Release preflight still requires successful exact-commit evidence. Manually\n    # dispatch this workflow when a Markdown-only HEAD is a release candidate.\n    paths-ignore:\n      - "**/*.md"',
-    "documentation-only push exclusion",
-  );
-  requireText(
-    ".github/workflows/fuzz.yml",
-    '      - "!**/*.md"',
-    "documentation-only pull-request exclusion",
-  );
-  requireText(
-    ".github/workflows/fuzz.yml",
-    'push:\n    branches:\n      - main\n      - trunk\n    # Release preflight still requires successful exact-commit evidence. Manually\n    # dispatch this workflow when a Markdown-only HEAD is a release candidate.\n    paths-ignore:\n      - "**/*.md"',
-    "documentation-only push exclusion",
-  );
-  requireText(
-    ".github/workflows/protobuf-ci.yml",
-    'push:\n    branches:\n      - main\n      - trunk\n    # Release preflight still requires successful exact-commit evidence. Manually\n    # dispatch this workflow when a Markdown-only HEAD is a release candidate.\n    paths-ignore:\n      - "**/*.md"',
-    "documentation-only push exclusion",
-  );
   rejectText(
     ".github/workflows/secret-scan.yml",
     "paths-ignore:",
@@ -447,66 +380,26 @@ function checkRepositoryPolicy() {
 
   requireText(
     "rust-toolchain.toml",
-    'channel = "1.99.0"',
+    'channel = "1.100.1"',
     "pinned maintainer Rust toolchain",
   );
-  requireText("Cargo.toml", 'rust-version = "1.99"', "public crate MSRV");
+  requireText("Cargo.toml", 'rust-version = "1.100"', "public crate MSRV");
   for (const workflowPath of [
     ".github/workflows/conformance.yml",
     ".github/workflows/crates-package-preflight.yml",
     ".github/workflows/crates-release.yml",
     ".github/workflows/protobuf-ci.yml",
   ]) {
-    requireText(workflowPath, "toolchain: 1.99.0", "pinned Rust 1.99.0 toolchain");
+    requireText(workflowPath, "toolchain: 1.100.1", "pinned Rust 1.100.1 toolchain");
     rejectText(workflowPath, "toolchain: 1.98.1", "stale maintainer toolchain");
   }
   requireText(
-    ".github/workflows/ci.yml",
-    "name: Public crates MSRV 1.99",
-    "narrow public-crate MSRV job",
-  );
-  requireText(
-    ".github/workflows/ci.yml",
-    "toolchain: 1.99.0",
-    "primary Rust 1.99.0 toolchain",
-  );
-  requireText(
-    ".github/workflows/ci.yml",
-    "toolchain: 1.99.0",
-    "Rust 1.99 MSRV toolchain",
-  );
-  requireText(
-    ".github/workflows/ci.yml",
-    "cargo check --locked --all-features",
-    "locked public-crate MSRV check",
-  );
-  for (const packageName of [
-    "reallyme-openid4vp-proto",
-    "reallyme-openid4vp-dcql",
-    "reallyme-openid4vp-types",
-    "reallyme-openid4vp-dc-api",
-    "reallyme-openid4vp-formats",
-    "reallyme-openid4vp-wallet",
-    "reallyme-openid4vp-profiles",
-    "reallyme-openid4vp-verifier",
-    "reallyme-openid4vp-http",
-    "reallyme-openid4vp-proto-codec",
-    "reallyme-openid4vp-runtime",
-    "reallyme-openid4vp",
-  ]) {
-    requireText(
-      ".github/workflows/ci.yml",
-      `-p ${packageName}`,
-      `${packageName} MSRV coverage`,
-    );
-  }
-  requireText(
-    ".github/workflows/ci.yml",
+    ".github/workflows/rust-ci.yml",
     "targets: wasm32-unknown-unknown",
     "composed-Wasm compilation target",
   );
   requireText(
-    ".github/workflows/ci.yml",
+    ".github/workflows/rust-ci.yml",
     "--no-default-features --features wasm",
     "feature-scoped composed-Wasm check",
   );
@@ -531,14 +424,14 @@ function checkRepositoryPolicy() {
     "vendored release-readiness core",
   );
   requireText(
-    ".github/workflows/ci.yml",
-    "9cf40c7da1def8a8d809af51789284097c572dd5",
-    "release-readiness v0.6.9 commit pin",
+    ".github/workflows/release-readiness.yml",
+    "6586332b039ac6ca9723bc09bfc3003359132a6f",
+    "release-readiness v0.9.13 commit pin",
   );
   requireText(
     ".github/workflows/protobuf-ci.yml",
-    "9cf40c7da1def8a8d809af51789284097c572dd5",
-    "protobuf release-readiness v0.6.9 commit pin",
+    "6586332b039ac6ca9723bc09bfc3003359132a6f",
+    "protobuf release-readiness v0.9.13 commit pin",
   );
   requireText(
     "formal/README.md",
@@ -556,13 +449,13 @@ function checkRepositoryPolicy() {
     "formal model verification entry point",
   );
   requireText(
-    ".github/workflows/ci.yml",
+    "scripts/check-protocol-models.sh",
     "scripts/check-formal-models.sh",
     "formal model CI gate",
   );
   requireText(
-    ".github/workflows/ci.yml",
-    "tool: ripgrep@15.2.0",
+    ".github/workflows/rust-ci.yml",
+    "tool: ripgrep@16.0.0",
     "pinned ripgrep version",
   );
   rejectText("Cargo.toml", "\n[package]\n", "non-virtual root package declaration");
@@ -603,27 +496,27 @@ function checkRepositoryPolicy() {
   );
   requireText(
     "README.md",
-    "Security-sensitive ReallyMe dependencies are exact-version pinned",
-    "exact external dependency policy",
+    "Both Cargo lockfiles record the selected releases and",
+    "published external dependency policy",
   );
   requireText("Cargo.toml", 'unwrap_used = "deny"', "unwrap_used deny lint");
   requireText("Cargo.toml", 'expect_used = "deny"', "expect_used deny lint");
   requireText("Cargo.toml", 'panic = "deny"', "panic deny lint");
   requireText("Cargo.toml", 'wildcard_imports = "deny"', "wildcard_imports deny lint");
-  requireText("Cargo.toml", 'buffa = { version = "0.9.2"', "Buffa dependency");
+  requireText("Cargo.toml", 'buffa = { package = "reallyme-buffa", version = "=0.1.3"', "Buffa dependency");
   rejectText("Cargo.toml", "connectrpc", "Connect dependency in the message workspace");
   rejectText(
     "crates/runtime/src/report_runtime_error.rs",
     "ConnectServer",
     "Connect-owned runtime error",
   );
-  requireText("Cargo.toml", 'reallyme-jose = { version = "=0.4.6", default-features = false }', "registry ReallyMe jose dependency");
-  requireText("Cargo.toml", 'reallyme-codec = { version = "=0.3.2", default-features = false }', "registry ReallyMe codec dependency");
-  requireText("Cargo.toml", 'reallyme-cose = { version = "=0.2.10", default-features = false }', "registry ReallyMe cose dependency");
-  requireText("Cargo.toml", 'reallyme-crypto = { version = "=0.3.17", default-features = false }', "registry ReallyMe crypto dependency");
+  requireText("Cargo.toml", 'reallyme-jose = { version = "0.8.0", default-features = false }', "registry ReallyMe jose dependency");
+  requireText("Cargo.toml", 'reallyme-codec = { version = "0.4.7", default-features = false }', "registry ReallyMe codec dependency");
+  requireText("Cargo.toml", 'reallyme-cose = { version = "0.5.1", default-features = false }', "registry ReallyMe cose dependency");
+  requireText("Cargo.toml", 'reallyme-crypto = { version = "0.5.1", default-features = false }', "registry ReallyMe crypto dependency");
   requireText(
     "Cargo.toml",
-    'reallyme-ssi-proto = { version = "=0.6.2", default-features = false }',
+    'reallyme-ssi-proto = { version = "=0.8.0", default-features = false }',
     "registry SSI canonical proto dependency",
   );
   rejectText(
@@ -638,21 +531,16 @@ function checkRepositoryPolicy() {
   );
   requireText(
     "Cargo.toml",
-    'reallyme-openid4vc-profiles = { version = "=0.6.2", default-features = false }',
+    'reallyme-openid4vc-profiles = { version = "=0.8.0", default-features = false }',
     "registry shared OpenID4VC profiles dependency",
   );
   requireText(
     "Cargo.toml",
-    'reallyme-credential-status = { version = "=0.6.2", default-features = false }',
+    'reallyme-credential-status = { version = "=0.8.0", default-features = false }',
     "registry SSI credential-status dependency",
   );
   rejectText("Cargo.toml", 'path = "../ssi/', "SSI sibling dependency path");
   rejectText("Cargo.toml", 'path = "../identity/', "external identity sibling dependency path");
-  requireText(
-    "crates/dc-api/Cargo.toml",
-    'reallyme-mdoc = { version = "=0.6.2", default-features = false }',
-    "registry SSI mdoc dependency",
-  );
   rejectText(
     "crates/dc-api/Cargo.toml",
     'path = "../../../ssi/',
@@ -665,12 +553,12 @@ function checkRepositoryPolicy() {
   );
   requireText(
     "crates/formats/Cargo.toml",
-    'reallyme-mdoc = { version = "=0.6.2", default-features = false }',
+    'reallyme-mdoc = { version = "=0.8.0", default-features = false }',
     "formats registry SSI mdoc dependency",
   );
   requireText(
     "crates/formats/Cargo.toml",
-    'reallyme-sd-jwt = { version = "=0.6.2", default-features = false }',
+    'reallyme-sd-jwt = { version = "=0.8.0", default-features = false }',
     "formats registry SSI SD-JWT dependency",
   );
   rejectText(
@@ -684,7 +572,7 @@ function checkRepositoryPolicy() {
     "external formats identity mdoc sibling dependency path",
   );
   rejectText(
-    ".github/workflows/ci.yml",
+    ".github/workflows/rust-ci.yml",
     "repository: reallyme/ssi",
     "redundant SSI source checkout",
   );
@@ -694,7 +582,7 @@ function checkRepositoryPolicy() {
   ]) {
     requireText(
       manifest,
-      'reallyme-zk-api = { version = "=0.3.2", default-features = false }',
+      'reallyme-zk-api = { version = "=0.4.1", default-features = false }',
       "exact registry ZK API dependency",
     );
   }
@@ -702,7 +590,7 @@ function checkRepositoryPolicy() {
     recordFailure("source dependency pins are outside the registry dependency policy");
   }
   for (const workflow of [
-    ".github/workflows/ci.yml",
+    ".github/workflows/rust-ci.yml",
     ".github/workflows/conformance.yml",
     ".github/workflows/fuzz.yml",
     ".github/workflows/crates-package-preflight.yml",
@@ -722,12 +610,12 @@ function checkRepositoryPolicy() {
     rejectPattern(manifest, /\breallyme-zk(?:-(?!api\b)[a-z0-9-]+)?\s*=/, "ZK crate dependency");
   }
   rejectText(
-    ".github/workflows/ci.yml",
+    ".github/workflows/rust-ci.yml",
     "REALLYME_CI_TOKEN",
     "private dependency access token",
   );
   rejectText(
-    ".github/workflows/ci.yml",
+    ".github/workflows/rust-ci.yml",
     "gh repo clone reallyme/identity ../identity",
     "external identity sibling checkout",
   );
@@ -778,7 +666,7 @@ function checkRepositoryPolicy() {
   );
   requireText(
     "README.md",
-    "reallyme/release-readiness#9cf40c7da1def8a8d809af51789284097c572dd5",
+    "reallyme/release-readiness#6586332b039ac6ca9723bc09bfc3003359132a6f",
     "pinned release-readiness validation command",
   );
   requireText("README.md", "docs/rust-publishing.md", "Rust publishing ownership documentation");
@@ -816,6 +704,11 @@ function checkRepositoryPolicy() {
     "packaged generated security tests",
   );
   requireText(
+    "crates/runtime/Cargo.toml",
+    '"/tests/fixtures/protojson/*.json"',
+    "packaged verifier control protocol fixtures",
+  );
+  requireText(
     "vectors/README.md",
     "vectors/protojson",
     "root protocol-vector ownership",
@@ -826,7 +719,7 @@ function checkRepositoryPolicy() {
     "protobuf and ProtoJSON golden parity test",
   );
   requireText(
-    ".github/workflows/ci.yml",
+    ".github/workflows/rust-ci.yml",
     "node scripts/publish-crates-in-order.mjs inspect",
     "Rust package inspection CI gate",
   );
@@ -837,49 +730,44 @@ function checkRepositoryPolicy() {
     "scripts/check-zk-boundary-policy.sh",
   ]) {
     requireText(
-      ".github/workflows/ci.yml",
+      ".github/workflows/rust-ci.yml",
       policyCommand,
       `CI policy gate ${policyCommand}`,
     );
   }
   requireText(
-    ".github/workflows/ci.yml",
+    ".github/workflows/rust-ci.yml",
     "cargo doc --locked --workspace --no-deps --all-features",
     "all-feature documentation gate",
   );
   requireText(
-    ".github/workflows/ci.yml",
+    ".github/workflows/rust-ci.yml",
     "scripts/check-openid4vp-format.sh",
     "repository-scoped formatting CI gate",
   );
   requireText(
-    ".github/workflows/ci.yml",
+    ".github/workflows/rust-ci.yml",
     "node --test scripts/*.test.mjs",
     "repository policy script test gate",
   );
-  requireText(
-    ".github/workflows/ci.yml",
-    "group: ci-${{ github.ref }}",
-    "superseded CI run cancellation",
-  );
   rejectText(
-    ".github/workflows/ci.yml",
+    ".github/workflows/rust-ci.yml",
     "scripts/run-fuzz-smoke.sh",
     "fuzz work duplicated outside the dedicated fuzz workflow",
   );
   rejectText(
-    ".github/workflows/ci.yml",
+    ".github/workflows/rust-ci.yml",
     "cargo check --locked --workspace --all-features",
     "workspace check duplicated by all-targets Clippy",
   );
   requireText(
-    ".github/workflows/ci.yml",
-    "cargo deny --locked --manifest-path fuzz/Cargo.toml --config fuzz/deny.toml check",
+    ".github/workflows/rust-ci.yml",
+    "cargo +1.100.1 deny --locked --manifest-path fuzz/Cargo.toml --config fuzz/deny.toml check advisories licenses sources",
     "fuzz-specific dependency-policy configuration",
   );
   requireText(
-    ".github/workflows/ci.yml",
-    "cargo deny --locked check",
+    ".github/workflows/rust-ci.yml",
+    "cargo +1.100.1 deny --locked --workspace --all-features --config deny.toml check advisories licenses sources",
     "locked dependency-policy resolution",
   );
   requireText(
@@ -893,7 +781,7 @@ function checkRepositoryPolicy() {
     "dependency update stabilization window",
   );
   requireText(
-    ".github/workflows/ci.yml",
+    ".github/workflows/rust-ci.yml",
     "scripts/audit_committed_lockfiles.sh",
     "committed lockfile advisory audit",
   );
@@ -904,12 +792,12 @@ function checkRepositoryPolicy() {
   );
   requireText(
     ".github/workflows/crates-package-preflight.yml",
-    "run-name: Crates package preflight ${{ inputs.version }} @ ${{ github.sha }}",
+    "run-name: Preflight crates ${{ inputs.version }} ${{ inputs.source_sha }}",
     "commit-bound package preflight run name",
   );
   requireText(
     ".github/workflows/crates-package-preflight.yml",
-    "default: 0.3.1",
+    "default: 0.4.0",
     "package preflight version default",
   );
   requireText(
@@ -944,12 +832,12 @@ function checkRepositoryPolicy() {
   );
   requireText(
     "conformance/oidf/profile-matrix.json",
-    "23353b36957d6466010de767c812d2c91ed37638",
-    "official OIDF release-v5.3.4 commit",
+    "246b2c14b8562012b02d0ac462d667fe49e1a937",
+    "official OIDF release-v5.3.5 commit",
   );
   requireText(
     ".github/workflows/conformance.yml",
-    "maven@sha256:c2a2c58516d160f43b50f12baa427ca86989e0bc942609e04aff61da5d9a7d74",
+    "maven@sha256:851ccd76d49d5646915645e5fb51e9b00ef53ad3dc68b0e9a2a9846b9c56bde3",
     "digest-pinned OIDF Maven runtime",
   );
   requireText(
@@ -984,12 +872,17 @@ function checkRepositoryPolicy() {
   );
   requireText(
     ".github/workflows/conformance.yml",
-    "oidf_plan_execution: false",
+    "oidf_certification_result.py compatibility",
+    "schema-backed OIDF compatibility receipt",
+  );
+  requireText(
+    "conformance/scripts/oidf_certification_contract.py",
+    "oidf_plan_execution=False",
     "truthful OIDF protocol compatibility scope",
   );
   requireText(
-    ".github/workflows/conformance.yml",
-    "certification_evidence: false",
+    "conformance/scripts/oidf_certification_contract.py",
+    "certification_evidence=False",
     "truthful OIDF certification evidence scope",
   );
   requireText(
@@ -1013,18 +906,13 @@ function checkRepositoryPolicy() {
     "partial-profile selector in complete compatibility inventory workflow",
   );
   requireText(
-    ".github/workflows/ci.yml",
-    "CARGO_SEMVER_CHECKS_VERSION: 0.50.0",
-    "pinned public API compatibility tool",
-  );
-  requireText(
-    ".github/workflows/ci.yml",
+    ".github/workflows/rust-ci.yml",
     "node scripts/check-published-semver.mjs",
     "registry-index-backed public API baseline resolution",
   );
   requireText(
-    ".github/workflows/ci.yml",
-    "cargo-semver-checks@${{ env.CARGO_SEMVER_CHECKS_VERSION }}",
+    ".github/workflows/rust-ci.yml",
+    "cargo-semver-checks@0.52.0",
     "pinned public API compatibility tool installation",
   );
   rejectText(
@@ -1063,12 +951,12 @@ function checkRepositoryPolicy() {
   );
   requireText(
     ".github/workflows/crates-package-preflight.yml",
-    "reallyme-openid4vp-crates-preflight-${{ inputs.version }}-${{ github.sha }}",
+    "reallyme-openid4vp-crates-preflight-${{ inputs.version }}-${{ inputs.source_sha }}",
     "commit- and version-bound preflight artifact",
   );
   requireText(
     ".github/workflows/crates-package-preflight.yml",
-    "reallyme-openid4vp-crate-archives-${{ inputs.version }}-${{ github.sha }}",
+    "reallyme-openid4vp-crate-archives-${{ inputs.version }}-${{ inputs.source_sha }}",
     "commit- and version-bound reviewed crate archives",
   );
   requireText(
@@ -1083,13 +971,8 @@ function checkRepositoryPolicy() {
   );
   requireText(
     ".github/workflows/crates-release.yml",
-    "run-name: Crates.io release @ ${{ github.sha }}",
+    "run-name: Crates.io release @ ${{ inputs.source_sha }}",
     "commit-bound crates.io release run name",
-  );
-  rejectText(
-    ".github/workflows/crates-release.yml",
-    "inputs.version",
-    "release workflow version input",
   );
   requireText(
     ".github/workflows/crates-release.yml",
@@ -1188,7 +1071,7 @@ function checkRepositoryPolicy() {
   );
   requireText(
     "scripts/publish-crates-in-order.mjs",
-    'const APPROVED_MSRV = "1.99";',
+    'const APPROVED_MSRV = "1.100";',
     "public crate MSRV enforcement",
   );
   requireText(
@@ -1243,7 +1126,7 @@ function checkRepositoryPolicy() {
   );
   requireText(
     "scripts/write_release_attestation.mjs",
-    "reallyme.openid4vp.crates_preflight.v4",
+    "reallyme.openid4vp.crates_preflight.v5",
     "OpenID4VP release attestation schema",
   );
   requireText(

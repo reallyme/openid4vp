@@ -162,7 +162,7 @@ fn rejects_trusted_authorities_without_authenticated_authority_evidence() {
             "meta": {
               "vct_values": ["https://credentials.example.com/identity_credential"]
             },
-            "trusted_authorities": [{"type":"aki","values":["spoofed"]}]
+            "trusted_authorities": [{"type":"aki","values":["c3Bvb2ZlZA"]}]
           }]
         }"#,
     )
@@ -170,7 +170,7 @@ fn rejects_trusted_authorities_without_authenticated_authority_evidence() {
     let mut unauthenticated = candidate();
     unauthenticated
         .meta
-        .insert("aki".to_owned(), json!("spoofed"));
+        .insert("aki".to_owned(), json!("c3Bvb2ZlZA"));
 
     let verifier_match = credential_satisfies_query(&query.credentials[0], &unauthenticated)
         .expect("matching returns a typed result");

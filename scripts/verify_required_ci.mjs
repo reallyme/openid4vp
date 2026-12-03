@@ -16,14 +16,10 @@ const MAX_POLL_SECONDS = 300;
 const DEFAULT_POLL_SECONDS = 20;
 const REQUIRED_WORKFLOWS = Object.freeze([
   "ci.yml",
-  "protobuf-ci.yml",
-  "fuzz.yml",
   "secret-scan.yml",
 ]);
 const REQUIRED_WORKFLOW_OUTPUTS = Object.freeze([
   "ci_run_id",
-  "protobuf_ci_run_id",
-  "fuzz_run_id",
   "secret_scan_run_id",
 ]);
 const REQUIRED_EVENT = "push";

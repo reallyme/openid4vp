@@ -457,5 +457,5 @@ fn reject_unsafe_ipv6(ip: Ipv6Addr) -> Result<(), HttpAdapterError> {
 mod tests;
 
 #[cfg(kani)]
-#[path = "resolve_request_uri_proofs.rs"]
+#[path = "resolve_request_uri_proof_tests.rs"]
 mod proofs;

@@ -119,6 +119,28 @@ fn rejects_invalid_mdoc_before_returning_synthetic_binding_claims() {
 }
 
 #[test]
+fn mdl_age_substitution_requires_explicit_opt_in() {
+    let mut age_session = session(CredentialFormat::MSO_MDOC);
+    let query = &mut age_session.dcql_query.credentials[0];
+    let age_claim: ClaimQuery = serde_json::from_value(serde_json::json!({
+        "path": ["org.iso.18013.5.1", "age_over_18"],
+        "values": [true]
+    }))
+    .expect("parse mDL age claim fixture");
+    query.claims = Some(vec![age_claim]);
+    let verifier =
+        MdocHolderBindingVerifier::new(&MissingIssuerKey, &FixedTranscript, &VALID_STATUS);
+    assert!(!verifier.uses_mdl_age_substitution(query));
+    let verifier = verifier.with_mdl_age_substitution();
+    assert!(verifier.uses_mdl_age_substitution(query));
+    query.meta.insert(
+        "doctype_value".to_owned(),
+        JsonValue::String("example.pid".to_owned()),
+    );
+    assert!(!verifier.uses_mdl_age_substitution(query));
+}
+
+#[test]
 fn dispatches_from_dcql_format_instead_of_presentation_shape() {
     let verifier = OpenId4VpHolderBindingVerifier::new(
         &FailingSdJwtTrust,

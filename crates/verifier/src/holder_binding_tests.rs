@@ -90,15 +90,34 @@ fn accepts_holder_binding_without_expiration() {
 }
 
 #[test]
-fn deserializes_string_audience() {
-    let claims: HolderBindingClaims = serde_json::from_str(
-        r#"{"audience":"x509_san_dns:verifier.example","nonce":"0123456789abcdef","expiration_unix":0}"#,
-    )
-    .expect("string audience deserializes");
+fn holder_binding_claims_round_trip_through_generated_protojson() {
+    use reallyme_openid4vp_proto::generated::proto::reallyme::openid4vp::v1 as pb;
 
-    assert_eq!(claims.audience, vec!["x509_san_dns:verifier.example"]);
+    let input = r#"{"audience":["x509_san_dns:verifier.example"],"nonce":"0123456789abcdef","expirationUnix":"1720000000","transactionDataHashes":["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="],"transactionDataHashesAlg":"sha-256"}"#;
+    let claims: HolderBindingClaims = serde_json::from_str(input).expect("canonical claims");
+    let generated: pb::HolderBindingClaims = serde_json::from_str(input).expect("generated claims");
+    assert_eq!(claims.transaction_data_hashes, vec![[0; 32]]);
+    assert_eq!(
+        serde_json::to_value(&claims).expect("holder binding serializes"),
+        serde_json::to_value(&generated).expect("generated holder binding serializes"),
+    );
+    assert_eq!(HolderBindingClaims::try_from(&generated).ok(), Some(claims));
 }
 
+#[test]
+fn holder_binding_claims_reject_noncanonical_shapes_and_invalid_digests() {
+    for input in [
+        r#"{"audience":"verifier","nonce":"nonce"}"#,
+        r#"{"transactionDataHashes":[[0]]}"#,
+        r#"{"transactionDataHashes":["AA=="]}"#,
+        r#"{"transactionDataHashesAlg":"sha-256"}"#,
+        r#"{"transactionDataHashes":["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="],"transactionDataHashesAlg":"sha-384"}"#,
+        r#"{"nonce":"first","nonce":"second"}"#,
+        r#"{"unexpected":true}"#,
+    ] {
+        assert!(serde_json::from_str::<HolderBindingClaims>(input).is_err());
+    }
+}
 #[test]
 fn holder_binding_claims_redact_and_zeroize_sensitive_values() {
     let mut claims = HolderBindingClaims {

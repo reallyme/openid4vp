@@ -10,9 +10,10 @@ conversion, and framework-neutral runtime operations.
 
 - `crates/proto` is the only canonical protobuf package. It owns versioned wire
   DTOs, operation envelopes, service declarations, and public protocol errors.
-- `crates/proto-codec` is the only authored protobuf conversion boundary. It
-  validates untrusted generated DTOs and maps them to strongly typed domain
-  values under explicit size and recursion limits.
+- `crates/proto-codec` validates the general protobuf transport and maps it to
+  domain values under explicit size and recursion limits. The ZK format module
+  owns the shared mapping between its domain values and generated messages so
+  native OpenID and protobuf transports use the same validation.
 - Focused crates under `crates/` own protocol behavior. The facade crate exposes
   those boundaries without duplicating their implementation.
 - `contracts/` records public behavior, specification coverage, compatibility,

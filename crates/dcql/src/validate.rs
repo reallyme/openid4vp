@@ -49,20 +49,26 @@ pub fn validate_query(query: &DcqlQuery) -> Result<(), DcqlError> {
         if !credential_ids.insert(credential.id.as_str()) {
             return Err(DcqlError::new(DcqlErrorReason::DuplicateIdentifier));
         }
-        if credential.format.as_str().is_empty() {
-            return Err(DcqlError::new(DcqlErrorReason::EmptyValue));
-        }
-        validate_meta(&credential.format, &credential.meta)?;
-        validate_trusted_authorities(credential.trusted_authorities.as_deref())?;
-        validate_claims(
-            &credential.format,
-            credential.claims.as_deref(),
-            credential.claim_sets.as_deref(),
-        )?;
+        validate_credential_query(credential)?;
     }
 
     validate_credential_sets(query, &credential_ids)?;
     Ok(())
+}
+
+/// Validate one credential query at a format-adapter boundary.
+/// Uses the same metadata, path, reference and resource rules as a full DCQL query.
+pub fn validate_credential_query(credential: &crate::CredentialQuery) -> Result<(), DcqlError> {
+    if credential.format.as_str().is_empty() {
+        return Err(DcqlError::new(DcqlErrorReason::EmptyValue));
+    }
+    validate_meta(&credential.format, &credential.meta)?;
+    validate_trusted_authorities(credential.trusted_authorities.as_deref())?;
+    validate_claims(
+        &credential.format,
+        credential.claims.as_deref(),
+        credential.claim_sets.as_deref(),
+    )
 }
 
 fn validate_trusted_authorities(
@@ -91,6 +97,11 @@ fn validate_trusted_authorities(
         }
         if authority.values.len() > MAX_TRUSTED_AUTHORITY_VALUES {
             return Err(DcqlError::new(DcqlErrorReason::QueryTooLarge));
+        }
+        if authority.authority_type == "aki" {
+            for value in &authority.values {
+                crate::match_authority_source::decode_aki(value)?;
+            }
         }
     }
     Ok(())

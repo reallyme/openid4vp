@@ -69,9 +69,8 @@ fn rejects_corrupt_persisted_signed_request_objects() {
     ] {
         let encoded = encode_hosted_request_object_proto(&pb::HostedRequestObject {
             material: Some(pb::hosted_request_object::Material::SignedRequestObjectJwt(
-                corrupt.to_owned(),
+                corrupt.to_owned().into(),
             )),
-            __buffa_unknown_fields: Default::default(),
         })
         .expect("corrupt fixture is valid protobuf");
 

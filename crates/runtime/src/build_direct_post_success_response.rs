@@ -31,11 +31,10 @@ pub(crate) fn direct_post_success_response(
         }
     };
     let body = openid4vp_proto_to_json(&pb::DirectPostSuccessResponse {
-        redirect_uri,
+        redirect_uri: redirect_uri.map(Into::into),
         // OpenID4VP wallets navigate only to redirect_uri. A sibling extension
         // field is intentionally omitted because compliant wallets ignore it.
         response_code: None,
-        __buffa_unknown_fields: Default::default(),
     })
     .map_err(|_| RuntimeError::new(RuntimeErrorReason::InvalidProto))?;
     Ok(

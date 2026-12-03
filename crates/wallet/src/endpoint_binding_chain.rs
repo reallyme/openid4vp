@@ -18,5 +18,5 @@ pub(super) fn validate_signed_x509_chain<'a>(
 }
 
 #[cfg(all(kani, feature = "jose"))]
-#[path = "endpoint_binding_chain_proofs.rs"]
+#[path = "endpoint_binding_chain_proof_tests.rs"]
 mod proofs;

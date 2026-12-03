@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { encodeReleaseRecord } from "./release-evidence-proto.mjs";
 
 import {
   readAttestation,
@@ -23,29 +24,32 @@ const CRATES_IO_ARCHIVE_VERIFY_RETRIES = "12";
 const CRATES_IO_ARCHIVE_VERIFY_RETRY_DELAY_SECONDS = "10";
 const CRATES_IO_ARCHIVE_VERIFY_MAX_SECONDS = "180";
 const APPROVED_PUBLISH_SEQUENCE = [
-  { name: "reallyme-openid4vp-proto", version: "0.3.1" },
-  { name: "reallyme-openid4vp-dcql", version: "0.3.1" },
-  { name: "reallyme-openid4vp-types", version: "0.3.1" },
-  { name: "reallyme-openid4vp-dc-api", version: "0.3.1" },
-  { name: "reallyme-openid4vp-formats", version: "0.3.1" },
-  { name: "reallyme-openid4vp-wallet", version: "0.3.1" },
-  { name: "reallyme-openid4vp-profiles", version: "0.3.1" },
-  { name: "reallyme-openid4vp-verifier", version: "0.3.1" },
-  { name: "reallyme-openid4vp-http", version: "0.3.1" },
-  { name: "reallyme-openid4vp-proto-codec", version: "0.3.1" },
-  { name: "reallyme-openid4vp-runtime", version: "0.3.1" },
-  { name: "reallyme-openid4vp", version: "0.3.1" },
+  { name: "reallyme-openid4vp-proto", version: "0.4.0" },
+  { name: "reallyme-openid4vp-dcql", version: "0.4.0" },
+  { name: "reallyme-openid4vp-types", version: "0.4.0" },
+  { name: "reallyme-openid4vp-dc-api", version: "0.4.0" },
+  { name: "reallyme-openid4vp-formats", version: "0.4.0" },
+  { name: "reallyme-openid4vp-wallet", version: "0.4.0" },
+  { name: "reallyme-openid4vp-profiles", version: "0.4.0" },
+  { name: "reallyme-openid4vp-verifier", version: "0.4.0" },
+  { name: "reallyme-openid4vp-http", version: "0.4.0" },
+  { name: "reallyme-openid4vp-proto-codec", version: "0.4.0" },
+  { name: "reallyme-openid4vp-runtime", version: "0.4.0" },
+  { name: "reallyme-openid4vp", version: "0.4.0" },
 ];
-const APPROVED_MSRV = "1.99";
+const APPROVED_MSRV = "1.100";
 const REQUIRED_PUBLISH_ORDER_EDGES = [
   ["reallyme-openid4vp-dcql", "reallyme-openid4vp-types"],
+  ["reallyme-openid4vp-proto", "reallyme-openid4vp-types"],
   ["reallyme-openid4vp-types", "reallyme-openid4vp-dc-api"],
   ["reallyme-openid4vp-types", "reallyme-openid4vp-formats"],
+  ["reallyme-openid4vp-proto", "reallyme-openid4vp-formats"],
   ["reallyme-openid4vp-dc-api", "reallyme-openid4vp-wallet"],
   ["reallyme-openid4vp-formats", "reallyme-openid4vp-wallet"],
   ["reallyme-openid4vp-types", "reallyme-openid4vp-profiles"],
   ["reallyme-openid4vp-formats", "reallyme-openid4vp-verifier"],
   ["reallyme-openid4vp-wallet", "reallyme-openid4vp-http"],
+  ["reallyme-openid4vp-proto", "reallyme-openid4vp-verifier"],
   ["reallyme-openid4vp-verifier", "reallyme-openid4vp-proto-codec"],
   ["reallyme-openid4vp-proto-codec", "reallyme-openid4vp-runtime"],
   ["reallyme-openid4vp-profiles", "reallyme-openid4vp"],
@@ -846,19 +850,30 @@ function writePublicationLedger() {
   if (mode !== MODE_PUBLISH) {
     return;
   }
-  fs.mkdirSync(path.dirname(publicationLedgerPath), { recursive: true });
-  const temporaryPath = `${publicationLedgerPath}.tmp`;
-  fs.writeFileSync(temporaryPath, `${JSON.stringify(publicationLedger, null, 2)}\n`, {
-    mode: 0o600,
-  });
-  fs.renameSync(temporaryPath, publicationLedgerPath);
+  const containingDirectory = path.dirname(publicationLedgerPath);
+  try {
+    const encoded = encodeReleaseRecord("ledger", publicationLedger);
+    fs.mkdirSync(containingDirectory, { recursive: true });
+    const scratch = fs.mkdtempSync(path.join(containingDirectory, ".release-ledger-"));
+    try {
+      const temporaryPath = path.join(scratch, "record.json");
+      fs.writeFileSync(temporaryPath, encoded, { flag: "wx", mode: 0o600 });
+      fs.renameSync(temporaryPath, publicationLedgerPath);
+    } finally {
+      fs.rmSync(scratch, { force: true, recursive: true });
+    }
+  } catch {
+    console.error("publication ledger write failed");
+    return false;
+  }
+  return true;
 }
 
 const reviewedCrates = mode === MODE_PUBLISH ? loadReviewedCrates() : null;
 
 if (mode === MODE_PUBLISH) {
   publicationLedger.state = "in_progress";
-  writePublicationLedger();
+  if (!writePublicationLedger()) process.exit(1);
 }
 
 for (const pkg of ordered) {
@@ -875,7 +890,7 @@ for (const pkg of ordered) {
   const ledgerEntry = publicationLedger.crates.find((entry) => entry.name === pkg.name);
   if (ledgerEntry !== undefined) {
     ledgerEntry.state = "attempting";
-    writePublicationLedger();
+    if (!writePublicationLedger()) process.exit(1);
   }
   // Registry visibility advances only after the exact reviewed archive for
   // the prior crate has been uploaded and downloaded back byte-for-byte.
@@ -884,11 +899,11 @@ for (const pkg of ordered) {
   if (ledgerEntry !== undefined) {
     ledgerEntry.state = publishState;
     ledgerEntry.archive_sha256 = localArchiveMetadata(pkg).sha256;
-    writePublicationLedger();
+    if (!writePublicationLedger()) process.exit(1);
   }
 }
 
 if (mode === MODE_PUBLISH) {
   publicationLedger.state = "completed";
-  writePublicationLedger();
+  if (!writePublicationLedger()) process.exit(1);
 }

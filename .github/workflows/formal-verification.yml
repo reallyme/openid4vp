@@ -1,0 +1,135 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+name: Formal verification
+on:
+  workflow_call:
+    outputs:
+      verified_sha:
+        value: ${{ jobs.verified.outputs.verified_sha }}
+permissions:
+  contents: read
+jobs:
+  models:
+    name: Formal protocol models
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Tamarin and Maude binaries
+        env:
+          TAMARIN_SHA256: 201be06f469e47cff554df6ca93db8366fc2c69d70c61fcbd1370a1074b469c6
+          MAUDE_SHA256: 72ed1ca87e3b3d0dfc6ee1436baf154bf04c45ff97d521bec040c5e8dfc8f92c
+        run: |
+          set -euo pipefail
+          formal_tools_dir="${RUNNER_TEMP}/openid4vp-formal-tools"
+          mkdir -p "${formal_tools_dir}"
+          curl --fail --location --silent --show-error \
+            https://github.com/tamarin-prover/tamarin-prover/releases/download/1.12.0/tamarin-prover-1.12.0-linux64-ubuntu.tar.gz \
+            --output "${formal_tools_dir}/tamarin.tar.gz"
+          echo "${TAMARIN_SHA256}  ${formal_tools_dir}/tamarin.tar.gz" | sha256sum --check --strict
+          tar --extract --gzip --file "${formal_tools_dir}/tamarin.tar.gz" \
+            --directory "${formal_tools_dir}"
+          curl --fail --location --silent --show-error \
+            https://github.com/maude-lang/Maude/releases/download/Maude3.5.1/Maude-3.5.1-linux-x86_64.zip \
+            --output "${formal_tools_dir}/maude.zip"
+          echo "${MAUDE_SHA256}  ${formal_tools_dir}/maude.zip" | sha256sum --check --strict
+          unzip -q "${formal_tools_dir}/maude.zip" -d "${formal_tools_dir}"
+          chmod +x "${formal_tools_dir}/tamarin-prover" "${formal_tools_dir}/maude"
+          echo "${formal_tools_dir}" >> "${GITHUB_PATH}"
+
+      - name: Install ripgrep
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: ripgrep@16.0.0
+
+      - name: Install checksum-pinned TLC
+        env:
+          TLA2TOOLS_SHA256: 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
+        run: |
+          set -euo pipefail
+          tla2tools_jar="${RUNNER_TEMP}/tla2tools-1.7.4.jar"
+          curl --fail --location --silent --show-error \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+            --output "${tla2tools_jar}"
+          echo "${TLA2TOOLS_SHA256}  ${tla2tools_jar}" | sha256sum --check --strict
+          echo "TLA2TOOLS_JAR=${tla2tools_jar}" >> "${GITHUB_ENV}"
+
+      - name: Verify proof obligations
+        shell: bash
+        working-directory: .
+        run: |
+          test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          git diff --no-ext-diff --exit-code "$GITHUB_SHA" --
+          bash -e -o pipefail scripts/check-protocol-models.sh
+          test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          git diff --no-ext-diff --exit-code "$GITHUB_SHA" --
+
+  rust:
+    name: Rust proofs (${{ matrix.component }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - component: wallet
+          - component: verifier
+          - component: runtime
+          - component: formats
+          - component: http
+          - component: proto-codec
+          - component: dcql
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Kani and compiler
+        env:
+          KANI_VERSION: "0.68.0"
+          KANI_BUNDLE_SHA256: 32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3
+          KANI_TOOLCHAIN: nightly-2026-08-21
+        run: |
+          set -euo pipefail
+          cargo install --locked --version "=$KANI_VERSION" kani-verifier
+          rustup toolchain install --profile minimal "${KANI_TOOLCHAIN}"
+          bundle="${RUNNER_TEMP}/kani-${KANI_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          curl --fail --location --silent --show-error \
+            "https://github.com/model-checking/kani/releases/download/kani-${KANI_VERSION}/${bundle##*/}" \
+            --output "${bundle}"
+          echo "${KANI_BUNDLE_SHA256}  ${bundle}" | sha256sum --check --strict
+          toolchain="$(rustc "+${KANI_TOOLCHAIN}" --print sysroot)"
+          cargo kani setup --use-local-bundle "${bundle}" --use-local-toolchain "${toolchain}"
+          cargo "+${KANI_TOOLCHAIN}" fetch --locked
+
+      - name: Verify proof obligations
+        shell: bash
+        working-directory: .
+        env:
+          PROOF_COMPONENT: ${{ matrix.component }}
+        run: |
+          test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          git diff --no-ext-diff --exit-code "$GITHUB_SHA" --
+          bash -e -o pipefail scripts/check-rust-proofs.sh
+          test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          git diff --no-ext-diff --exit-code "$GITHUB_SHA" --
+
+  verified:
+    name: Verify formal results
+    timeout-minutes: 5
+    runs-on: ubuntu-24.04
+    needs: [models, rust]
+    outputs:
+      verified_sha: ${{ github.sha }}
+    steps:
+      - name: Require every proof job
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: printf '%s' "$JOB_RESULTS" | jq -e 'all(.[]; .result == "success")'

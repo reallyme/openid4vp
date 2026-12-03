@@ -45,8 +45,8 @@ pub fn authorization_request_to_proto(
                 entries: entries
                     .iter()
                     .map(verifier_info_to_proto)
-                    .collect::<Result<Vec<_>, _>>()?,
-                __buffa_unknown_fields: Default::default(),
+                    .collect::<Result<Vec<_>, _>>()?
+                    .into(),
             })
         }
         Some(_) => return Err(OpenId4VpProtoError::InvalidField),
@@ -72,22 +72,21 @@ pub fn authorization_request_to_proto(
             .response_mode
             .map(response_mode_to_proto)
             .map(buffa::EnumValue::from),
-        response_uri: request.response_uri.clone(),
-        redirect_uri: request.redirect_uri.clone(),
-        nonce: request.nonce.clone(),
-        wallet_nonce: request.wallet_nonce.clone(),
-        state: request.state.clone(),
-        dcql_query_json,
-        transaction_data,
+        response_uri: request.response_uri.clone().map(Into::into),
+        redirect_uri: request.redirect_uri.clone().map(Into::into),
+        nonce: request.nonce.clone().into(),
+        wallet_nonce: request.wallet_nonce.clone().map(Into::into),
+        state: request.state.clone().map(Into::into),
+        dcql_query_json: dcql_query_json.into(),
+        transaction_data: transaction_data.into(),
         client_metadata,
-        client_metadata_uri: request.client_metadata_uri.clone(),
-        expected_origins,
-        iss: request.iss.clone(),
-        aud,
+        client_metadata_uri: request.client_metadata_uri.clone().map(Into::into),
+        expected_origins: expected_origins.into_iter().map(Into::into).collect(),
+        iss: request.iss.clone().map(Into::into),
+        aud: aud.into_iter().map(Into::into).collect(),
         iat: request.iat,
         exp: request.exp,
         verifier_info,
-        __buffa_unknown_fields: Default::default(),
     })
 }
 
@@ -140,30 +139,42 @@ pub fn proto_to_authorization_request(
     let expected_origins = if request.expected_origins.is_empty() {
         None
     } else {
-        Some(request.expected_origins.clone())
+        Some(
+            request
+                .expected_origins
+                .iter()
+                .map(|value| value.as_ref().to_owned())
+                .collect(),
+        )
     };
     let aud = if request.aud.is_empty() {
         None
     } else {
-        Some(request.aud.clone())
+        Some(
+            request
+                .aud
+                .iter()
+                .map(|value| value.as_ref().to_owned())
+                .collect(),
+        )
     };
 
     Ok(AuthorizationRequestObject {
         client_id,
         response_type,
         response_mode,
-        response_uri: request.response_uri.clone(),
-        redirect_uri: request.redirect_uri.clone(),
-        nonce: request.nonce.clone(),
-        wallet_nonce: request.wallet_nonce.clone(),
-        state: request.state.clone(),
+        response_uri: request.response_uri.as_deref().map(str::to_owned),
+        redirect_uri: request.redirect_uri.as_deref().map(str::to_owned),
+        nonce: request.nonce.as_ref().to_owned(),
+        wallet_nonce: request.wallet_nonce.as_deref().map(str::to_owned),
+        state: request.state.as_deref().map(str::to_owned),
         dcql_query,
         transaction_data,
         client_metadata,
-        client_metadata_uri: request.client_metadata_uri.clone(),
+        client_metadata_uri: request.client_metadata_uri.as_deref().map(str::to_owned),
         verifier_info,
         expected_origins,
-        iss: request.iss.clone(),
+        iss: request.iss.as_deref().map(str::to_owned),
         aud,
         iat: request.iat,
         exp: request.exp,
@@ -174,10 +185,7 @@ fn client_metadata_to_proto(
     metadata: &ClientMetadata,
 ) -> Result<pb::ClientMetadata, OpenId4VpProtoError> {
     let json = serialize_sensitive_json(&metadata.raw, MAX_CLIENT_METADATA_JSON_BYTES)?;
-    Ok(pb::ClientMetadata {
-        json,
-        __buffa_unknown_fields: Default::default(),
-    })
+    Ok(pb::ClientMetadata { json: json.into() })
 }
 
 fn proto_to_client_metadata(
@@ -192,17 +200,15 @@ fn verifier_info_to_proto(
 ) -> Result<pb::VerifierInfo, OpenId4VpProtoError> {
     entry.validate()?;
     Ok(pb::VerifierInfo {
-        format: entry.format().to_owned(),
-        data_json: serialize_sensitive_json(entry.data(), MAX_VERIFIER_INFO_DATA_BYTES)?,
+        format: entry.format().to_owned().into(),
+        data_json: serialize_sensitive_json(entry.data(), MAX_VERIFIER_INFO_DATA_BYTES)?.into(),
         credential_ids: entry
             .credential_ids()
             .map_or_else(MessageField::none, |ids| {
                 MessageField::some(pb::VerifierInfoCredentialIds {
-                    values: ids.to_vec(),
-                    __buffa_unknown_fields: Default::default(),
+                    values: ids.iter().cloned().map(Into::into).collect(),
                 })
             }),
-        __buffa_unknown_fields: Default::default(),
     })
 }
 
@@ -213,10 +219,15 @@ fn proto_to_verifier_info(
         deserialize_sensitive_json(&entry.data_json, MAX_VERIFIER_INFO_DATA_BYTES)?;
     let credential_ids = match entry.credential_ids.as_option() {
         None => None,
-        Some(ids) if !ids.values.is_empty() => Some(ids.values.clone()),
+        Some(ids) if !ids.values.is_empty() => Some(
+            ids.values
+                .iter()
+                .map(|value| value.as_ref().to_owned())
+                .collect(),
+        ),
         Some(_) => return Err(OpenId4VpProtoError::InvalidField),
     };
-    VerifierInfoEntry::try_new(entry.format.clone(), data, credential_ids)
+    VerifierInfoEntry::try_new(entry.format.as_ref().to_owned(), data, credential_ids)
         .map_err(OpenId4VpProtoError::from)
 }
 
@@ -226,11 +237,15 @@ fn transaction_data_to_proto(
     let payload_json =
         serialize_sensitive_json(transaction_data.payload(), MAX_TRANSACTION_DATA_JSON_BYTES)?;
     Ok(pb::TransactionData {
-        r#type: transaction_data.transaction_type().to_owned(),
-        credential_ids: transaction_data.credential_ids().to_vec(),
-        payload_json,
-        encoded_value: Some(transaction_data.encoded_value().to_owned()),
-        __buffa_unknown_fields: Default::default(),
+        r#type: transaction_data.transaction_type().to_owned().into(),
+        credential_ids: transaction_data
+            .credential_ids()
+            .iter()
+            .cloned()
+            .map(Into::into)
+            .collect(),
+        payload_json: payload_json.into(),
+        encoded_value: Some(transaction_data.encoded_value().to_owned().into()),
     })
 }
 
@@ -245,14 +260,22 @@ fn proto_to_transaction_data(
         Some(encoded) => reallyme_openid4vp_types::decode_transaction_data_string(encoded)
             .map_err(|_| OpenId4VpProtoError::InvalidField)?,
         None => TransactionData::new(
-            transaction_data.r#type.clone(),
-            transaction_data.credential_ids.clone(),
+            transaction_data.r#type.as_ref().to_owned(),
+            transaction_data
+                .credential_ids
+                .iter()
+                .map(|value| value.as_ref().to_owned())
+                .collect(),
             payload.clone(),
         )
         .map_err(|_| OpenId4VpProtoError::InvalidField)?,
     };
-    if value.transaction_type() != transaction_data.r#type
-        || value.credential_ids() != transaction_data.credential_ids
+    if value.transaction_type() != transaction_data.r#type.as_ref()
+        || !value
+            .credential_ids()
+            .iter()
+            .map(String::as_str)
+            .eq(transaction_data.credential_ids.iter().map(AsRef::as_ref))
         || value.payload() != &payload
     {
         return Err(OpenId4VpProtoError::InvalidField);

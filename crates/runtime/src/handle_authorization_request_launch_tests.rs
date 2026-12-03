@@ -39,3 +39,26 @@ fn launch_identifiers_reject_unbounded_or_unsafe_values() {
     assert!(validate_launch_identifier("prøfile").is_err());
     assert!(validate_launch_identifier(&"a".repeat(129)).is_err());
 }
+
+#[test]
+fn generated_launch_request_preserves_the_control_driver_wire_contract() {
+    let fixture = include_bytes!("../tests/fixtures/protojson/verifier-launch-request.json");
+    assert!(
+        super::parse_launch_http_request(fixture).is_ok_and(|request| {
+            request.authorization_endpoint == "https://suite.example/authorize"
+                && request.module_id == "module-1"
+        })
+    );
+
+    for malformed in [
+        br#"{"module_id":"one","module_id":"two"}"#.as_slice(),
+        br#"{"moduleId":"one","unexpected":true}"#.as_slice(),
+    ] {
+        assert_eq!(
+            super::parse_launch_http_request(malformed)
+                .err()
+                .map(|error| error.reason()),
+            Some(crate::RuntimeErrorReason::InvalidFormBody),
+        );
+    }
+}

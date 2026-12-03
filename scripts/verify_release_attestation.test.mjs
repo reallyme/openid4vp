@@ -12,6 +12,7 @@ import test from "node:test";
 
 import {
   ReleaseAttestationError,
+  readAttestation,
   selectLatestPreflightRun,
   verifyAttestedCrateArchives,
   verifyAttestationDocument,
@@ -27,7 +28,7 @@ const expected = Object.freeze({
   releaseVersion: "0.2.0",
 });
 const attestation = (overrides = {}) => ({
-  schema: "reallyme.openid4vp.crates_preflight.v4",
+  schema: "reallyme.openid4vp.crates_preflight.v5",
   crates: [
     "reallyme-openid4vp-proto",
     "reallyme-openid4vp-dcql",
@@ -48,8 +49,6 @@ const attestation = (overrides = {}) => ({
   })),
   prerequisites: {
     ci: 1001,
-    fuzz: 1002,
-    protobuf_ci: 1003,
     secret_scan: 1004,
   },
   repository: expected.repository,
@@ -82,7 +81,7 @@ const listedWorkflowRun = (overrides = {}) => ({
   conclusion: "success",
   run_attempt: 1,
   path: ".github/workflows/crates-package-preflight.yml",
-  display_title: `Crates package preflight ${expected.releaseVersion} @ ${releaseSha}`,
+  display_title: `Preflight crates ${expected.releaseVersion} ${releaseSha}`,
   ...overrides,
 });
 
@@ -130,10 +129,10 @@ test("attestation rejects malformed, reordered, and mismatched crate evidence", 
 
 test("attestation rejects missing, extra, and invalid prerequisite CI run IDs", () => {
   for (const prerequisites of [
-    { ci: 1, fuzz: 2, protobuf_ci: 3 },
-    { ci: 1, fuzz: 2, protobuf_ci: 3, secret_scan: 4, extra: 5 },
-    { ci: 0, fuzz: 2, protobuf_ci: 3, secret_scan: 4 },
-    { ci: 1, fuzz: "2", protobuf_ci: 3, secret_scan: 4 },
+    { ci: 1 },
+    { ci: 1, secret_scan: 4, extra: 5 },
+    { ci: 0, secret_scan: 4 },
+    { ci: 1, secret_scan: "4" },
   ]) {
     assert.throws(
       () => verifyAttestationDocument(attestation({ prerequisites }), expected),
@@ -170,6 +169,23 @@ test("reviewed crate archives must match the attested bytes, sizes, and file typ
       () => verifyAttestedCrateArchives(document, directory),
       ReleaseAttestationError,
     );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("attestation files reject duplicates before projection and symbolic links", () => {
+  const directory = mkdtempSync(join(tmpdir(), "openid4vp-attestation-json-"));
+  try {
+    const filename = join(directory, "attestation.json");
+    const document = attestation();
+    writeFileSync(filename, JSON.stringify(document));
+    assert.deepEqual(readAttestation(filename), document);
+    const link = join(directory, "link.json");
+    symlinkSync(filename, link);
+    assert.throws(() => readAttestation(link), ReleaseAttestationError);
+    writeFileSync(filename, JSON.stringify(document).replace('"ci":1001', '"ci":1001,"ci":1001'));
+    assert.throws(() => readAttestation(filename), ReleaseAttestationError);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -213,13 +229,17 @@ test("automatic resolution selects the latest exact successful preflight", () =>
   assert.equal(latest.id, 123);
 });
 
-test("newer failed, running, wrong-version, and rerun preflights fail closed", () => {
+test("newer failed, running, wrong-version, legacy-title, and rerun preflights fail closed", () => {
   const rejectedLatestRuns = [
     listedWorkflowRun({ id: 124, conclusion: "failure" }),
     listedWorkflowRun({ id: 124, conclusion: null, status: "in_progress" }),
     listedWorkflowRun({
       id: 124,
-      display_title: `Crates package preflight 0.1.0 @ ${releaseSha}`,
+      display_title: `Preflight crates 0.1.0 ${releaseSha}`,
+    }),
+    listedWorkflowRun({
+      id: 124,
+      display_title: `Crates package preflight ${expected.releaseVersion} @ ${releaseSha}`,
     }),
     listedWorkflowRun({ id: 124, run_attempt: 2 }),
   ];

@@ -6,8 +6,8 @@
 
 use reallyme_openid4vp_dcql::{CredentialFormat, CredentialQuery, DcqlQuery, QueryId};
 use reallyme_openid4vp_types::{
-    AuthorizationRequestObject, ClientIdentifier, ResponseMode, ResponseType, TransactionData,
-    VerifierInfoEntry,
+    AuthorizationRequestObject, ClientIdentifier, ClientMetadata, ProblemDetails, ProblemKind,
+    ResponseMode, ResponseType, TransactionData, VerifierInfoEntry,
 };
 use serde_json::{json, Map as JsonMap};
 
@@ -111,6 +111,35 @@ fn rejects_unsigned_dc_api_request_without_nonce() {
         error.reason(),
         WalletErrorReason::InvalidAuthorizationRequestTransport
     );
+}
+
+#[test]
+fn accepts_unsigned_dc_api_request_with_advertised_formats() {
+    let mut request = unsigned_request();
+    request.client_metadata = Some(ClientMetadata {
+        raw: json!({"vp_formats_supported": {"mso_mdoc": {}}}),
+    });
+
+    validate_unsigned_dc_api_request(&request).expect("the requested format is advertised");
+}
+
+#[test]
+fn rejects_unsigned_dc_api_request_with_inconsistent_verifier_metadata() {
+    let mut request = unsigned_request();
+    for metadata in [
+        json!({"vp_formats_supported": {"dc+sd-jwt": {}}}),
+        json!({"vp_formats_supported": {"mso_mdoc": true}}),
+    ] {
+        request.client_metadata = Some(ClientMetadata { raw: metadata });
+        let error = validate_unsigned_dc_api_request(&request)
+            .expect_err("inline metadata must advertise the requested format correctly");
+
+        assert_eq!(error.reason(), WalletErrorReason::InvalidVerifierMetadata);
+        assert_eq!(
+            ProblemDetails::from(error).extensions.kind,
+            ProblemKind::InvalidRequest
+        );
+    }
 }
 
 #[test]

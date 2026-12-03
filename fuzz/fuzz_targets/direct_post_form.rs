@@ -33,7 +33,7 @@ fuzz_target!(|data: &[u8]| {
         Arc::new(FixedRuntimeClock::new(10)),
     )
     .with_max_direct_post_body_bytes(FUZZ_MAX_DIRECT_POST_BODY_BYTES);
-    let selector = data.first().copied().map_or(0, core::convert::identity);
+    let selector = data.first().copied().unwrap_or(0);
     let body = data.get(1..).map_or_else(Vec::new, <[u8]>::to_vec);
     let request = RuntimeHttpRequest {
         method: if selector & 1 == 0 {

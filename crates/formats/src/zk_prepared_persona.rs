@@ -9,8 +9,10 @@
 //! ZK verifier against the active OpenID4VP session, never by this parser.
 
 use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
+use reallyme_openid4vp_proto::generated::proto::reallyme::openid4vp::v1 as pb;
 use reallyme_openid4vp_types::PresentationValue;
-use serde_json::{Map, Value};
+use serde::Deserialize;
+use serde_json::Value;
 use zeroize::Zeroizing;
 
 use crate::report_zk_error::{ZkFormatError, ZkFormatErrorReason};
@@ -20,7 +22,6 @@ pub const ZK_PREPARED_PERSONA_TYPE: &str = "reallyme.openid4vp.zk_prepared_perso
 /// Cap the encoded prepared object before protobuf decoding or proof work.
 pub const MAX_ZK_PREPARED_PERSONA_BYTES: usize = 1_048_576;
 const MAX_ENCODED_BYTES: usize = 1_398_104;
-const PAYLOAD_FIELD: &str = "presentation_b64u";
 
 fn invalid() -> ZkFormatError {
     ZkFormatError::new(ZkFormatErrorReason::InvalidPresentationEncoding)
@@ -33,16 +34,13 @@ pub fn encode_zk_prepared_persona_value(
     if presentation.is_empty() || presentation.len() > MAX_ZK_PREPARED_PERSONA_BYTES {
         return Err(invalid());
     }
-    let mut value = Map::new();
-    value.insert(
-        "type".to_owned(),
-        Value::String(ZK_PREPARED_PERSONA_TYPE.to_owned()),
-    );
-    value.insert(
-        PAYLOAD_FIELD.to_owned(),
-        Value::String(bytes_to_base64url(presentation)),
-    );
-    Ok(PresentationValue::Json(Value::Object(value)))
+    let message = pb::PreparedPersonaPresentationTransport {
+        r#type: ZK_PREPARED_PERSONA_TYPE.into(),
+        presentation_b64u: bytes_to_base64url(presentation).into(),
+    };
+    serde_json::to_value(&message)
+        .map(PresentationValue::Json)
+        .map_err(|_| invalid())
 }
 
 /// Parse only the canonical two-field transport envelope when marked.
@@ -52,7 +50,7 @@ pub fn encode_zk_prepared_persona_value(
 pub fn parse_zk_prepared_persona_value(
     value: &PresentationValue,
 ) -> Result<Option<Zeroizing<Vec<u8>>>, ZkFormatError> {
-    let PresentationValue::Json(Value::Object(object)) = value else {
+    let PresentationValue::Json(json @ Value::Object(object)) = value else {
         return Ok(None);
     };
     if object.get("type").and_then(Value::as_str) != Some(ZK_PREPARED_PERSONA_TYPE) {
@@ -61,10 +59,9 @@ pub fn parse_zk_prepared_persona_value(
     if object.len() != 2 {
         return Err(invalid());
     }
-    let encoded = object
-        .get(PAYLOAD_FIELD)
-        .and_then(Value::as_str)
-        .ok_or_else(invalid)?;
+    let wire =
+        pb::PreparedPersonaPresentationTransport::deserialize(json).map_err(|_| invalid())?;
+    let encoded: &str = wire.presentation_b64u.as_ref();
     if encoded.is_empty() || encoded.len() > MAX_ENCODED_BYTES {
         return Err(invalid());
     }

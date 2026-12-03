@@ -130,3 +130,12 @@ externalNativeBuild/
 **/.cxx/
 
 AGENTS.md
+
+.[c]laude/
+
+.[c]odex/
+
+.local/
+
+# Local Cargo source configuration.
+/.cargo/config.toml

@@ -28,7 +28,7 @@ fn verified_projection_excludes_an_undisclosed_claim() {
     issuer_payload.insert("cnf".to_owned(), json!({ "jwk": holder.jwk.clone() }));
     let issuer_signed_jwt = encode_signed_jwt_with_header_options(
         &JsonValue::Object(issuer_payload),
-        &issuer.jwk,
+        &super::current_signing_jwk(&issuer.jwk),
         &issuer.private,
         &JwtHeaderEncodeOptions::new(Some("dc+sd-jwt".to_owned())),
     )

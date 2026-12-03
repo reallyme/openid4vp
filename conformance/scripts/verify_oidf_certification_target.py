@@ -13,12 +13,13 @@ therefore update the reviewed matrix before conformance execution can proceed.
 from __future__ import annotations
 
 import argparse
-import json
 import re
 import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+
+from oidf_certification_contract import ContractFailure, read_matrix_document
 
 
 MAX_INPUT_BYTES = 2_000_000
@@ -368,19 +369,12 @@ def read_bounded_text(path: Path) -> str:
 
 
 def read_json_object(path: Path) -> dict[str, Any]:
-    text = read_bounded_text(path)
     try:
-        value = json.loads(
-            text,
-            object_pairs_hook=reject_duplicate_members,
-            parse_constant=reject_non_finite_number,
-        )
-    except (json.JSONDecodeError, RecursionError, TargetFailure) as error:
-        raise TargetFailure("matrix_json_invalid") from error
-    if not isinstance(value, dict):
-        raise TargetFailure("matrix_json_invalid_shape")
-    ensure_bounded_json(value)
-    return value
+        matrix, _ = read_matrix_document(path)
+    except ContractFailure:
+        raise TargetFailure("matrix_json_invalid") from None
+    ensure_bounded_json(matrix)
+    return matrix
 
 
 def ensure_bounded_json(value: Any) -> None:
@@ -399,17 +393,6 @@ def ensure_bounded_json(value: Any) -> None:
             stack.extend((child, depth + 1) for child in current)
 
 
-def reject_duplicate_members(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    result: dict[str, Any] = {}
-    for key, value in pairs:
-        if key in result:
-            raise TargetFailure("json_duplicate_member")
-        result[key] = value
-    return result
-
-
-def reject_non_finite_number(_value: str) -> None:
-    raise TargetFailure("matrix_json_non_finite_number")
 
 
 def required_object(value: dict[str, Any], key: str) -> dict[str, Any]:

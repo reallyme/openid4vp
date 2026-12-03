@@ -93,13 +93,11 @@ rejectText("crates/runtime/Cargo.toml", "connectrpc");
 rejectText("crates/runtime/src/report_runtime_error.rs", "ConnectServer");
 rejectText("crates/runtime/src/map_runtime_error_reason.rs", "ConnectServer");
 rejectText("buf.gen.yaml", "protoc-gen-connect");
-requireText(
-  "scripts/harden-generated-openid4vp-proto.mjs",
-  'from "./proto-hardening/core.mjs"',
-);
-requireText("scripts/proto-hardening/core.mjs", "export function hardenGeneratedProto");
-requireText("scripts/proto-hardening/core.mjs", "parseProtoContracts");
-requireText("scripts/proto-hardening/README.md", "Sibling repositories");
+requireText("buf.gen.yaml", "protoc-gen-reallyme-buffa");
+requireText("buf.gen.yaml", "unknown_fields=false");
+requireText("buf.gen.yaml", "borrowed_views_only_in=.reallyme.openid4vp.v1");
+requireText("buf.gen.yaml", "deny_unknown_json_fields=true");
+rejectText("scripts/regenerate-openid4vp-proto.sh", "harden-generated");
 rejectText(
   "crates/proto/proto/reallyme/openid4vp/v1/openid4vp.proto",
   "service OpenId4Vp",
@@ -186,7 +184,10 @@ rejectDirectJsonCalls(
 );
 rejectDirectJsonCalls(
   rustFiles("crates/formats/src"),
-  new Set(["crates/formats/src/zk_presentation.rs"]),
+  new Set([
+    "crates/formats/src/project_zk_presentation_json.rs",
+    "crates/formats/src/zk_prepared_persona.rs",
+  ]),
 );
 for (const directory of [
   "crates/dc-api/src",
@@ -197,6 +198,108 @@ for (const directory of [
 ]) {
   rejectDirectJsonCalls(rustFiles(directory), new Set());
 }
+
+const applicationSchema =
+  "crates/proto/proto/reallyme/openid4vp/v1/openid4vp_application.proto";
+for (const message of [
+  "VerifierLaunchRequest", "VerifierLaunchResponse", "VerifierStoreSnapshot",
+  "VerifiedAuthorizationRecord", "VerifierEvidenceRecord",
+  "PreparedPersonaPresentationTransport", "VerifierEvidenceExport",
+  "VerifierEvidenceIndex", "VerifierEvidenceHttpError", "VerifierControlHealth",
+]) {
+  requireText(applicationSchema, `message ${message} {`);
+}
+for (const [file, required] of [
+  ["handle_authorization_request_launch.rs", "openid4vp_proto_from_json::<pb::VerifierLaunchRequest>"],
+  ["build_authorization_request_launch_response.rs", "pb::VerifierLaunchResponse"],
+  ["build_problem_response.rs", "openid4vp_proto_to_json(problem)"],
+]) {
+  const path = `crates/runtime/src/${file}`;
+  requireText(path, required);
+  for (const marker of [
+    "encode_bounded_json", "decode_bounded_json", "derive(Deserialize",
+    "derive(Serialize", "INTERNAL_PROBLEM_JSON",
+  ]) {
+    rejectText(path, marker);
+  }
+}
+requireText("crates/formats/src/zk_presentation.rs", "wire::encode(&zk_presentation_to_proto");
+requireText("crates/formats/src/zk_presentation.rs", "proto_to_zk_presentation(&wire::decode");
+requireText("crates/formats/src/zk_prepared_persona.rs", "pb::PreparedPersonaPresentationTransport");
+rejectText("crates/formats/src/zk_presentation_types.rs", "Serialize,");
+rejectText("crates/formats/src/zk_presentation_types.rs", "Deserialize)");
+requireText("conformance/scripts/drive_oidf_verifier_flow.py", "json_format.MessageToJson(payload)");
+requireText("conformance/scripts/drive_oidf_verifier_flow.py", "json_format.ParseDict(parsed, VerifierLaunchResponse())");
+const evidenceCollector = "conformance/scripts/collect_oidf_verifier_evidence.py";
+for (const marker of [
+  "VerifierEvidenceContext(", "VerifierEvidenceIndex(", "VerifierEvidenceExport()",
+  "encode_projected_json(report)", "decode_projected_json(evidence,",
+]) {
+  requireText(evidenceCollector, marker);
+}
+rejectText(evidenceCollector, "json.dumps");
+const walletDriver = "conformance/scripts/drive_oidf_wallet_flow.py";
+for (const marker of [
+  "WalletLaunchRequest(", "encode_wallet_launch(", "encode_wallet_browser_launch(",
+  "decode_wallet_launch_record(payload)",
+]) {
+  requireText(walletDriver, marker);
+}
+rejectText(walletDriver, "json.dumps");
+requireText("conformance/scripts/wallet_control_proto.py", 'load_pool("oidf_wallet_control.pb.hex")');
+for (const filename of [
+  "conformance/scripts/oidf_wallet_control.pb.hex",
+  "conformance/scripts/test_control_proto_boundaries.py",
+  "crates/runtime/src/build_verifier_evidence_http_tests.rs",
+]) {
+  if (!existsSync(resolve(repoRoot, filename))) {
+    failures.push(`${filename}: shared protobuf contract coverage is missing`);
+  }
+}
+const problemDetails = "crates/types/src/problem_details.rs";
+requireText(problemDetails, "pb::ProblemDetails::from(self).serialize(serializer)");
+requireText(problemDetails, "pb::ProblemKind::from(*self).serialize(serializer)");
+if (/derive\([^\n]*\b(?:Serialize|Deserialize)\b[^\n]*\)\]\s*pub (?:struct ProblemDetails|enum ProblemKind)\s*\{/u.test(read(problemDetails))) {
+  failures.push(`${problemDetails}: public problem details must delegate to the generated protobuf serializer`);
+}
+const certificationSchema =
+  "crates/proto/proto/reallyme/openid4vp/v1/openid4vp_certification.proto";
+for (const type of ["OidfRunnerResult", "OidfCertificationMatrix", "OidfCompatibilityReceipt", "OidfDiscoveryReport"]) {
+  requireText(certificationSchema, `message ${type} {`);
+}
+for (const role of ["wallet", "verifier"]) {
+  const driver = `conformance/scripts/drive_oidf_${role}_flow.py`;
+  requireText(driver, "write_runner_result(Path(path)");
+  rejectText(driver, "json.dump");
+  const runner = `conformance/scripts/run_oidf_${role}_plan.sh`;
+  requireText(runner, "oidf_certification_result.py");
+  requireText(runner, 'coverage "${result_file}"');
+  rejectText(runner, "jq");
+}
+for (const name of [
+  "read_oidf_certification_matrix.py", "verify_oidf_certification_target.py",
+  "collect_oidf_verifier_evidence.py", "assert_oidf_results.py",
+]) {
+  requireText(`conformance/scripts/${name}`, "read_matrix_document(");
+}
+requireText("conformance/scripts/discover_oidf_openid4vp.py", "write_discovery_document(");
+rejectText("conformance/scripts/discover_oidf_openid4vp.py", "json.dump");
+const resultSummary = "conformance/scripts/summarize_conformance_result.py";
+requireText(resultSummary, "read_runner_result(Path(path))");
+rejectText(resultSummary, "json.load");
+rejectText(resultSummary, "KNOWN_STATUSES");
+requireText(".github/workflows/conformance.yml", "oidf_certification_result.py compatibility");
+rejectText(".github/workflows/conformance.yml", "jq -n");
+requireText(".github/workflows/protobuf-ci.yml", "test_oidf_certification_contract.py");
+const holderBinding = "crates/verifier/src/holder_binding.rs";
+requireText(holderBinding, "pb::HolderBindingClaims::from(self).serialize(serializer)");
+requireText(holderBinding, "pb::HolderBindingClaims::deserialize(deserializer)");
+rejectText(holderBinding, "deserialize_audience");
+if (/derive\([^\n]*\b(?:Serialize|Deserialize)\b[^\n]*\)\]\s*pub struct HolderBindingClaims\s*\{/u.test(read(holderBinding))) {
+  failures.push(`${holderBinding}: holder claims must use the generated protobuf serializer`);
+}
+requireText(".github/workflows/protobuf-ci.yml", "generate-verifier-control-descriptor.sh --check");
+requireText(".github/workflows/rust-ci.yml", "unittest discover -s conformance/scripts");
 
 requireText("crates/dcql/src/model.rs", "canonicalize_json_text");
 requireText("crates/dcql/src/model.rs", "MAX_DCQL_JSON_BYTES");
@@ -310,6 +413,30 @@ requireText(
   "protobuf_wire_fixtures_match_protojson_contracts",
 );
 
+const releaseSchema = "crates/proto/proto/reallyme/openid4vp/v1/openid4vp_release.proto";
+requireText(releaseSchema, "message CratesPreflightAttestation {");
+requireText(releaseSchema, "message CratesPublicationLedger {");
+requireText("conformance/scripts/release_evidence_proto.py", "json_format.ParseDict(projected, message)");
+requireText("scripts/write_release_attestation.mjs", 'encodeReleaseRecord("attestation", attestation)');
+requireText("scripts/verify_release_attestation.mjs", 'readReleaseRecord("attestation", path)');
+requireText("scripts/publish-crates-in-order.mjs", 'encodeReleaseRecord("ledger", publicationLedger)');
+requireText(".github/workflows/crates-release.yml", "node scripts/verify-publication-ledger.mjs");
+rejectText("scripts/verify_release_attestation.mjs", "const ATTESTATION_KEYS");
+rejectText("scripts/write_release_attestation.mjs", "JSON.stringify(attestation");
+rejectText("scripts/publish-crates-in-order.mjs", "JSON.stringify(publicationLedger");
+
+const vectorSchema = "crates/proto/proto/reallyme/openid4vp/v1/openid4vp_conformance.proto";
+requireText(vectorSchema, "message ConformanceVector {");
+requireText(vectorSchema, "message X509RequestBindingVectors {");
+requireText(vectorSchema, "message IsoTransportEvidence {");
+requireText("conformance/src/parse.rs", "let vector: pb::ConformanceVector");
+requireText("conformance/tests/vectors_tests.rs", "let vectors: X509RequestBindingVectors");
+rejectText("conformance/src/vector.rs", "serde::");
+rejectText("conformance/tests/vectors_tests.rs", "struct X509BindingVectors");
+const isoEvidenceExample = "crates/dc-api/examples/generate_iso_transport_evidence.rs";
+requireText(isoEvidenceExample, "Result<pb::IsoTransportEvidence, EvidenceErrorReason>");
+rejectText(isoEvidenceExample, "#[derive(Serialize)]");
+
 for (const fuzzArtifact of [
   "fuzz/fuzz_targets/problem_details_proto_json.rs",
   "fuzz/fuzz_targets/service_envelope_proto_json.rs",
@@ -354,7 +481,7 @@ rejectText("README.md", "https://github.com/reallyme/wallet");
 rejectText("README.md", "identity-sdk");
 requireText("conformance/README.md", "Live plan execution requires a host-supplied verifier or wallet.");
 requireText(
-  ".github/workflows/ci.yml",
+  ".github/workflows/rust-ci.yml",
   "node scripts/publish-crates-in-order.mjs inspect",
 );
 requireText(
@@ -362,7 +489,7 @@ requireText(
   "node scripts/publish-crates-in-order.mjs inspect",
 );
 requireText(
-  ".github/workflows/ci.yml",
+  ".github/workflows/rust-ci.yml",
   "scripts/check-openid4vp-format.sh",
 );
 requireText("scripts/check-openid4vp-format.sh", "reallyme-openid4vp-conformance");

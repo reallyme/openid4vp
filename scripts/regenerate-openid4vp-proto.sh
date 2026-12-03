@@ -8,6 +8,12 @@ set -euo pipefail
 repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 readonly repository_root
 cd "${repository_root}"
+for executable in protoc-gen-reallyme-buffa protoc-gen-reallyme-buffa-packaging; do
+  if [[ "$("${executable}" --version)" != "${executable} 0.1.3" ]]; then
+    printf 'The published ReallyMe Buffa 0.1.3 generators are required.\n' >&2
+    exit 1
+  fi
+done
 generation_root="$(mktemp -d /tmp/reallyme-openid4vp-proto.XXXXXX)"
 
 cleanup_generation_root() {
@@ -37,29 +43,13 @@ cp "${repository_root}/buf.gen.yaml" "${generation_root}/buf.gen.yaml"
   # Validate the complete descriptor set before invoking code generators. This
   # prevents a generator-specific parser from becoming the schema validator.
   buf build .
+  buf lint
   buf generate
 )
 
 readonly generated_relative_root="crates/proto/src/generated/buffa"
-for generated_file in \
-  mod.rs \
-  reallyme.openid4vp.v1.mod.rs \
-  reallyme.openid4vp.v1.openid4vp.rs \
-  reallyme.openid4vp.v1.openid4vp.__oneof.rs \
-  reallyme.openid4vp.v1.openid4vp.__view.rs \
-  reallyme.openid4vp.v1.openid4vp.__view_oneof.rs; do
-  cp \
-    "${generation_root}/${generated_relative_root}/${generated_file}" \
-    "${repository_root}/${generated_relative_root}/${generated_file}"
-done
-
-node scripts/harden-generated-openid4vp-proto.mjs
-rustfmt --edition 2021 \
-  "${repository_root}/${generated_relative_root}/mod.rs" \
-  "${repository_root}/${generated_relative_root}/reallyme.openid4vp.v1.mod.rs" \
-  "${repository_root}/${generated_relative_root}/reallyme.openid4vp.v1.openid4vp.rs" \
-  "${repository_root}/${generated_relative_root}/reallyme.openid4vp.v1.openid4vp.__oneof.rs" \
-  "${repository_root}/${generated_relative_root}/reallyme.openid4vp.v1.openid4vp.__view.rs" \
-  "${repository_root}/${generated_relative_root}/reallyme.openid4vp.v1.openid4vp.__view_oneof.rs"
-node scripts/harden-generated-openid4vp-proto.mjs --check-idempotent
-node scripts/check-proto-first-boundaries.mjs
+# Publish the complete native generator output and remove stale generated files.
+rm -rf -- "${repository_root}/${generated_relative_root}"
+cp -R "${generation_root}/${generated_relative_root}" "${repository_root}/${generated_relative_root}"
+find "${repository_root}/${generated_relative_root}" -name '*.rs' -print0 |
+  xargs -0 rustfmt --edition 2021

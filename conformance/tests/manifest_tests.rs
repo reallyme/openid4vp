@@ -275,7 +275,7 @@ fn oidf_runner_requires_exported_result_artifacts() {
     assert!(workflow.contains("conformance/scripts/test_verify_oidf_wallet_config.py"));
     assert!(!workflow.contains("workflow_call:"));
     assert!(workflow
-        .contains("maven@sha256:c2a2c58516d160f43b50f12baa427ca86989e0bc942609e04aff61da5d9a7d74"));
+        .contains("maven@sha256:851ccd76d49d5646915645e5fb51e9b00ef53ad3dc68b0e9a2a9846b9c56bde3"));
     assert!(workflow.contains("-e HOME=/maven-home"));
     assert!(workflow.contains("-e MAVEN_CONFIG=/maven-home"));
     assert!(workflow.contains("-Dmaven.repo.local=/maven-home/repository"));
@@ -288,8 +288,9 @@ fn oidf_runner_requires_exported_result_artifacts() {
     assert!(workflow.contains("--require-hashes"));
     assert!(workflow.contains("conformance/scripts/oidf-runner-requirements.lock"));
     assert!(workflow.contains("rev-parse HEAD)\" = \"${oidf_suite_commit}"));
-    assert!(workflow.contains("oidf_plan_execution: false"));
-    assert!(workflow.contains("certification_evidence: false"));
+    assert!(workflow.contains("oidf_certification_result.py compatibility"));
+    assert!(include_str!("../scripts/oidf_certification_contract.py")
+        .contains("certification_evidence=False"));
     assert!(workflow.contains("path: openid4vp/target/oidf-protocol-compatibility"));
     assert!(workflow.contains("if-no-files-found: error"));
     assert!(preflight.contains("require_command docker"));

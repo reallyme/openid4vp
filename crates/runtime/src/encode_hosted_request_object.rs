@@ -21,7 +21,7 @@ pub fn encode_hosted_request_object(
     let material = match request_object {
         HostedRequestObject::Signed { request_object_jwt } => {
             pb::hosted_request_object::Material::SignedRequestObjectJwt(
-                request_object_jwt.as_str().to_owned(),
+                request_object_jwt.as_str().to_owned().into(),
             )
         }
         HostedRequestObject::DeferredPost {
@@ -32,7 +32,6 @@ pub fn encode_hosted_request_object(
     };
     encode_hosted_request_object_proto(&pb::HostedRequestObject {
         material: Some(material),
-        __buffa_unknown_fields: Default::default(),
     })
     .map_err(|_| invalid_proto())
 }
@@ -42,7 +41,7 @@ pub fn decode_hosted_request_object(bytes: &[u8]) -> Result<HostedRequestObject,
     let proto = decode_hosted_request_object_proto(bytes).map_err(|_| invalid_proto())?;
     match proto.material.as_ref() {
         Some(pb::hosted_request_object::Material::SignedRequestObjectJwt(jwt)) => {
-            CompactJwt::new(jwt.clone())
+            CompactJwt::new(jwt.as_ref().to_owned())
                 .map(HostedRequestObject::signed)
                 .map_err(|_| invalid_proto())
         }

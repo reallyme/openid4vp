@@ -6,7 +6,9 @@
 
 use core::fmt;
 
-use reallyme_crypto::jwk::Jwk;
+// Use the envelope crate's exact key type at this boundary. Published SSI
+// releases can retain a different Crypto generation than the JOSE adapter.
+use reallyme_sd_jwt::SdJwtReceiptJwk as Jwk;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use super::{SdJwtFormatError, SdJwtFormatErrorReason};

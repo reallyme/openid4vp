@@ -1,0 +1,70 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.openid4vp.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.openid4vp.v1";
+option swift_prefix = "ReallyMeOpenID4VP";
+
+// A repository-owned record attested by GitHub's external provenance service.
+message CratesPreflightAttestation {
+  string schema = 1;
+  repeated CratesPreflightArchive crates = 2;
+  CratesPreflightPrerequisites prerequisites = 3;
+  string repository = 4;
+  string workflow = 5;
+  uint64 run_id = 6 [json_name = "run_id"];
+  uint32 run_attempt = 7 [json_name = "run_attempt"];
+  string release_sha = 8 [json_name = "release_sha"];
+  string version = 9;
+}
+
+message CratesPreflightArchive {
+  string file = 1;
+  // Lowercase hexadecimal digest of the exact archive bytes.
+  string sha256 = 2;
+  uint32 size = 3;
+}
+
+message CratesPreflightPrerequisites {
+  uint64 ci = 1;
+  uint64 secret_scan = 2 [json_name = "secret_scan"];
+}
+
+enum CratesPublicationState {
+  CRATES_PUBLICATION_STATE_UNSPECIFIED = 0;
+  CRATES_PUBLICATION_STATE_NOT_STARTED = 1;
+  CRATES_PUBLICATION_STATE_IN_PROGRESS = 2;
+  CRATES_PUBLICATION_STATE_COMPLETED = 3;
+}
+
+enum CratePublicationState {
+  CRATE_PUBLICATION_STATE_UNSPECIFIED = 0;
+  CRATE_PUBLICATION_STATE_PENDING = 1;
+  CRATE_PUBLICATION_STATE_ATTEMPTING = 2;
+  CRATE_PUBLICATION_STATE_PUBLISHED = 3;
+  CRATE_PUBLICATION_STATE_VERIFIED_EXISTING = 4;
+}
+
+message CratesPublicationLedger {
+  string schema = 1;
+  string repository = 2;
+  string source_commit = 3 [json_name = "source_commit"];
+  string release_version = 4 [json_name = "release_version"];
+  CratesPublicationState state = 5;
+  repeated CratePublicationEntry crates = 6;
+}
+
+message CratePublicationEntry {
+  string name = 1;
+  string version = 2;
+  // The first crate has position zero, which is present in the legacy JSON.
+  optional uint32 publish_order = 3 [json_name = "publish_order"];
+  CratePublicationState state = 4;
+  // Absent until the registry returns the exact reviewed bytes.
+  optional string archive_sha256 = 5 [json_name = "archive_sha256"];
+}

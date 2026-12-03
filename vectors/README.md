@@ -15,3 +15,7 @@ This directory owns reusable, implementation-independent OpenID4VP vectors:
 
 OIDF runner configuration and standards-suite-specific interoperability
 fixtures remain under `conformance/`.
+
+The Rust runtime and the Python conformance driver share the verifier launch
+and evidence fixtures in `crates/runtime/tests/fixtures/protojson/`. The
+runtime crate includes them so its packaged tests can run from the archive.

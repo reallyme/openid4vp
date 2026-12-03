@@ -6,6 +6,8 @@
 import { createHash } from "node:crypto";
 import { lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { encodeReleaseRecord } from "./release-evidence-proto.mjs";
+import { MAX_ARCHIVE_BYTES } from "./verify_release_attestation.mjs";
 
 const FULL_SHA_PATTERN = /^[0-9a-f]{40}$/u;
 const POSITIVE_INTEGER_PATTERN = /^[1-9][0-9]*$/u;
@@ -14,7 +16,6 @@ const VERSION_PATTERN = /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*
 const OUTPUT_DIRECTORY = "release-attestation";
 const OUTPUT_PATH = `${OUTPUT_DIRECTORY}/crates-preflight.json`;
 const PACKAGE_DIRECTORY = "target/package";
-const MAX_ARCHIVE_BYTES = 20 * 1024 * 1024;
 const PUBLIC_PACKAGES = Object.freeze([
   "reallyme-openid4vp-proto",
   "reallyme-openid4vp-dcql",
@@ -31,8 +32,6 @@ const PUBLIC_PACKAGES = Object.freeze([
 ]);
 const PREREQUISITE_RUNS = Object.freeze({
   ci: "CI_RUN_ID",
-  fuzz: "FUZZ_RUN_ID",
-  protobuf_ci: "PROTOBUF_CI_RUN_ID",
   secret_scan: "SECRET_SCAN_RUN_ID",
 });
 
@@ -97,7 +96,7 @@ const crates = PUBLIC_PACKAGES.map((name) => {
 });
 
 const attestation = {
-  schema: "reallyme.openid4vp.crates_preflight.v4",
+  schema: "reallyme.openid4vp.crates_preflight.v5",
   crates,
   prerequisites: Object.fromEntries(
     Object.entries(PREREQUISITE_RUNS).map(([name, environmentName]) => [
@@ -114,8 +113,9 @@ const attestation = {
 };
 
 try {
+  const encoded = encodeReleaseRecord("attestation", attestation);
   mkdirSync(OUTPUT_DIRECTORY, { recursive: true });
-  writeFileSync(OUTPUT_PATH, `${JSON.stringify(attestation, null, 2)}\n`, {
+  writeFileSync(OUTPUT_PATH, encoded, {
     encoding: "utf8",
     flag: "wx",
     mode: 0o600,

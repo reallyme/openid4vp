@@ -89,5 +89,6 @@
       "url": "https://openid.net/specs/openid-4-verifiable-presentations-1_0.html",
       "role": "non_normative_update_monitor"
     }
-  ]
+  ],
+  "verified_at": "2026-11-17"
 }

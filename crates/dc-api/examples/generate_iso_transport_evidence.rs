@@ -9,12 +9,15 @@ use std::io::{self, Write};
 use reallyme_openid4vp_dc_api::{
     OpenId4VpDcApiHandover, OpenId4VpRedirectHandover, SHA256_DIGEST_BYTES,
 };
+use reallyme_openid4vp_proto::generated::proto::reallyme::openid4vp::v1 as pb;
 use reallyme_openid4vp_types::ClientIdentifier;
-use serde::Serialize;
 use thiserror::Error;
 
+const PROFILE: &str = "iso_conformance_18013_7_2025";
+const PAYLOAD_SEMANTICS: &str = "handover_input_only_device_response_remains_opaque";
+
 #[derive(Debug, Error)]
-enum EvidenceError {
+enum EvidenceErrorReason {
     #[error("ISO transport evidence fixture is invalid")]
     InvalidFixture,
     #[error("ISO transport evidence serialization failed")]
@@ -23,129 +26,100 @@ enum EvidenceError {
     Output,
 }
 
-#[derive(Serialize)]
-struct Evidence {
-    schema: &'static str,
-    producer: Producer,
-    transports: Vec<TransportEvidence>,
+fn field(name: &str, encoding: &str, cardinality: &str) -> pb::IsoHandoverFieldEvidence {
+    pb::IsoHandoverFieldEvidence {
+        name: name.into(),
+        encoding: encoding.into(),
+        cardinality: cardinality.into(),
+    }
 }
 
-#[derive(Serialize)]
-struct Producer {
-    repository: &'static str,
-    artifact: &'static str,
-}
-
-#[derive(Serialize)]
-struct TransportEvidence {
-    iso_profile: &'static str,
-    flow: &'static str,
-    rust_type: &'static str,
-    fields: Vec<FieldEvidence>,
-    payload_semantics: &'static str,
-}
-
-#[derive(Serialize)]
-struct FieldEvidence {
-    name: &'static str,
-    encoding: &'static str,
-    cardinality: &'static str,
-}
-
-fn build_evidence() -> Result<Evidence, EvidenceError> {
-    // Destructuring both production structs binds this generator to their
-    // compiled field names and prevents a refactor from leaving stale output.
-    let redirect = OpenId4VpRedirectHandover {
+fn build_evidence() -> Result<pb::IsoTransportEvidence, EvidenceErrorReason> {
+    // These exhaustive patterns tie the evidence to both compiled handover
+    // types so a field change must be reviewed with the emitted inventory.
+    let OpenId4VpRedirectHandover {
+        client_id,
+        nonce,
+        jwk_thumbprint_sha256,
+        response_uri,
+    } = &OpenId4VpRedirectHandover {
         client_id: ClientIdentifier::parse("evidence.example")
-            .map_err(|_| EvidenceError::InvalidFixture)?,
+            .map_err(|_| EvidenceErrorReason::InvalidFixture)?,
         nonce: String::new(),
         jwk_thumbprint_sha256: Some([0_u8; SHA256_DIGEST_BYTES]),
         response_uri: String::new(),
     };
-    let dc_api = OpenId4VpDcApiHandover {
+    let _ = (client_id, nonce, jwk_thumbprint_sha256, response_uri);
+    let redirect = pb::IsoHandoverEvidence {
+        iso_profile: PROFILE.into(),
+        flow: "openid4vp_redirect".into(),
+        rust_type: stringify!(OpenId4VpRedirectHandover).into(),
+        fields: [
+            field(stringify!(client_id), "openid4vp_client_identifier", "one"),
+            field(stringify!(nonce), "tstr", "one"),
+            field(
+                stringify!(jwk_thumbprint_sha256),
+                "32_byte_digest",
+                "zero_or_one",
+            ),
+            field(stringify!(response_uri), "uri_tstr", "one"),
+        ]
+        .into_iter()
+        .collect(),
+        payload_semantics: PAYLOAD_SEMANTICS.into(),
+    };
+
+    let OpenId4VpDcApiHandover {
+        origin,
+        nonce,
+        jwk_thumbprint_sha256,
+    } = &OpenId4VpDcApiHandover {
         origin: String::new(),
         nonce: String::new(),
         jwk_thumbprint_sha256: None,
     };
-    let _compiled_fields = (
-        &redirect.client_id,
-        &redirect.nonce,
-        &redirect.jwk_thumbprint_sha256,
-        &redirect.response_uri,
-        &dc_api.origin,
-        &dc_api.nonce,
-        &dc_api.jwk_thumbprint_sha256,
-    );
+    let _ = (origin, nonce, jwk_thumbprint_sha256);
+    let dc_api = pb::IsoHandoverEvidence {
+        iso_profile: PROFILE.into(),
+        flow: "digital_credentials_api".into(),
+        rust_type: stringify!(OpenId4VpDcApiHandover).into(),
+        fields: [
+            field(stringify!(origin), "origin_tstr", "one"),
+            field(stringify!(nonce), "tstr", "one"),
+            field(
+                stringify!(jwk_thumbprint_sha256),
+                "32_byte_digest",
+                "zero_or_one",
+            ),
+        ]
+        .into_iter()
+        .collect(),
+        payload_semantics: PAYLOAD_SEMANTICS.into(),
+    };
 
-    Ok(Evidence {
-        schema: "reallyme.identity.iso_transport_evidence.v1",
-        producer: Producer {
-            repository: "reallyme/openid4vp",
-            artifact: "compiled-rust-transport-models",
-        },
-        transports: vec![
-            TransportEvidence {
-                iso_profile: "iso_conformance_18013_7_2025",
-                flow: "openid4vp_redirect",
-                rust_type: "OpenId4VpRedirectHandover",
-                fields: vec![
-                    FieldEvidence {
-                        name: "client_id",
-                        encoding: "openid4vp_client_identifier",
-                        cardinality: "one",
-                    },
-                    FieldEvidence {
-                        name: "nonce",
-                        encoding: "tstr",
-                        cardinality: "one",
-                    },
-                    FieldEvidence {
-                        name: "jwk_thumbprint_sha256",
-                        encoding: "32_byte_digest",
-                        cardinality: "zero_or_one",
-                    },
-                    FieldEvidence {
-                        name: "response_uri",
-                        encoding: "uri_tstr",
-                        cardinality: "one",
-                    },
-                ],
-                payload_semantics: "handover_input_only_device_response_remains_opaque",
-            },
-            TransportEvidence {
-                iso_profile: "iso_conformance_18013_7_2025",
-                flow: "digital_credentials_api",
-                rust_type: "OpenId4VpDcApiHandover",
-                fields: vec![
-                    FieldEvidence {
-                        name: "origin",
-                        encoding: "origin_tstr",
-                        cardinality: "one",
-                    },
-                    FieldEvidence {
-                        name: "nonce",
-                        encoding: "tstr",
-                        cardinality: "one",
-                    },
-                    FieldEvidence {
-                        name: "jwk_thumbprint_sha256",
-                        encoding: "32_byte_digest",
-                        cardinality: "zero_or_one",
-                    },
-                ],
-                payload_semantics: "handover_input_only_device_response_remains_opaque",
-            },
-        ],
+    Ok(pb::IsoTransportEvidence {
+        schema: "reallyme.identity.iso_transport_evidence.v1".into(),
+        producer: pb::IsoEvidenceProducer {
+            repository: "reallyme/openid4vp".into(),
+            artifact: "compiled-rust-transport-models".into(),
+        }
+        .into(),
+        transports: [redirect, dc_api].into_iter().collect(),
     })
 }
 
-fn main() -> Result<(), EvidenceError> {
+fn main() -> Result<(), EvidenceErrorReason> {
     let evidence = build_evidence()?;
-    let encoded = serde_json::to_vec_pretty(&evidence).map_err(|_| EvidenceError::Serialize)?;
+    let encoded =
+        serde_json::to_vec_pretty(&evidence).map_err(|_| EvidenceErrorReason::Serialize)?;
     let stdout = io::stdout();
     let mut output = stdout.lock();
     output
         .write_all(&encoded)
         .and_then(|()| output.write_all(b"\n"))
-        .map_err(|_| EvidenceError::Output)
+        .map_err(|_| EvidenceErrorReason::Output)
 }
+
+#[cfg(test)]
+#[path = "iso_transport_evidence/tests.rs"]
+mod tests;

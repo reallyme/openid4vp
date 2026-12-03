@@ -741,7 +741,6 @@ fn build_request(sign_request_object: bool) -> pb::BuildAuthorizationRequestRequ
         ),
         sign_request_object,
         now_unix: 11,
-        __buffa_unknown_fields: Default::default(),
     }
 }
 

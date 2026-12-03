@@ -53,7 +53,6 @@ fn rejects_stateless_authorization_response_validation() {
             authorization_response_to_proto(&response("fedcba9876543210")).expect("response maps to proto"),
         ),
         now_unix: 10,
-        __buffa_unknown_fields: Default::default(),
     };
 
     let result = service.validate_authorization_response_proto(&request);
@@ -77,7 +76,6 @@ fn maps_response_validation_failure_to_problem() {
             authorization_response_to_proto(&response("other")).expect("response maps to proto"),
         ),
         now_unix: 10,
-        __buffa_unknown_fields: Default::default(),
     };
 
     let result = service.validate_authorization_response_proto(&request);
@@ -99,13 +97,11 @@ fn builds_digital_credential_request_options() {
     request.response_uri = None;
     let proto_request = pb::BuildDigitalCredentialRequestOptionsRequest {
         requests: vec![pb::DigitalCredentialGetRequest {
-            protocol: "openid4vp-v1-unsigned".to_owned(),
+            protocol: "openid4vp-v1-unsigned".to_owned().into(),
             data: Some(pb::digital_credential_get_request::Data::UnsignedRequest(
                 Box::new(authorization_request_to_proto(&request).expect("request maps to proto")),
             )),
-            __buffa_unknown_fields: Default::default(),
-        }],
-        __buffa_unknown_fields: Default::default(),
+        }].into(),
     };
 
     let result = service.build_digital_credential_request_options_proto(&proto_request);
@@ -113,7 +109,7 @@ fn builds_digital_credential_request_options() {
     assert!(result.problem.as_option().is_none());
     let options = result.options.as_option().expect("options are returned");
     assert_eq!(options.requests.len(), 1);
-    assert_eq!(options.requests[0].protocol, "openid4vp-v1-unsigned");
+    assert_eq!(options.requests[0].protocol.as_ref(), "openid4vp-v1-unsigned");
 }
 
 #[test]
@@ -126,7 +122,6 @@ fn rejects_plain_dc_api_authorization_response_without_negotiated_session_contex
         response: Some(DcApiResponseOneof::Plaintext(Box::new(
             dc_api_authorization_response_to_proto(&plaintext).expect("DC API response maps"),
         ))),
-        __buffa_unknown_fields: Default::default(),
     };
 
     let result = service.decode_dc_api_authorization_response_proto(&request);
@@ -156,7 +151,6 @@ fn decodes_encrypted_dc_api_authorization_response_with_jose(
         response: Some(DcApiResponseOneof::Encrypted(Box::new(
             encrypted_dc_api_authorization_response_to_proto(&encrypted),
         ))),
-        __buffa_unknown_fields: Default::default(),
     };
 
     let result = service.decode_dc_api_authorization_response_proto(&request);
@@ -182,7 +176,6 @@ fn decodes_encrypted_dc_api_authorization_response_with_ecdh_es_jose(
         response: Some(DcApiResponseOneof::Encrypted(Box::new(
             encrypted_dc_api_authorization_response_to_proto(&encrypted),
         ))),
-        __buffa_unknown_fields: Default::default(),
     };
 
     let result = service.decode_dc_api_authorization_response_proto(&request);

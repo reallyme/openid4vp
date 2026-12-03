@@ -8,8 +8,8 @@ use libfuzzer_sys::fuzz_target;
 use reallyme_crypto::jwk::{ed25519_public_key_to_jwk, Jwk, JwkOptions};
 use reallyme_openid4vp_dcql::{CredentialFormat, CredentialQuery, QueryId};
 use reallyme_openid4vp_formats::sd_jwt::{
-    verify_sd_jwt_presentation, SdJwtFormatError, SdJwtFormatErrorReason, SdJwtIssuerKeySource,
-    SdJwtIssuerIdentity, SdJwtPresentationVerificationInput, SdJwtTrustProvider,
+    verify_sd_jwt_presentation, SdJwtFormatError, SdJwtFormatErrorReason, SdJwtIssuerIdentity,
+    SdJwtIssuerKeySource, SdJwtPresentationVerificationInput, SdJwtTrustProvider,
     SdJwtVerificationKeyMaterial,
 };
 use serde_json::{json, Map as JsonMap, Value as JsonValue};
@@ -25,11 +25,18 @@ impl SdJwtTrustProvider for FixedTrustProvider {
         _credential_query: &CredentialQuery,
         _now_unix: u64,
     ) -> Result<SdJwtVerificationKeyMaterial, SdJwtFormatError> {
+        // The published SSI verifier retains its own Crypto key type. Cross
+        // that fixture boundary through public JWK JSON, just as a host key
+        // resolver would, while keeping current Crypto dependencies here.
         let public_jwk = fixed_public_jwk()?;
+        let issuer_jwk = serde_json::from_value(public_jwk.clone())
+            .map_err(|_| SdJwtFormatError::new(SdJwtFormatErrorReason::KeyResolutionFailed))?;
+        let holder_jwk = serde_json::from_value(public_jwk)
+            .map_err(|_| SdJwtFormatError::new(SdJwtFormatErrorReason::KeyResolutionFailed))?;
         Ok(SdJwtVerificationKeyMaterial::new(
-            public_jwk.clone(),
+            issuer_jwk,
             FIXED_PUBLIC_KEY.to_vec(),
-            public_jwk,
+            holder_jwk,
             FIXED_PUBLIC_KEY.to_vec(),
             SdJwtIssuerKeySource::Resolved,
             SdJwtIssuerIdentity::new("https://issuer.example".to_owned())?,
@@ -45,7 +52,7 @@ impl SdJwtTrustProvider for FixedTrustProvider {
     }
 }
 
-fn fixed_public_jwk() -> Result<Jwk, SdJwtFormatError> {
+fn fixed_public_jwk() -> Result<JsonValue, SdJwtFormatError> {
     let public_jwk = ed25519_public_key_to_jwk(
         &FIXED_PUBLIC_KEY,
         JwkOptions {
@@ -55,7 +62,8 @@ fn fixed_public_jwk() -> Result<Jwk, SdJwtFormatError> {
         },
     )
     .map_err(|_| SdJwtFormatError::new(SdJwtFormatErrorReason::KeyResolutionFailed))?;
-    Ok(Jwk::Okp(public_jwk.into()))
+    serde_json::to_value(Jwk::Okp(public_jwk.into()))
+        .map_err(|_| SdJwtFormatError::new(SdJwtFormatErrorReason::KeyResolutionFailed))
 }
 
 fn credential_query() -> Option<CredentialQuery> {

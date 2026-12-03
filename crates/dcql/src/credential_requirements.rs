@@ -31,7 +31,7 @@ pub(super) fn evaluate_credential_requirements<T>(
     select_claims(remaining_work)
 }
 
-pub(super) fn all_claims_match<T>(
+pub(crate) fn all_claims_match<T>(
     claims: &[T],
     mut matches: impl FnMut(&T) -> Result<bool, DcqlError>,
 ) -> Result<bool, DcqlError> {
@@ -43,7 +43,7 @@ pub(super) fn all_claims_match<T>(
     Ok(true)
 }
 
-pub(super) fn select_claim_alternative<'a, T: 'a>(
+pub(crate) fn select_claim_alternative<'a, T: 'a>(
     alternatives: impl IntoIterator<Item = &'a [T]>,
     mut matches: impl FnMut(&T) -> Result<bool, DcqlError>,
 ) -> Result<Option<&'a [T]>, DcqlError> {
@@ -75,5 +75,5 @@ pub(super) fn claim_values_match<T, U>(
 }
 
 #[cfg(kani)]
-#[path = "credential_requirements_proofs.rs"]
+#[path = "credential_requirements_proof_tests.rs"]
 mod proofs;

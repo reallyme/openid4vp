@@ -7,11 +7,14 @@
 use core::fmt;
 use std::collections::BTreeSet;
 
+use reallyme_openid4vp_types::REQUEST_OBJECT_MEDIA_TYPE;
 use serde::de::{MapAccess, Visitor};
 use serde::Deserializer;
 use zeroize::{ZeroizeOnDrop, Zeroizing};
 
 use crate::{BoundedX509CertificateChain, WalletError, WalletErrorReason};
+
+use super::REQUEST_OBJECT_TYP;
 
 pub(super) const MAX_SIGNED_REQUEST_OBJECT_BYTES: usize = 64 * 1024;
 // ceil(16 KiB / 3) * 4. Checking the encoded form before decoding prevents an
@@ -77,7 +80,7 @@ pub(super) fn validate_compact_jws_envelope(jwt: &str) -> Result<(), WalletError
     Ok(())
 }
 
-pub(super) fn parse_embedded_key_header(jwt: &str) -> Result<EmbeddedKeyHeader, WalletError> {
+pub(super) fn parse_request_object_header(jwt: &str) -> Result<EmbeddedKeyHeader, WalletError> {
     let mut segments = jwt.split('.');
     let encoded_header = segments
         .next()
@@ -87,6 +90,15 @@ pub(super) fn parse_embedded_key_header(jwt: &str) -> Result<EmbeddedKeyHeader, 
             .map_err(|_| WalletError::new(WalletErrorReason::InvalidRequestObject))?,
     );
     let header = parse_strict_header_object(header_bytes.as_slice())?;
+    // Reject a type mismatch before the resolver can perform key or trust lookups.
+    if !header
+        .get("typ")
+        .and_then(serde_json::Value::as_str)
+        .is_some_and(is_request_object_type)
+    {
+        return Err(WalletError::new(WalletErrorReason::InvalidRequestObject));
+    }
+
     let has_jwk = header.contains_key("jwk");
     let x509_chain = match header.get("x5c") {
         Some(value) => {
@@ -124,6 +136,15 @@ pub(super) fn parse_embedded_key_header(jwt: &str) -> Result<EmbeddedKeyHeader, 
         has_jwk,
         x509_chain,
     })
+}
+
+fn is_request_object_type(value: &str) -> bool {
+    // Match JOSE's case-insensitive media type comparison, including the
+    // application/ prefix and its treatment of empty parameter text.
+    let (media_type, parameters) = value.split_once(';').unwrap_or((value, ""));
+    parameters.trim().is_empty()
+        && (media_type.eq_ignore_ascii_case(REQUEST_OBJECT_TYP)
+            || media_type.eq_ignore_ascii_case(REQUEST_OBJECT_MEDIA_TYPE))
 }
 
 fn parse_strict_header_object(header_bytes: &[u8]) -> Result<SensitiveHeaderObject, WalletError> {

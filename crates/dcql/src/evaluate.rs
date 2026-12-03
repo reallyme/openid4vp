@@ -17,7 +17,7 @@ use crate::{
 #[path = "evaluate_metadata.rs"]
 mod metadata;
 #[path = "credential_requirements.rs"]
-mod requirements;
+pub(crate) mod requirements;
 
 use metadata::meta_matches;
 use requirements::{
@@ -457,7 +457,7 @@ where
 }
 
 #[cfg(kani)]
-#[path = "query_selection_proofs.rs"]
+#[path = "query_selection_proof_tests.rs"]
 mod selection_proofs;
 
 #[cfg(test)]

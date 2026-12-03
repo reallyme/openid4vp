@@ -14,13 +14,14 @@ from evidence instead of memory.
 from __future__ import annotations
 
 import argparse
-import json
 import re
 import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
+
+from oidf_certification_contract import ContractFailure, write_discovery_document
 
 
 MAX_FILE_BYTES = 1_000_000
@@ -93,10 +94,14 @@ def main() -> int:
         "modules": modules["modules"],
     }
 
-    write_json(output_dir / "suite.lock", suite_lock)
-    write_json(output_dir / "plans.json", plans)
-    write_json(output_dir / "modules.json", modules)
-    write_json(output_dir / "oidf-discovery.json", discovery)
+    try:
+        write_discovery_document(output_dir / "suite.lock", "OidfDiscoverySuite", suite_lock)
+        write_discovery_document(output_dir / "plans.json", "OidfDiscoveredPlans", plans)
+        write_discovery_document(output_dir / "modules.json", "OidfDiscoveredModules", modules)
+        write_discovery_document(output_dir / "oidf-discovery.json", "OidfDiscoveryReport", discovery)
+    except ContractFailure as error:
+        print(error.reason, file=sys.stderr)
+        return 2
     return 0
 
 
@@ -293,9 +298,6 @@ def git_output(workdir: Path, *args: str) -> str | None:
         return value
     return None
 
-
-def write_json(path: Path, value: dict[str, object]) -> None:
-    path.write_text(json.dumps(value, indent=2, sort_keys=False) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

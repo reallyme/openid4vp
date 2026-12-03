@@ -28,16 +28,17 @@ impl VerifierEvidenceContext {
         module_id: String,
         module_name: String,
     ) -> Result<Self, RuntimeError> {
-        validate_verifier_evidence_identifier(&plan_id)?;
-        validate_verifier_evidence_identifier(&profile_id)?;
-        validate_verifier_evidence_identifier(&module_id)?;
-        validate_verifier_evidence_identifier(&module_name)?;
-        Ok(Self {
+        let context = Self {
             plan_id,
             profile_id,
             module_id,
             module_name,
-        })
+        };
+        validate_verifier_evidence_identifier(context.plan_id())?;
+        validate_verifier_evidence_identifier(context.profile_id())?;
+        validate_verifier_evidence_identifier(context.module_id())?;
+        validate_verifier_evidence_identifier(context.module_name())?;
+        Ok(context)
     }
 
     /// Return the immutable OIDF test plan id.
@@ -137,6 +138,16 @@ pub struct VerifierEvidenceObservation {
 }
 
 impl VerifierEvidenceObservation {
+    /// Validate the status and disposition of a completed HTTP operation.
+    ///
+    /// A successful HTTP status may acknowledge delivery of an OAuth error.
+    /// The protocol disposition in that case remains rejected.
+    pub fn has_valid_http_disposition(&self) -> bool {
+        (200..=599).contains(&self.http_status)
+            && (self.outcome == VerifierEvidenceOutcome::Rejected
+                || (200..=299).contains(&self.http_status))
+    }
+
     pub(crate) const fn from_disposition(
         kind: VerifierEvidenceObservationKind,
         outcome: VerifierEvidenceOutcome,

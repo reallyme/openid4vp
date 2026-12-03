@@ -1,0 +1,6 @@
+{
+  "plan_id": "oid4vp-1final-verifier-haip-test-plan",
+  "profile_id": "verifier-sd-jwt-vc-direct-post-jwt",
+  "module_id": "module-1",
+  "module_name": "oid4vp-1final-verifier-invalid-kb-jwt-signature"
+}

@@ -16,10 +16,10 @@ fn manifest_stage_keeps_its_v1_wire_tags() -> Result<(), buffa::DecodeError> {
     wire.extend_from_slice(&[0x22, 2, 0xa1, 0xa2, 0x2a, 2, 0xb1, 0xb2]);
 
     let stage = ZkPresentationStage::decode_from_slice(&wire)?;
-    assert_eq!(stage.artifact_manifest_sha256, [5; 32]);
+    assert_eq!(stage.artifact_manifest_sha256.as_slice(), &[5; 32]);
     assert_eq!(stage.artifact_set_identity_sha256, None);
-    assert_eq!(stage.proof, [0xa1, 0xa2]);
-    assert_eq!(stage.public_inputs, [0xb1, 0xb2]);
+    assert_eq!(stage.proof.as_slice(), &[0xa1, 0xa2]);
+    assert_eq!(stage.public_inputs.as_slice(), &[0xb1, 0xb2]);
     assert_eq!(stage.encode_to_vec(), wire);
     let hex: String = wire.iter().map(|byte| format!("{byte:02x}")).collect();
     assert_eq!(
@@ -40,8 +40,8 @@ fn artifact_set_stage_uses_the_new_tag() -> Result<(), buffa::DecodeError> {
         stage.artifact_set_identity_sha256.as_deref(),
         Some([7; 32].as_slice())
     );
-    assert_eq!(stage.proof, [0xa1, 0xa2]);
-    assert_eq!(stage.public_inputs, [0xb1, 0xb2]);
+    assert_eq!(stage.proof.as_slice(), &[0xa1, 0xa2]);
+    assert_eq!(stage.public_inputs.as_slice(), &[0xb1, 0xb2]);
     assert_eq!(stage.encode_to_vec(), wire);
     let hex: String = wire.iter().map(|byte| format!("{byte:02x}")).collect();
     assert_eq!(

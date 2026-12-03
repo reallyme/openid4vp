@@ -263,7 +263,7 @@ pub fn build_authorization_response(
 }
 
 #[cfg(kani)]
-#[path = "build_authorization_response_proofs.rs"]
+#[path = "build_authorization_response_proof_tests.rs"]
 mod proofs;
 
 #[cfg(test)]

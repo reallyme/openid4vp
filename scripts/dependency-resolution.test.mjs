@@ -1,0 +1,154 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const script = "scripts/check-published-dependency-resolution.mjs";
+const inputs = [script, "Cargo.toml", "Cargo.lock", "crates/formats/Cargo.toml",
+  "crates/wallet/Cargo.toml", "crates/verifier/Cargo.toml", "fuzz/Cargo.toml", "fuzz/Cargo.lock"];
+
+const fixturePackages = [
+  ["reallyme-buffa", "0.1.3"], ["reallyme-buffa-types", "0.1.3"],
+  ["reallyme-crypto-proto", "0.5.1"], ["reallyme-crypto-p256", "0.5.1"],
+  ["reallyme-crypto", "0.5.1"], ["reallyme-codec", "0.4.7"],
+  ["reallyme-cose", "0.5.1"], ["reallyme-jose", "0.8.0"],
+  ["reallyme-openid4vc-profiles", "0.8.0"], ["reallyme-ssi-proto", "0.8.0"],
+  ["reallyme-credential-status", "0.8.0"], ["reallyme-mdoc", "0.8.0"],
+  ["reallyme-sd-jwt", "0.8.0"], ["reallyme-zk-api", "0.4.1"],
+];
+const fixtureLock = fixturePackages.map(([name, version]) =>
+  `[[package]]\nname = "${name}"\nversion = "${version}"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\nchecksum = "${"0".repeat(64)}"\n`,
+).join("\n");
+
+function check(mutate = () => {}) {
+  const fixture = mkdtempSync(join(tmpdir(), "openid4vp-dependency-check-"));
+  try {
+    for (const input of inputs) {
+      const target = join(fixture, input);
+      mkdirSync(dirname(target), { recursive: true });
+      copyFileSync(join(root, input), target);
+    }
+    // Publication-policy cases use synthetic registry records, independently
+    // of local source availability in the development checkout.
+    for (const manifest of inputs.filter((input) => input.endsWith("Cargo.toml"))) {
+      const path = join(fixture, manifest);
+      writeFileSync(path, readFileSync(path, "utf8").replace(
+        /\bpath\s*=\s*"(?:\.\.\/)+(?:ssi|zk)\/[^"]*",\s*/gu,
+        "",
+      ));
+    }
+    for (const lockfile of ["Cargo.lock", "fuzz/Cargo.lock"]) {
+      writeFileSync(join(fixture, lockfile), fixtureLock);
+    }
+    mutate(fixture);
+    return spawnSync(process.execPath, [join(fixture, script)], { encoding: "utf8" });
+  } finally {
+    rmSync(fixture, { recursive: true, force: true });
+  }
+}
+
+test("synthetic registry records satisfy the direct publication pins", () => {
+  const result = check();
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test("registry checks reject missing direct versions, foreign sources and missing checksums", () => {
+  for (const mutate of [
+    (block) => block.replace(/^version = "[^"]+"/mu, 'version = "0.0.0"'),
+    (block) => block.replace(/^source = "[^"]+"/mu, 'source = "registry+https://example.invalid/index"'),
+    (block) => block.replace(/^checksum = "[^"]+"\n/mu, ""),
+  ]) {
+    const result = check((fixture) => {
+      const lock = join(fixture, "Cargo.lock");
+      const manifest = readFileSync(join(fixture, "Cargo.toml"), "utf8");
+      const version = /^reallyme-crypto = \{ version = "(?:\^)?([^"]+)"/mu.exec(manifest)?.[1];
+      assert.ok(version);
+      const blocks = readFileSync(lock, "utf8").split("[[package]]");
+      let changed = false;
+      writeFileSync(lock, blocks.map((block) => {
+        if (block.includes('name = "reallyme-crypto"\n') && block.includes(`version = "${version}"\n`)) {
+          changed = true;
+          return mutate(block);
+        }
+        return block;
+      }).join("[[package]]"));
+      assert.ok(changed);
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /published dependency resolution check failed/u);
+  }
+});
+
+test("both lockfiles reject local SSI even when an unused patch has registry metadata", () => {
+  for (const lockfile of ["Cargo.lock", "fuzz/Cargo.lock"]) {
+    const result = check((fixture) => {
+      const path = join(fixture, lockfile);
+      const packages = readFileSync(path, "utf8").split("[[package]]");
+      const index = packages.findIndex((block) => block.includes('name = "reallyme-ssi-proto"\n'));
+      assert.ok(index > 0);
+      const [registryPackage] = packages.splice(index, 1);
+      const localPackage = registryPackage.replace(/^(?:source|checksum) = [^\n]+\n/gmu, "");
+      writeFileSync(path, [
+        packages.join("[[package]]"),
+        `[[package]]${localPackage}`,
+        `[[patch.unused]]${registryPackage}`,
+      ].join("\n"));
+    });
+    assert.equal(result.status, 1);
+    assert.ok(result.stderr.includes(`${lockfile} must resolve reallyme-ssi-proto 0.8.0 from crates.io`));
+  }
+});
+
+test("a compatible patch range never authorizes a local path override", () => {
+  const result = check((fixture) => {
+    const manifest = join(fixture, "Cargo.toml");
+    writeFileSync(manifest, readFileSync(manifest, "utf8").replace(
+      /^(reallyme-crypto = \{[^}]+)\}/mu, '$1, path = "../unreviewed" }',
+    ));
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /must resolve from crates.io/u);
+});
+
+test("both workspaces require the ReallyMe runtime alias", () => {
+  for (const file of ["Cargo.toml", "fuzz/Cargo.toml"]) {
+    const result = check((fixture) => {
+      const manifest = join(fixture, file);
+      writeFileSync(manifest, readFileSync(manifest, "utf8").replace(
+        'package = "reallyme-buffa"', 'package = "buffa"',
+      ));
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /must select reallyme-buffa as buffa/u);
+  }
+});
+
+for (const [name, patch, rejectedVersions] of [
+  ["reallyme-codec", "0.4.8", ["0.4.6", "0.5.0", "0.4.8-rc.1"]],
+  ["reallyme-crypto", "0.5.2", ["0.5.0", "0.6.0", "0.5.2-rc.1"]],
+  ["reallyme-cose", "0.5.2", ["0.5.0", "0.6.0", "0.5.2-rc.1"]],
+  ["reallyme-jose", "0.8.1", ["0.7.0", "0.9.0", "0.8.1-rc.1"]],
+]) {
+  test(`${name} admits later patches and rejects incompatible lock versions`, () => {
+    for (const version of [patch, ...rejectedVersions]) {
+      const result = check((fixture) => {
+        for (const lockfile of ["Cargo.lock", "fuzz/Cargo.lock"]) {
+          const path = join(fixture, lockfile);
+          writeFileSync(path, readFileSync(path, "utf8").split("[[package]]").map((block) =>
+            block.includes(`name = "${name}"\n`)
+              ? block.replace(/^version = "[^"]+"/mu, `version = "${version}"`) : block,
+          ).join("[[package]]"));
+        }
+      });
+      assert.equal(result.status, version === patch ? 0 : 1, result.stderr);
+    }
+  });
+}

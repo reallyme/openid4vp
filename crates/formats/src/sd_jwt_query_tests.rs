@@ -32,7 +32,7 @@ fn authenticated_sd_jwt_claims_must_satisfy_the_selected_query() {
     });
     let signed = encode_signed_jwt_with_header_options(
         &payload,
-        &issuer.jwk,
+        &super::current_signing_jwk(&issuer.jwk),
         &issuer.private,
         &JwtHeaderEncodeOptions::new(Some("dc+sd-jwt".to_owned())),
     )

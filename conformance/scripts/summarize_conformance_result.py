@@ -9,16 +9,13 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import sys
 from dataclasses import dataclass
-from typing import Any
+from pathlib import Path
 
-
-KNOWN_STATUSES = frozenset(
-    {"validated", "passed", "failed", "pending_runner", "dry_run"}
-)
+from control_proto_json import legacy_enum_name
+from oidf_certification_contract import ContractFailure, read_runner_result
 
 
 @dataclass(frozen=True)
@@ -63,54 +60,20 @@ def main() -> int:
 
 def read_result(path: str) -> ResultRecord:
     try:
-        with open(path, "r", encoding="utf-8") as handle:
-            data = json.load(handle)
-    except OSError as exc:
-        raise SummaryFailure("result_file_unreadable") from exc
-    except json.JSONDecodeError as exc:
-        raise SummaryFailure("result_file_invalid_json") from exc
-    if not isinstance(data, dict):
-        raise SummaryFailure("result_file_invalid_shape")
-    status = string_field(data, "status")
-    if status not in KNOWN_STATUSES:
-        raise SummaryFailure("result_file_unknown_status")
-    reason = string_field(data, "reason")
-    plan_id = optional_string_field(data, "plan_id")
-    profile_id = optional_string_field(data, "profile_id")
-    triggered_modules = optional_int_field(data, "triggered_modules")
+        report = read_runner_result(Path(path))
+    except ContractFailure as error:
+        raise SummaryFailure(error.reason) from None
+    fields = report.DESCRIPTOR.fields_by_name
+    status = fields["status"].enum_type.values_by_number[report.status]
+    reason = fields["reason"].enum_type.values_by_number[report.reason]
     return ResultRecord(
         path=path,
-        status=status,
-        reason=reason,
-        plan_id=plan_id,
-        profile_id=profile_id,
-        triggered_modules=triggered_modules,
+        status=legacy_enum_name(status),
+        reason=legacy_enum_name(reason),
+        plan_id=report.plan_id if report.HasField("plan_id") else None,
+        profile_id=report.profile_id if report.HasField("profile_id") else None,
+        triggered_modules=report.triggered_modules if report.HasField("triggered_modules") else None,
     )
-
-
-def string_field(data: dict[str, Any], key: str) -> str:
-    value = data.get(key)
-    if not isinstance(value, str) or value == "":
-        raise SummaryFailure("result_file_invalid_shape")
-    return value
-
-
-def optional_string_field(data: dict[str, Any], key: str) -> str | None:
-    value = data.get(key)
-    if value is None:
-        return None
-    if not isinstance(value, str) or value == "":
-        raise SummaryFailure("result_file_invalid_shape")
-    return value
-
-
-def optional_int_field(data: dict[str, Any], key: str) -> int | None:
-    value = data.get(key)
-    if value is None:
-        return None
-    if not isinstance(value, int) or value < 0:
-        raise SummaryFailure("result_file_invalid_shape")
-    return value
 
 
 def build_summary(records: list[ResultRecord]) -> str:

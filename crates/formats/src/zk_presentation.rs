@@ -3,16 +3,23 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_openid4vp_types::PresentationValue;
-use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
 use crate::report_zk_error::{ZkFormatError, ZkFormatErrorReason};
 
+#[path = "map_zk_presentation_proto.rs"]
+mod proto;
 #[path = "zk_presentation_types.rs"]
 mod types;
 #[path = "zk_presentation_validation.rs"]
 mod validation;
+#[path = "project_zk_presentation_json.rs"]
+mod wire;
 
+pub use proto::{
+    proto_to_zk_presentation, zk_presentation_to_proto, ZkPresentationProtoError,
+    ZkPresentationProtoErrorReason,
+};
 pub use types::{
     DerivedClaimStatement, ZkPresentation, ZkPresentationArtifactIdentity, ZkPresentationBinding,
     ZkPresentationCircuitRef, ZkPresentationProfile, ZkPresentationProofSuite, ZkPresentationStage,
@@ -49,8 +56,7 @@ pub fn encode_zk_presentation_value(
     presentation: ZkPresentation,
 ) -> Result<PresentationValue, ZkFormatError> {
     validate_zk_presentation_shape(&presentation)?;
-    let value = serde_json::to_value(presentation)
-        .map_err(|_| ZkFormatError::new(ZkFormatErrorReason::InvalidPresentationEncoding))?;
+    let value = wire::encode(&zk_presentation_to_proto(&presentation))?;
     Ok(PresentationValue::Json(value))
 }
 
@@ -68,10 +74,15 @@ pub fn parse_zk_presentation_value(
     {
         return Ok(None);
     }
-    let presentation = ZkPresentation::deserialize(json)
-        .map_err(|_| ZkFormatError::new(ZkFormatErrorReason::InvalidPresentationEncoding))?;
-    validate_zk_presentation_shape(&presentation)?;
-    Ok(Some(presentation))
+    proto_to_zk_presentation(&wire::decode(json)?)
+        .map(Some)
+        .map_err(|error| {
+            let reason = match error.reason() {
+                ZkPresentationProtoErrorReason::Shape(reason) => reason,
+                _ => ZkFormatErrorReason::InvalidPresentationEncoding,
+            };
+            ZkFormatError::new(reason)
+        })
 }
 
 /// Return whether a presentation value is marked as a ReallyMe ZK presentation.

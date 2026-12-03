@@ -22,16 +22,20 @@ import os
 import re
 import ssl
 import sys
-import tempfile
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 
+from google.protobuf import json_format
+
 import validate_oidf_runtime_endpoints
+from oidf_certification_contract import ContractFailure, OIDF_INSTANCE_ID_PATTERN, write_runner_result
+from verifier_control_proto import VerifierLaunchRequest, VerifierLaunchResponse
 
 
 DEFAULT_TIMEOUT_SECONDS = 7200.0
@@ -53,7 +57,6 @@ MAX_EXPECTED_MODULES = 256
 MIN_CONTROL_TOKEN_BYTES = 32
 MAX_CONTROL_TOKEN_BYTES = 4096
 PLAN_PAGE_SIZE = 200
-TEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 RESULT_FILENAME = "oidf-verifier-flow-driver.json"
 STATUS_WAITING = "WAITING"
 
@@ -155,7 +158,10 @@ def main() -> int:
         return 0
     except DriverFailure as error:
         result_file = config.result_file if config is not None else default_result_file()
-        write_result(result_file, "failed", error.reason, 0)
+        try:
+            write_result(result_file, "failed", error.reason, 0)
+        except DriverFailure as report_error:
+            print(report_error.reason, file=sys.stderr)
         print(error.reason, file=sys.stderr)
         return 2
 
@@ -255,7 +261,7 @@ def validate_config(config: DriverConfig) -> None:
     if method not in ("GET", "POST"):
         raise DriverFailure("invalid_authorization_http_method")
     for identifier in (config.module_id, config.plan_id, config.alias):
-        if identifier is not None and TEST_ID_PATTERN.fullmatch(identifier) is None:
+        if identifier is not None and OIDF_INSTANCE_ID_PATTERN.fullmatch(identifier) is None:
             raise DriverFailure("invalid_oidf_plan_scope")
     if config.request_uri is not None and config.request_object_jwt is not None:
         raise DriverFailure("conflicting_request_material")
@@ -275,7 +281,7 @@ def validate_config(config: DriverConfig) -> None:
             raise DriverFailure("missing_verifier_launch_or_request_material")
         if config.request_uri is not None and config.client_id is None:
             raise DriverFailure("missing_client_id_for_request_uri")
-    elif config.profile_id is None or TEST_ID_PATTERN.fullmatch(config.profile_id) is None:
+    elif config.profile_id is None or OIDF_INSTANCE_ID_PATTERN.fullmatch(config.profile_id) is None:
         raise DriverFailure("missing_or_invalid_profile_id")
     else:
         validate_control_token(
@@ -444,7 +450,7 @@ def fetch_scoped_plan(config: DriverConfig) -> PlanScope | None:
         if not isinstance(module, dict) or not isinstance(module.get("instances"), list):
             continue
         for item in module["instances"]:
-            if isinstance(item, str) and TEST_ID_PATTERN.fullmatch(item) is not None:
+            if isinstance(item, str) and OIDF_INSTANCE_ID_PATTERN.fullmatch(item) is not None:
                 module_ids.append(item)
     return PlanScope(plan_instance_id, tuple(module_ids))
 
@@ -515,14 +521,14 @@ def launch_verifier_host(
     module_name: str,
     authorization_endpoint: str,
 ) -> None:
-    payload = {
-        "authorization_endpoint": authorization_endpoint,
-        "module_id": module_id,
-        "module_name": module_name,
-        "plan_id": require_value(config.plan_id, "missing_oidf_plan_scope"),
-        "profile_id": require_value(config.profile_id, "missing_or_invalid_profile_id"),
-    }
-    body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    payload = VerifierLaunchRequest(
+        authorization_endpoint=authorization_endpoint,
+        module_id=module_id,
+        module_name=module_name,
+        plan_id=require_value(config.plan_id, "missing_oidf_plan_scope"),
+        profile_id=require_value(config.profile_id, "missing_or_invalid_profile_id"),
+    )
+    body = json_format.MessageToJson(payload).encode("utf-8")
     launch_token = validate_control_token(
         config.verifier_launch_token,
         "missing_or_invalid_verifier_launch_token",
@@ -600,17 +606,24 @@ def parse_verifier_launch_response(body: bytes) -> dict[str, Any]:
     parsed = decode_json(body, "verifier_launch_invalid_json")
     if not isinstance(parsed, dict):
         raise DriverFailure("verifier_launch_invalid_json")
-    endpoint = string_value(parsed.get("authorization_endpoint"))
+    try:
+        response = json_format.ParseDict(parsed, VerifierLaunchResponse())
+    except (json_format.ParseError, TypeError, ValueError) as failure:
+        # Preserve the parameters validation error exposed to the flow runner.
+        if "parameters" in parsed:
+            parse_verifier_launch_parameters(parsed["parameters"])
+        raise DriverFailure("verifier_launch_invalid_json") from failure
+    endpoint = string_value(response.authorization_endpoint)
     if endpoint is None:
         raise DriverFailure("verifier_launch_missing_authorization_endpoint")
-    parameters = parse_verifier_launch_parameters(parsed.get("parameters"))
-    launch: dict[str, Any] = {
-        "authorization_endpoint": endpoint,
-        "parameters": parameters,
-    }
-    method = string_value(parsed.get("method"))
-    if method is not None:
-        launch["method"] = method
+    parameters = parse_verifier_launch_parameters([
+        {"name": entry.name, "value": entry.value} for entry in response.parameters
+    ])
+    launch: dict[str, Any] = {"authorization_endpoint": endpoint, "parameters": parameters}
+    if response.HasField("method"):
+        method = string_value(response.method)
+        if method is not None:
+            launch["method"] = method
     return launch
 
 
@@ -775,7 +788,7 @@ def string_value(value: Any) -> str | None:
 
 def safe_test_identifier(value: Any, reason: str) -> str:
     parsed = string_value(value)
-    if parsed is None or TEST_ID_PATTERN.fullmatch(parsed) is None:
+    if parsed is None or OIDF_INSTANCE_ID_PATTERN.fullmatch(parsed) is None:
         raise DriverFailure(reason)
     return parsed
 
@@ -788,44 +801,10 @@ def write_result(
     profile_id: str | None = None,
     plan_instance_id: str | None = None,
 ) -> None:
-    directory = os.path.dirname(path)
-    if directory != "":
-        os.makedirs(directory, exist_ok=True)
-    result = {
-        "status": status,
-        "reason": reason,
-        "triggered_modules": triggered,
-    }
-    if profile_id is not None:
-        result["profile_id"] = profile_id
-    if plan_instance_id is not None:
-        result["plan_instance_id"] = plan_instance_id
-    temporary_directory = directory if directory != "" else "."
-    descriptor = -1
-    temporary_path = ""
     try:
-        descriptor, temporary_path = tempfile.mkstemp(
-            dir=temporary_directory,
-            prefix=".oidf-verifier-flow-driver.",
-        )
-        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-            descriptor = -1
-            json.dump(result, handle, separators=(",", ":"))
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary_path, path)
-        temporary_path = ""
-    except OSError as exc:
-        raise DriverFailure("result_write_failed") from exc
-    finally:
-        if descriptor >= 0:
-            os.close(descriptor)
-        if temporary_path != "":
-            try:
-                os.unlink(temporary_path)
-            except OSError:
-                pass
+        write_runner_result(Path(path), status, reason, triggered, profile_id, plan_instance_id)
+    except ContractFailure as error:
+        raise DriverFailure(error.reason) from None
 
 
 if __name__ == "__main__":

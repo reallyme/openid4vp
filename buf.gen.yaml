@@ -3,10 +3,23 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
 version: v2
+clean: true
 plugins:
-  - local: protoc-gen-buffa
+  - local: protoc-gen-reallyme-buffa
     out: crates/proto/src/generated/buffa
-    opt: [views=true, json=true]
-  - local: protoc-gen-buffa-packaging
+    strategy: all
+    opt:
+      - views=true
+      - json=true
+      - custom_type_impls=false
+      - unknown_fields=false
+      - zeroize_in=.reallyme.openid4vp.v1
+      - borrowed_views_only_in=.reallyme.openid4vp.v1
+      - deny_unknown_json_fields=true
+      - json_policy_type=crate::SecretString
+      - json_policy_type=crate::GuardedBytes
+      - bytes_type_custom_in=.reallyme.openid4vp.v1=crate::GuardedBytes
+      - string_type_custom_in=.reallyme.openid4vp.v1=crate::SecretString
+  - local: protoc-gen-reallyme-buffa-packaging
     out: crates/proto/src/generated/buffa
     strategy: all

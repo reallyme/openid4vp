@@ -13,7 +13,7 @@ use reallyme_openid4vp_proto_codec::{
     authorization_response_to_proto, decode_authorization_response, encode_authorization_response,
     OpenId4VpProtoError,
 };
-use reallyme_openid4vp_types::{AuthorizationResponse, PresentationValue};
+use reallyme_openid4vp_types::AuthorizationResponse;
 
 use super::zk_presentation_stages;
 
@@ -34,9 +34,10 @@ fn artifact_identity_response(identity: ZkPresentationArtifactIdentity) -> Autho
     };
     AuthorizationResponse::single(
         QueryId::parse("pid").expect("test query is valid"),
-        vec![PresentationValue::Json(
-            serde_json::to_value(presentation).expect("fixture serializes"),
-        )],
+        vec![
+            reallyme_openid4vp_formats::encode_zk_presentation_value(presentation)
+                .expect("fixture encodes"),
+        ],
         None,
     )
     .expect("test response is valid")
@@ -88,16 +89,16 @@ fn protobuf_rejects_missing_invalid_and_conflicting_artifact_identities() {
         let mut proto = authorization_response_to_proto(&response).expect("fixture maps");
         let stage = proto
             .vp_token
-            .first_mut()
-            .and_then(|entry| entry.presentations.first_mut())
+            .get_mut(0)
+            .and_then(|entry| entry.presentations.get_mut(0))
             .and_then(|value| value.kind.as_mut())
             .and_then(|kind| match kind {
-                pb::presentation_value::Kind::Zk(presentation) => presentation.stages.first_mut(),
+                pb::presentation_value::Kind::Zk(presentation) => presentation.stages.get_mut(0),
                 _ => None,
             })
             .expect("fixture has a typed ZK stage");
-        stage.artifact_manifest_sha256 = manifest;
-        stage.artifact_set_identity_sha256 = artifact_set;
+        stage.artifact_manifest_sha256 = manifest.into();
+        stage.artifact_set_identity_sha256 = artifact_set.map(Into::into);
         assert_eq!(
             decode_authorization_response(&proto.encode_to_vec())
                 .expect_err("invalid wire identity must fail"),

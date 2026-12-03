@@ -403,7 +403,7 @@ fn parse_request_uri_method(method: Option<&str>) -> Result<RequestUriMethod, Wa
 }
 
 #[cfg(kani)]
-#[path = "transport_proofs.rs"]
+#[path = "transport_proof_tests.rs"]
 mod proofs;
 
 #[cfg(test)]

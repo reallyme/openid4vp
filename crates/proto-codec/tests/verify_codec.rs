@@ -137,9 +137,8 @@ fn verifier_session_decode_rejects_invalid_follow_back_persistence() {
     let mut proto = reallyme_openid4vp_proto_codec::session_record_to_proto(&verifier_session())
         .expect("test session maps to proto");
     proto.follow_back_requirement = MessageField::some(pb::FollowBackRequirement {
-        browser_session_binding: vec![7_u8; 31],
+        browser_session_binding: vec![7_u8; 31].into(),
         expires_unix: 1_899_999_999,
-        __buffa_unknown_fields: Default::default(),
     });
     let encoded = proto.encode_to_vec();
 
@@ -167,7 +166,7 @@ fn verifier_session_decode_revalidates_embedded_dcql() {
     let session = verifier_session();
     let mut proto = reallyme_openid4vp_proto_codec::session_record_to_proto(&session)
         .expect("test session maps to proto");
-    proto.dcql_query_json = br#"{"credentials":[],"credentials":[]}"#.to_vec();
+    proto.dcql_query_json = br#"{"credentials":[],"credentials":[]}"#.to_vec().into();
     let encoded = buffa::Message::encode_to_vec(&proto);
 
     let error =
@@ -181,28 +180,28 @@ fn verifier_session_decode_rejects_invalid_retained_mdoc_transcript_sizes() {
     let session = verifier_session();
     let mut proto = reallyme_openid4vp_proto_codec::session_record_to_proto(&session)
         .expect("test session maps to proto");
-    proto.mdoc_session_transcript_cbor = Some(Vec::new());
+    proto.mdoc_session_transcript_cbor = Some(Vec::new().into());
     let empty = buffa::Message::encode_to_vec(&proto);
     let empty_error =
         decode_session_record(&empty).expect_err("empty retained transcript must fail closed");
     assert_eq!(empty_error, OpenId4VpProtoError::InvalidField);
 
     proto.mdoc_session_transcript_cbor =
-        Some(vec![0_u8; MAX_RETAINED_MDOC_SESSION_TRANSCRIPT_BYTES + 1]);
+        Some(vec![0_u8; MAX_RETAINED_MDOC_SESSION_TRANSCRIPT_BYTES + 1].into());
     let oversized = buffa::Message::encode_to_vec(&proto);
     let oversized_error = decode_session_record(&oversized)
         .expect_err("oversized retained transcript must fail closed");
     assert_eq!(oversized_error, OpenId4VpProtoError::InvalidField);
 
-    proto.mdoc_session_transcript_cbor = Some(vec![0x83, 0xf6, 0xf6, 0x80]);
-    proto.mdoc_response_key_thumbprint_sha256 = Some(vec![0_u8; 31]);
+    proto.mdoc_session_transcript_cbor = Some(vec![0x83, 0xf6, 0xf6, 0x80].into());
+    proto.mdoc_response_key_thumbprint_sha256 = Some(vec![0_u8; 31].into());
     let short_thumbprint = buffa::Message::encode_to_vec(&proto);
     let short_thumbprint_error = decode_session_record(&short_thumbprint)
         .expect_err("a short mdoc response-key thumbprint must fail closed");
     assert_eq!(short_thumbprint_error, OpenId4VpProtoError::InvalidField);
 
     proto.mdoc_session_transcript_cbor = None;
-    proto.mdoc_response_key_thumbprint_sha256 = Some(vec![0_u8; 32]);
+    proto.mdoc_response_key_thumbprint_sha256 = Some(vec![0_u8; 32].into());
     let orphaned_thumbprint = buffa::Message::encode_to_vec(&proto);
     let orphaned_thumbprint_error = decode_session_record(&orphaned_thumbprint)
         .expect_err("a thumbprint without its transcript must fail closed");
@@ -245,7 +244,7 @@ fn generated_proto_json_rejects_message_over_protobuf_budget() {
         .checked_add(1)
         .expect("test size remains representable");
     let mut request = pb::AuthorizationRequest::default();
-    request.nonce = "n".repeat(oversized_len);
+    request.nonce = "n".repeat(oversized_len).into();
 
     let err = authorization_request_proto_to_json(&request)
         .expect_err("ProtoJSON output must retain the protobuf message budget");
@@ -256,8 +255,8 @@ fn generated_proto_json_rejects_message_over_protobuf_budget() {
 #[test]
 fn generated_proto_json_output_uses_zeroizing_owner() {
     let mut request = pb::AuthorizationRequest::default();
-    request.nonce = "0123456789abcdef".to_owned();
-    request.dcql_query_json = br#"{"credentials":[]}"#.to_vec();
+    request.nonce = "0123456789abcdef".to_owned().into();
+    request.dcql_query_json = br#"{"credentials":[]}"#.to_vec().into();
 
     let json = authorization_request_proto_to_json(&request).expect("request JSON serializes");
     assert!(json.contains("dcqlQueryJson"));
@@ -274,16 +273,13 @@ fn inline_params_transport(parameters: &[(&str, &str)]) -> pb::AuthorizationRequ
                     params: parameters
                         .iter()
                         .map(|(name, value)| pb::InlineParam {
-                            name: (*name).to_owned(),
-                            value: (*value).to_owned(),
-                            __buffa_unknown_fields: Default::default(),
+                            name: (*name).to_owned().into(),
+                            value: (*value).to_owned().into(),
                         })
                         .collect(),
-                    __buffa_unknown_fields: Default::default(),
                 },
             )),
         ),
-        __buffa_unknown_fields: Default::default(),
     }
 }
 
@@ -310,7 +306,7 @@ fn proto_mapping_rejects_empty_inline_parameter_names() {
 fn authorization_request_with_dcql_json(dcql_query_json: Vec<u8>) -> pb::AuthorizationRequest {
     let mut request = pb::AuthorizationRequest::default();
     request.response_type = buffa::EnumValue::from(pb::ResponseType::VpToken);
-    request.dcql_query_json = dcql_query_json;
+    request.dcql_query_json = dcql_query_json.into();
     request
 }
 
@@ -362,12 +358,11 @@ fn proto_mapping_rejects_malformed_verifier_info_payloads() {
         let mut request = authorization_request_with_dcql_json(dcql.clone());
         request.verifier_info = MessageField::some(pb::VerifierInfoSet {
             entries: vec![pb::VerifierInfo {
-                format: "jwt".to_owned(),
-                data_json,
+                format: "jwt".to_owned().into(),
+                data_json: data_json.into(),
                 credential_ids: MessageField::none(),
-                __buffa_unknown_fields: Default::default(),
-            }],
-            __buffa_unknown_fields: Default::default(),
+            }]
+            .into(),
         });
         assert!(proto_to_authorization_request(&request).is_err());
     }
@@ -387,12 +382,11 @@ fn proto_mapping_rejects_explicitly_empty_verifier_info_arrays() {
     let mut request = authorization_request_with_dcql_json(dcql);
     request.verifier_info = MessageField::some(pb::VerifierInfoSet {
         entries: vec![pb::VerifierInfo {
-            format: "jwt".to_owned(),
-            data_json: br#""signed""#.to_vec(),
+            format: "jwt".to_owned().into(),
+            data_json: br#""signed""#.to_vec().into(),
             credential_ids: MessageField::some(pb::VerifierInfoCredentialIds::default()),
-            __buffa_unknown_fields: Default::default(),
-        }],
-        __buffa_unknown_fields: Default::default(),
+        }]
+        .into(),
     });
     assert_eq!(
         proto_to_authorization_request(&request)
@@ -454,9 +448,10 @@ fn encodes_zk_presentation_as_typed_proto_oneof() {
     };
     let response = AuthorizationResponse::single(
         QueryId::parse("pid").expect("test query id is valid"),
-        vec![PresentationValue::Json(
-            serde_json::to_value(presentation).expect("test presentation serializes"),
-        )],
+        vec![
+            reallyme_openid4vp_formats::encode_zk_presentation_value(presentation)
+                .expect("test presentation encodes"),
+        ],
         None,
     )
     .expect("test response is valid");
@@ -492,12 +487,12 @@ fn encodes_zk_presentation_as_typed_proto_oneof() {
     let mut malformed_manifest = proto.clone();
     if let Some(pb::presentation_value::Kind::Zk(zk)) = malformed_manifest
         .vp_token
-        .first_mut()
-        .and_then(|entry| entry.presentations.first_mut())
+        .get_mut(0)
+        .and_then(|entry| entry.presentations.get_mut(0))
         .and_then(|value| value.kind.as_mut())
     {
-        if let Some(stage) = zk.stages.first_mut() {
-            stage.artifact_manifest_sha256 = vec![10; 31];
+        if let Some(stage) = zk.stages.get_mut(0) {
+            stage.artifact_manifest_sha256 = vec![10; 31].into();
         }
     }
     let error = proto_to_authorization_response(&malformed_manifest)
@@ -507,11 +502,14 @@ fn encodes_zk_presentation_as_typed_proto_oneof() {
     let mut reordered_stages = proto.clone();
     if let Some(pb::presentation_value::Kind::Zk(zk)) = reordered_stages
         .vp_token
-        .first_mut()
-        .and_then(|entry| entry.presentations.first_mut())
+        .get_mut(0)
+        .and_then(|entry| entry.presentations.get_mut(0))
         .and_then(|value| value.kind.as_mut())
     {
-        zk.stages.swap(0, 1);
+        let mut stages = zk.stages.iter_mut();
+        if let (Some(first), Some(second)) = (stages.next(), stages.next()) {
+            core::mem::swap(first, second);
+        }
     }
     let error = proto_to_authorization_response(&reordered_stages)
         .expect_err("noncanonical ZK stages must fail at the protobuf boundary");
@@ -520,8 +518,8 @@ fn encodes_zk_presentation_as_typed_proto_oneof() {
     let mut unspecified_suite = proto;
     if let Some(pb::presentation_value::Kind::Zk(zk)) = unspecified_suite
         .vp_token
-        .first_mut()
-        .and_then(|entry| entry.presentations.first_mut())
+        .get_mut(0)
+        .and_then(|entry| entry.presentations.get_mut(0))
         .and_then(|value| value.kind.as_mut())
     {
         zk.proof_suite = pb::ZkPresentationProofSuite::Unspecified.into();
@@ -533,12 +531,12 @@ fn encodes_zk_presentation_as_typed_proto_oneof() {
     let mut unknown_suite = malformed_manifest;
     if let Some(pb::presentation_value::Kind::Zk(zk)) = unknown_suite
         .vp_token
-        .first_mut()
-        .and_then(|entry| entry.presentations.first_mut())
+        .get_mut(0)
+        .and_then(|entry| entry.presentations.get_mut(0))
         .and_then(|value| value.kind.as_mut())
     {
-        if let Some(stage) = zk.stages.first_mut() {
-            stage.artifact_manifest_sha256 = vec![10; 32];
+        if let Some(stage) = zk.stages.get_mut(0) {
+            stage.artifact_manifest_sha256 = vec![10; 32].into();
         }
         zk.proof_suite = buffa::EnumValue::from(2);
     }
@@ -578,9 +576,8 @@ fn zk_presentation_stages() -> Vec<ZkPresentationStage> {
 #[test]
 fn rejects_empty_authorization_response_proto() {
     let proto = pb::AuthorizationResponse {
-        vp_token: Vec::new(),
+        vp_token: Vec::new().into(),
         state: None,
-        __buffa_unknown_fields: Default::default(),
     };
 
     let err = proto_to_authorization_response(&proto)
@@ -593,17 +590,16 @@ fn rejects_empty_authorization_response_proto() {
 fn rejects_invalid_vp_token_query_id() {
     let proto = pb::AuthorizationResponse {
         vp_token: vec![pb::VpTokenEntry {
-            query_id: "not a valid id".to_owned(),
+            query_id: "not a valid id".to_owned().into(),
             presentations: vec![pb::PresentationValue {
                 kind: Some(pb::presentation_value::Kind::Compact(
-                    "header.payload.signature".to_owned(),
+                    "header.payload.signature".to_owned().into(),
                 )),
-                __buffa_unknown_fields: Default::default(),
-            }],
-            __buffa_unknown_fields: Default::default(),
-        }],
+            }]
+            .into(),
+        }]
+        .into(),
         state: None,
-        __buffa_unknown_fields: Default::default(),
     };
 
     let err =
@@ -616,12 +612,11 @@ fn rejects_invalid_vp_token_query_id() {
 fn rejects_empty_presentation_list_in_response_proto() {
     let proto = pb::AuthorizationResponse {
         vp_token: vec![pb::VpTokenEntry {
-            query_id: "pid".to_owned(),
-            presentations: Vec::new(),
-            __buffa_unknown_fields: Default::default(),
-        }],
+            query_id: "pid".to_owned().into(),
+            presentations: Vec::new().into(),
+        }]
+        .into(),
         state: None,
-        __buffa_unknown_fields: Default::default(),
     };
 
     let err = proto_to_authorization_response(&proto)
@@ -636,8 +631,8 @@ fn maps_client_identifier_to_generated_proto() {
         ClientIdentifier::parse("x509_san_dns:verifier.example").expect("test client id is valid");
     let proto = client_identifier_to_proto(&client_id);
 
-    assert_eq!(proto.wire_value, "x509_san_dns:verifier.example");
-    assert_eq!(proto.identifier, "verifier.example");
+    assert_eq!(proto.wire_value.as_ref(), "x509_san_dns:verifier.example");
+    assert_eq!(proto.identifier.as_ref(), "verifier.example");
 }
 
 #[test]
@@ -708,7 +703,7 @@ fn maps_verified_transaction_data_holder_claims() {
     assert_eq!(decoded, claims);
 
     let mut malformed = proto;
-    malformed.transaction_data_hashes = vec![vec![1; 31]];
+    malformed.transaction_data_hashes = vec![vec![1; 31]].into_iter().map(Into::into).collect();
     let error = proto_to_holder_binding_claims(&malformed)
         .expect_err("non-SHA-256 digest lengths must fail closed");
     assert_eq!(error, OpenId4VpProtoError::InvalidField);

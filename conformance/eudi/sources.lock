@@ -2,12 +2,12 @@
   "spdx_file_copyright_text": "2026 ReallyMe Technologies Limited",
   "spdx_license_identifier": "MIT OR Apache-2.0",
   "schema_version": 1,
-  "refreshed_at": "2026-07-12",
+  "refreshed_at": "2026-11-17",
   "sources": [
     {
       "id": "eudi-lib-jvm-openid4vp-kt",
       "repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt",
-      "pinned_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "pinned_commit": "13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
       "status": "pinned_inventory_refreshed",
       "inventory_paths": [
         "src/test/kotlin/eu/europa/ec/eudi/openid4vp",
@@ -18,7 +18,7 @@
     {
       "id": "eudi-srv-verifier-endpoint",
       "repository": "https://github.com/eu-digital-identity-wallet/eudi-srv-verifier-endpoint",
-      "pinned_commit": "de66a3e311ed413838de240affef4511072b8687",
+      "pinned_commit": "492b1555b64493aa2cd602a66b307abb40bb30fc",
       "status": "pinned_inventory_refreshed",
       "inventory_paths": [
         "src/test/kotlin/eu/europa/ec/eudi/verifier/endpoint",
@@ -28,7 +28,7 @@
     {
       "id": "eudi-web-verifier",
       "repository": "https://github.com/eu-digital-identity-wallet/eudi-web-verifier",
-      "pinned_commit": "3585b6bd1e64224a5961f33d38583bc879db2ca6",
+      "pinned_commit": "b29584d14ee87fbc3478294ea5ecc415c5991166",
       "status": "pinned_inventory_refreshed",
       "inventory_paths": [
         "src/app/core/models",
@@ -41,7 +41,7 @@
     {
       "id": "eudi-itb",
       "repository": "https://github.com/eu-digital-identity-wallet/eudi-itb",
-      "pinned_commit": "57ea483e6b087a992a5abe93c7302cbc4431a5eb",
+      "pinned_commit": "b0e222435401242e2a2a62181500bc2403e6e0dd",
       "status": "pinned_inventory_refreshed",
       "inventory_paths": [
         "tests/verifier-test-suite/tests"

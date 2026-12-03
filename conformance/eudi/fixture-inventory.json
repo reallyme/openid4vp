@@ -3,12 +3,12 @@
   "spdx_license_identifier": "MIT OR Apache-2.0",
   "schema_version": 1,
   "inventory_status": "openid4vp_protocol_fixture_inventory",
-  "refreshed_at": "2026-11-09",
+  "refreshed_at": "2026-11-17",
   "upstream_sources": [
-    "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt@f07f06834264313e53fa4852fc824fd2d7e5f5d4",
-    "https://github.com/eu-digital-identity-wallet/eudi-srv-verifier-endpoint@de66a3e311ed413838de240affef4511072b8687",
-    "https://github.com/eu-digital-identity-wallet/eudi-web-verifier@3585b6bd1e64224a5961f33d38583bc879db2ca6",
-    "https://github.com/eu-digital-identity-wallet/eudi-itb@57ea483e6b087a992a5abe93c7302cbc4431a5eb",
+    "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt@13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
+    "https://github.com/eu-digital-identity-wallet/eudi-srv-verifier-endpoint@492b1555b64493aa2cd602a66b307abb40bb30fc",
+    "https://github.com/eu-digital-identity-wallet/eudi-web-verifier@b29584d14ee87fbc3478294ea5ecc415c5991166",
+    "https://github.com/eu-digital-identity-wallet/eudi-itb@b0e222435401242e2a2a62181500bc2403e6e0dd",
     "https://github.com/EWC-consortium/eudi-wallet-rfcs@26028b7adc7345a660f3883d1ac70dbc11f031c9"
   ],
   "fixtures": [

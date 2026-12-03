@@ -479,7 +479,7 @@ pub fn verify_request_transport_with_transaction_data_policy(
 include!("jar_validation.rs");
 
 #[cfg(kani)]
-#[path = "jar_client_identifier_proofs.rs"]
+#[path = "jar_client_identifier_proof_tests.rs"]
 mod client_identifier_proofs;
 
 #[cfg(test)]

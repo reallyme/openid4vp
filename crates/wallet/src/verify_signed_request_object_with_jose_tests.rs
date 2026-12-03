@@ -4,6 +4,8 @@
 
 #![allow(clippy::expect_used)]
 
+use core::sync::atomic::{AtomicUsize, Ordering};
+
 use reallyme_openid4vp_dc_api::JwsJsonGeneral;
 use reallyme_openid4vp_dcql::{CredentialFormat, CredentialQuery, DcqlQuery, QueryId};
 use reallyme_openid4vp_types::{
@@ -12,7 +14,6 @@ use reallyme_openid4vp_types::{
 };
 use serde_json::Map as JsonMap;
 use sha2::{Digest, Sha256};
-use zeroize::Zeroizing;
 
 use crate::{
     verify_multisigned_request_object, verify_signed_request_object, BoundedX509CertificateChain,
@@ -43,23 +44,8 @@ static WRONG_P256_SECRET: [u8; 32] = [
     0x49, 0xef, 0x32, 0x18, 0x84, 0x2d, 0xbc, 0x60, 0x13, 0xa5, 0x77, 0xc9, 0x0e, 0x4b, 0x26, 0xd1,
 ];
 
-impl<R> JoseSignedRequestObjectVerifier<R> {
-    fn with_policy(
-        resolver: R,
-        expected_audience: String,
-        temporal_policy: reallyme_jose::jwt::JwtTemporalValidationPolicy,
-        header_validation: reallyme_jose::jwt::JwtHeaderValidationOptions<'static>,
-    ) -> Self {
-        Self {
-            resolver,
-            expected_audience: Zeroizing::new(expected_audience),
-            temporal_policy,
-            header_validation,
-        }
-    }
-}
-
 struct FixtureKeyResolver {
+    calls: AtomicUsize,
     jwk: reallyme_crypto::jwk::Jwk,
     public_key: Vec<u8>,
     verifier_attestation: Option<Result<VerifiedVerifierAttestation, WalletErrorReason>>,
@@ -76,6 +62,7 @@ impl JoseRequestObjectVerificationResolver for FixtureKeyResolver {
         x509_chain: Option<&BoundedX509CertificateChain>,
         _now_unix: u64,
     ) -> Result<JoseRequestObjectVerification, WalletError> {
+        self.calls.fetch_add(1, Ordering::Relaxed);
         let mut verification =
             JoseRequestObjectVerification::new(self.jwk.clone(), self.public_key.clone());
         if let Some(client_id) = claimed_client_identifier.filter(|client_id| {
@@ -179,6 +166,7 @@ fn key_resolver(secret: &[u8; 32]) -> FixtureKeyResolver {
     )
     .expect("test JWK is valid");
     FixtureKeyResolver {
+        calls: AtomicUsize::new(0),
         jwk: reallyme_crypto::jwk::Jwk::Ec(jwk),
         public_key,
         verifier_attestation: None,
@@ -352,103 +340,6 @@ fn verifies_signed_request_object_with_jose() {
 }
 
 #[test]
-fn verifies_request_object_without_optional_temporal_claims() {
-    let mut request =
-        serde_json::to_value(request(20, 10)).expect("test Request Object serializes as JSON");
-    let request = request
-        .as_object_mut()
-        .expect("test Request Object serializes as an object");
-    request.remove("exp");
-    request.remove("iat");
-    let resolver = key_resolver(&TEST_P256_SECRET);
-    let jwt = reallyme_jose::jwt::encode_signed_jwt_with_header_options(
-        request,
-        &resolver.jwk,
-        &TEST_P256_SECRET,
-        &reallyme_jose::jwt::JwtHeaderEncodeOptions::new(Some("oauth-authz-req+jwt".to_owned())),
-    )
-    .expect("test Request Object signs");
-    let claims_policy = reallyme_jose::jwt::JwtClaimsValidationPolicy::new(
-        super::request_object_temporal_policy(),
-        "wallet",
-        None,
-        None,
-    );
-    let _: AuthorizationRequestObject =
-        reallyme_jose::jwt::decode_verify_jwt_with_claims_validation_and_header_validation(
-            &jwt,
-            &resolver.jwk,
-            &resolver.public_key,
-            11,
-            claims_policy,
-            &super::request_object_header_validation(),
-        )
-        .expect("JOSE accepts absent optional temporal claims");
-    let verifier = verifier(key_resolver(&TEST_P256_SECRET));
-
-    let verified = verify_signed_request_object(&verifier, &jwt, &dc_api_invocation(), 11)
-        .expect("optional temporal claims may be absent");
-
-    assert_eq!(verified.request().nonce, "0123456789abcdef");
-}
-
-#[test]
-fn rejects_expired_request_object_when_expiration_is_present() {
-    let jwt = signed_request_object_for(&request(100, 10));
-    let verifier = verifier(key_resolver(&TEST_P256_SECRET));
-
-    let err = verify_signed_request_object(&verifier, &jwt, &dc_api_invocation(), 200)
-        .expect_err("present expiration must remain enforced");
-
-    assert_eq!(err.reason(), WalletErrorReason::RequestObjectExpired);
-}
-
-#[test]
-fn rejects_request_object_with_future_issued_at_when_present() {
-    let jwt = signed_request_object_for(&request(2_000, 1_000));
-    let verifier = verifier(key_resolver(&TEST_P256_SECRET));
-
-    let err = verify_signed_request_object(&verifier, &jwt, &dc_api_invocation(), 10)
-        .expect_err("present issued-at must remain bounded");
-
-    assert_eq!(err.reason(), WalletErrorReason::RequestObjectIssuedInFuture);
-}
-
-#[test]
-fn applies_one_custom_future_iat_policy_across_both_validation_layers() {
-    let temporal_policy =
-        reallyme_jose::jwt::JwtTemporalValidationPolicy::new(false, false, false, 60, 5);
-    let accepted_request = request(100, 15);
-    let accepted_jwt = signed_request_object_for(&accepted_request);
-    let accepted_verifier = JoseSignedRequestObjectVerifier::with_policy(
-        key_resolver(&TEST_P256_SECRET),
-        "wallet".to_owned(),
-        temporal_policy,
-        super::request_object_header_validation(),
-    );
-
-    verify_signed_request_object(&accepted_verifier, &accepted_jwt, &dc_api_invocation(), 10)
-        .expect("iat at the custom future-skew boundary is accepted by both layers");
-
-    let rejected_request = request(100, 16);
-    let rejected_jwt = signed_request_object_for(&rejected_request);
-    let rejected_verifier = JoseSignedRequestObjectVerifier::with_policy(
-        key_resolver(&TEST_P256_SECRET),
-        "wallet".to_owned(),
-        temporal_policy,
-        super::request_object_header_validation(),
-    );
-    let error =
-        verify_signed_request_object(&rejected_verifier, &rejected_jwt, &dc_api_invocation(), 10)
-            .expect_err("iat beyond the custom future-skew boundary is rejected");
-
-    assert_eq!(
-        error.reason(),
-        WalletErrorReason::RequestObjectIssuedInFuture
-    );
-}
-
-#[test]
 fn rejects_signed_request_object_with_wrong_key() {
     let jwt = signed_request_object();
     let verifier = verifier(key_resolver(&WRONG_P256_SECRET));
@@ -482,6 +373,7 @@ fn rejects_signed_request_object_without_typ() {
         .expect_err("missing typ is rejected");
 
     assert_eq!(err.reason(), WalletErrorReason::InvalidRequestObject);
+    assert_eq!(verifier.resolver.calls.load(Ordering::Relaxed), 0);
 }
 
 #[test]
@@ -492,6 +384,46 @@ fn rejects_signed_request_object_with_generic_jwt_typ() {
         .expect_err("generic JWT typ is rejected");
 
     assert_eq!(err.reason(), WalletErrorReason::InvalidRequestObject);
+    assert_eq!(verifier.resolver.calls.load(Ordering::Relaxed), 0);
+}
+
+#[test]
+fn rejects_malformed_request_object_types_before_resolver_use() {
+    let request = request(20, 10);
+    let verifier = verifier(key_resolver(&TEST_P256_SECRET));
+    let headers: &[&[u8]] = &[
+        br#"{"alg":"ES256","kid":"verifier-key-1","typ":null}"#,
+        br#"{"alg":"ES256","kid":"verifier-key-1","typ":42}"#,
+        br#"{"alg":"ES256","kid":"verifier-key-1","typ":"oauth-authz-req+jwt;charset=utf-8"}"#,
+        br#"{"alg":"ES256","kid":"verifier-key-1","typ":"oauth-authz-req+jwt","typ":"oauth-authz-req+jwt"}"#,
+    ];
+
+    for header in headers {
+        let jwt = signed_request_object_with_header_bytes(&request, header);
+        let err = verify_signed_request_object(&verifier, &jwt, &dc_api_invocation(), 11)
+            .expect_err("malformed typ is rejected");
+
+        assert_eq!(err.reason(), WalletErrorReason::InvalidRequestObject);
+        assert_eq!(verifier.resolver.calls.load(Ordering::Relaxed), 0);
+    }
+}
+
+#[test]
+fn accepts_request_object_types_supported_by_jose() {
+    let request = request(20, 10);
+
+    for typ in [
+        "oauth-authz-req+jwt",
+        "APPLICATION/OAuth-Authz-Req+JWT",
+        "oauth-authz-req+jwt; ",
+    ] {
+        let jwt = signed_request_object_for_typ(&request, Some(typ.to_owned()));
+        let verifier = verifier(key_resolver(&TEST_P256_SECRET));
+
+        verify_signed_request_object(&verifier, &jwt, &dc_api_invocation(), 11)
+            .expect("a JOSE-equivalent Request Object type is accepted");
+        assert_eq!(verifier.resolver.calls.load(Ordering::Relaxed), 1);
+    }
 }
 
 #[test]
@@ -787,5 +719,7 @@ fn accepts_verifier_attestation_evidence_from_jose_resolver() {
 mod attestation_tests;
 #[path = "verify_signed_request_object_signing_key_tests.rs"]
 mod signing_key_tests;
+#[path = "verify_signed_request_object_temporal_tests.rs"]
+mod temporal_tests;
 #[path = "verify_signed_request_object_x509_chain_tests.rs"]
 mod x509_chain_tests;

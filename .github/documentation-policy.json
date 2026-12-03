@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "documents": [
+    {
+      "path": "contracts/compliance-map.md",
+      "kind": "contract",
+      "purpose": "Define openID4VP Compliance Map for protocol implementers and maintainers."
+    },
+    {
+      "path": "contracts/repository-contract.md",
+      "kind": "contract",
+      "purpose": "Define openID4VP Repository Contract for protocol implementers and maintainers."
+    },
+    {
+      "path": "contracts/spec-map.md",
+      "kind": "contract",
+      "purpose": "Define openID4VP Specification Map for protocol implementers and maintainers."
+    },
+    {
+      "path": "docs/packaging.md",
+      "kind": "reference",
+      "purpose": "Define rust Binary Packaging Policy for protocol implementers and maintainers."
+    },
+    {
+      "path": "docs/platform-binding-contract.md",
+      "kind": "contract",
+      "purpose": "Define platform Binding Contract for protocol implementers and maintainers."
+    },
+    {
+      "path": "docs/rust-publishing.md",
+      "kind": "reference",
+      "purpose": "Define rust Publishing for protocol implementers and maintainers."
+    },
+    {
+      "path": "docs/threat-model.md",
+      "kind": "reference",
+      "purpose": "Define openID4VP Threat Model for protocol implementers and maintainers."
+    }
+  ]
+}

@@ -23,32 +23,34 @@ members = [
 
 [workspace.package]
 edition = "2021"
-rust-version = "1.99"
+rust-version = "1.100"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/reallyme/openid4vp"
-publish = false
 
 [workspace.dependencies]
 idna = "1.1.0"
 serde = "1.0.229"
 serde_json = "1.0.154"
 secrecy = "0.10.3"
-sha2 = "0.11.1"
+sha2 = "0.11.3"
 subtle = "2.6.1"
 thiserror = "2.0.21"
-zeroize = "1.9.1"
-url = "2.5.8"
+zeroize = "1.9.2"
+url = "2.5.9"
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
-buffa = { version = "0.9.2", features = ["json"] }
-reallyme-jose = { version = "=0.4.6", default-features = false }
-reallyme-ssi-proto = { version = "=0.6.2", default-features = false }
+buffa = { package = "reallyme-buffa", version = "=0.1.3", features = ["json", "zeroize"] }
+reallyme-jose = { version = "0.8.0", default-features = false }
+reallyme-ssi-proto = { version = "=0.8.0", default-features = false }
 
-reallyme-codec = { version = "=0.3.2", default-features = false }
-reallyme-cose = { version = "=0.2.10", default-features = false }
-reallyme-crypto = { version = "=0.3.17", default-features = false }
-reallyme-crypto-p256 = { version = "=0.3.17", default-features = false }
-reallyme-openid4vc-profiles = { version = "=0.6.2", default-features = false }
-reallyme-credential-status = { version = "=0.6.2", default-features = false }
+reallyme-codec = { version = "0.4.7", default-features = false }
+reallyme-cose = { version = "0.5.1", default-features = false }
+reallyme-crypto = { version = "0.5.1", default-features = false }
+reallyme-crypto-p256 = { version = "0.5.1", default-features = false }
+reallyme-openid4vc-profiles = { version = "=0.8.0", default-features = false }
+reallyme-credential-status = { version = "=0.8.0", default-features = false }
+
+buffa-types = { package = "reallyme-buffa-types", version = "=0.1.3", features = ["json", "sensitive"] }
+reallyme-crypto-proto = { version = "0.5.1", default-features = false, features = ["generated"] }
 
 [profile.release]
 lto = true

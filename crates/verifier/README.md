@@ -77,3 +77,19 @@ That feed ID is a deployment configuration value: it remains the same when the
 feed's HTTPS endpoint or trusted status signing key changes and differs for
 unrelated feeds. The durable rollback floor is keyed by this ID, so transport
 and signer changes preserve the highest accepted sequence.
+
+## Mdoc transaction profiles
+
+`MdocTransactionDataVerifier` processes actual authenticated device elements
+through `AuthenticatedMdocDeviceElements`, after the format adapter verifies the
+issuer/device proof and MSO key authorization. OpenID4VP 1.0 B.2.1 leaves the
+supported transaction types and data-element processing to each document type;
+this crate does not invent a universal mdoc transaction JSON structure.
+
+`verify_mdoc_transaction_data` checks the profile's protected device-derived
+digest evidence against the exact ordered retained transaction bindings, including
+duplicates. A profile cannot satisfy a different credential query, and missing
+profiles/elements or changed digests reject the presentation. The normalized
+holder-binding result reuses the existing generated contract. One-time session
+reservation, expiry, response decryption and atomic commit retain the runtime's
+existing owners.

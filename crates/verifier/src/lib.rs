@@ -66,3 +66,9 @@ pub use zk_holder_binding::{
     ZkPersonaCredentialEvidenceProofVerifier, ZkPersonaCredentialEvidenceVerifyRequest,
     ZkRootStatusRollbackFloor, ZkVerificationRequirements,
 };
+
+mod verify_mdoc_transaction_data;
+pub use verify_mdoc_transaction_data::{
+    verify_mdoc_transaction_data, AuthenticatedMdocDeviceElements, MdocTransactionDataProof,
+    MdocTransactionDataVerifier,
+};

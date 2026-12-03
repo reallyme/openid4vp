@@ -21,10 +21,9 @@ pub fn authorization_request_transport_to_proto(
             expected_wallet_nonce,
         } => Some(pb::authorization_request_transport::Transport::RequestJwt(
             Box::new(pb::RequestJwtTransport {
-                jwt: jwt.clone(),
-                expected_client_id: expected_client_id.clone(),
-                expected_wallet_nonce: expected_wallet_nonce.clone(),
-                __buffa_unknown_fields: Default::default(),
+                jwt: jwt.clone().into(),
+                expected_client_id: expected_client_id.clone().map(Into::into),
+                expected_wallet_nonce: expected_wallet_nonce.clone().map(Into::into),
             }),
         )),
         AuthorizationRequestTransport::RequestUri {
@@ -34,11 +33,10 @@ pub fn authorization_request_transport_to_proto(
             expected_client_id,
         } => Some(pb::authorization_request_transport::Transport::RequestUri(
             Box::new(pb::RequestUriTransport {
-                uri: uri.clone(),
+                uri: uri.clone().into(),
                 method: buffa::EnumValue::from(request_uri_method_to_proto(*method)),
-                wallet_nonce: wallet_nonce.clone(),
-                expected_client_id: expected_client_id.clone(),
-                __buffa_unknown_fields: Default::default(),
+                wallet_nonce: wallet_nonce.clone().map(Into::into),
+                expected_client_id: expected_client_id.clone().map(Into::into),
             }),
         )),
         AuthorizationRequestTransport::InlineParams { params } => Some(
@@ -47,20 +45,15 @@ pub fn authorization_request_transport_to_proto(
                     params: params
                         .iter()
                         .map(|(name, value)| pb::InlineParam {
-                            name: name.clone(),
-                            value: value.clone(),
-                            __buffa_unknown_fields: Default::default(),
+                            name: name.clone().into(),
+                            value: value.clone().into(),
                         })
                         .collect(),
-                    __buffa_unknown_fields: Default::default(),
                 },
             )),
         ),
     };
-    pb::AuthorizationRequestTransport {
-        transport,
-        __buffa_unknown_fields: Default::default(),
-    }
+    pb::AuthorizationRequestTransport { transport }
 }
 
 /// Map generated protobuf request transport into the wallet classification.
@@ -73,25 +66,28 @@ pub fn proto_to_authorization_request_transport(
     match transport {
         pb::authorization_request_transport::Transport::RequestJwt(value) => {
             Ok(AuthorizationRequestTransport::RequestJwt {
-                jwt: value.jwt.clone(),
-                expected_client_id: value.expected_client_id.clone(),
-                expected_wallet_nonce: value.expected_wallet_nonce.clone(),
+                jwt: value.jwt.as_ref().to_owned(),
+                expected_client_id: value.expected_client_id.as_deref().map(str::to_owned),
+                expected_wallet_nonce: value.expected_wallet_nonce.as_deref().map(str::to_owned),
             })
         }
         pb::authorization_request_transport::Transport::RequestUri(value) => {
             Ok(AuthorizationRequestTransport::RequestUri {
-                uri: value.uri.clone(),
+                uri: value.uri.as_ref().to_owned(),
                 method: proto_to_request_uri_method(&value.method)?,
-                wallet_nonce: value.wallet_nonce.clone(),
-                expected_client_id: value.expected_client_id.clone(),
+                wallet_nonce: value.wallet_nonce.as_deref().map(str::to_owned),
+                expected_client_id: value.expected_client_id.as_deref().map(str::to_owned),
             })
         }
         pb::authorization_request_transport::Transport::InlineParams(value) => {
             let mut params = BTreeMap::new();
-            for parameter in &value.params {
+            for parameter in value.params.iter() {
                 if parameter.name.is_empty()
                     || params
-                        .insert(parameter.name.clone(), parameter.value.clone())
+                        .insert(
+                            parameter.name.as_ref().to_owned(),
+                            parameter.value.as_ref().to_owned(),
+                        )
                         .is_some()
                 {
                     return Err(OpenId4VpProtoError::InvalidField);

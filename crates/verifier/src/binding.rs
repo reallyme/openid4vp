@@ -261,5 +261,5 @@ fn validate_endpoint_host_matches_client_id(
 mod tests;
 
 #[cfg(kani)]
-#[path = "binding_freshness_proofs.rs"]
+#[path = "binding_freshness_proof_tests.rs"]
 mod freshness_proofs;

@@ -1,0 +1,8 @@
+{
+  "authorization_endpoint": "https://suite.example/authorize",
+  "method": "GET",
+  "parameters": [
+    { "name": "client_id", "value": "x509_hash:test" },
+    { "name": "request_uri", "value": "https://verifier.example/request" }
+  ]
+}

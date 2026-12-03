@@ -229,11 +229,11 @@ fn reserve_with_decryption_context<'a, R>(
 }
 
 #[cfg(kani)]
-#[path = "direct_post_jwt_session_proofs.rs"]
+#[path = "direct_post_jwt_session_proof_tests.rs"]
 mod proofs;
 
 #[cfg(kani)]
-#[path = "response_session_transitions_proofs.rs"]
+#[path = "response_session_transitions_proof_tests.rs"]
 mod transition_proofs;
 
 /// Handle an OpenID4VP `direct_post` HTTP response.

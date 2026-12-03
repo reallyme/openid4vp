@@ -60,7 +60,7 @@ fn ignores_unknown_properties_at_every_dcql_object_level() {
         },
         "trusted_authorities": [{
           "type": "aki",
-          "values": ["authority"],
+          "values": ["AQ"],
           "future_authority_member": false
         }],
         "claims": [{

@@ -19,6 +19,7 @@ runtime_config_preparer="${OIDF_RUNTIME_CONFIG_PREPARER:-conformance/scripts/pre
 endpoint_validator="${OIDF_ENDPOINT_VALIDATOR:-conformance/scripts/validate_oidf_runtime_endpoints.py}"
 export_root="${OIDF_EXPORT_DIR:-${results_dir}/oidf-verifier-export}"
 python_bin="${PYTHON:-python3}"
+result_codec="conformance/scripts/oidf_certification_result.py"
 flow_driver="${OIDF_VERIFIER_FLOW_DRIVER:-conformance/scripts/drive_oidf_verifier_flow.py}"
 evidence_collector="${OIDF_VERIFIER_EVIDENCE_COLLECTOR:-conformance/scripts/collect_oidf_verifier_evidence.py}"
 verifier_health_endpoint="${OIDF_VERIFIER_HEALTH_ENDPOINT:-}"
@@ -54,19 +55,18 @@ write_result() {
   local reason="$4"
   local module_count="${5:-}"
   local result_file="${results_dir}/${profile_id}.json"
-  mkdir -p "${results_dir}"
+  local args=(write-plan "${result_file}" "${profile_id}" "${plan_id}" "${status}" "${reason}")
   if [[ -n "${module_count}" ]]; then
-    printf '{"plan_id":"%s","profile_id":"%s","status":"%s","reason":"%s","triggered_modules":%s}\n' \
-      "${plan_id}" "${profile_id}" "${status}" "${reason}" "${module_count}" > "${result_file}"
-  else
-    printf '{"plan_id":"%s","profile_id":"%s","status":"%s","reason":"%s"}\n' \
-      "${plan_id}" "${profile_id}" "${status}" "${reason}" > "${result_file}"
+    args+=("${module_count}")
   fi
+  "${python_bin}" "${result_codec}" "${args[@]}"
 }
 
 fail_with_result() {
   local reason="$1"
-  write_result "${active_profile_id}" "${active_plan_id}" "failed" "${reason}"
+  if ! write_result "${active_profile_id}" "${active_plan_id}" "failed" "${reason}"; then
+    echo "certification_result_write_failed" >&2
+  fi
   echo "${reason}" >&2
   exit 2
 }
@@ -91,11 +91,8 @@ require_composed_verifier_host() {
   if ! command -v curl >/dev/null 2>&1; then
     fail_with_result "missing_curl"
   fi
-  if ! command -v jq >/dev/null 2>&1; then
-    fail_with_result "missing_jq"
-  fi
   if ! curl --fail --silent --show-error --max-time 10 "${endpoint}" \
-    | jq -e '.composed_flow_driver_enabled == true' >/dev/null; then
+    | "${python_bin}" "${result_codec}" health verifier; then
     fail_with_result "verifier_host_missing_composed_flow_driver"
   fi
 }
@@ -105,15 +102,9 @@ require_flow_driver_coverage() {
   local result_file="$2"
   local profile_id="$3"
   if [[ ! -f "${result_file}" ]]; then
-    fail_with_result "oidf_verifier_flow_driver_evidence_missing"
+    return 1
   fi
-  if ! jq -e --argjson expected "${expected}" --arg profile_id "${profile_id}" \
-    '.status == "passed" and .triggered_modules == $expected
-      and .profile_id == $profile_id
-      and (.plan_instance_id | type == "string" and length > 0)' \
-    "${result_file}" >/dev/null; then
-    fail_with_result "oidf_verifier_flow_driver_coverage_mismatch"
-  fi
+  "${python_bin}" "${result_codec}" coverage "${result_file}" "${expected}" "${profile_id}"
 }
 
 for required_command in git "${python_bin}"; do
@@ -340,22 +331,26 @@ while IFS=$'\t' read -r profile_id plan_id expression module_count; do
     fail_with_result "oidf_verifier_flow_driver_exited"
   fi
   flow_driver_pid=""
-  require_flow_driver_coverage \
-    "${module_count}" "${profile_flow_driver_result}" "${profile_id}"
+  if [[ ! -f "${profile_flow_driver_result}" ]]; then
+    fail_with_result "oidf_verifier_flow_driver_evidence_missing"
+  fi
+  if ! flow_driver_plan_instance_id="$(require_flow_driver_coverage \
+    "${module_count}" "${profile_flow_driver_result}" "${profile_id}")"; then
+    fail_with_result "oidf_verifier_flow_driver_coverage_mismatch"
+  fi
   implementation_evidence_dir="${results_dir}/implementation-evidence/${profile_id}"
-  if ! "${python_bin}" "${evidence_collector}" \
+  if ! plan_instance_id="$("${python_bin}" "${evidence_collector}" \
     --matrix "${matrix}" \
     --profile "${profile_id}" \
     --plan "${plan_id}" \
     --alias "${oidf_alias}" \
     --started-after "${profile_started_after}" \
-    --output-dir "${implementation_evidence_dir}"; then
+    --output-dir "${implementation_evidence_dir}" --print-plan-instance-id)"; then
     fail_with_result "oidf_verifier_implementation_evidence_incomplete"
   fi
-  plan_instance_id="$(jq -er '.plan_instance_id' "${implementation_evidence_dir}/index.json")" \
-    || fail_with_result "oidf_verifier_plan_binding_missing"
-  flow_driver_plan_instance_id="$(jq -er '.plan_instance_id' "${profile_flow_driver_result}")" \
-    || fail_with_result "oidf_verifier_flow_driver_plan_binding_missing"
+  if [[ -z "${plan_instance_id}" ]]; then
+    fail_with_result "oidf_verifier_plan_binding_missing"
+  fi
   if [[ "${flow_driver_plan_instance_id}" != "${plan_instance_id}" ]]; then
     fail_with_result "oidf_verifier_flow_driver_plan_binding_mismatch"
   fi

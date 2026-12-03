@@ -20,9 +20,9 @@ use crate::{
 #[path = "verify_signed_request_object_with_jose/header.rs"]
 mod header;
 
-use header::{parse_embedded_key_header, validate_compact_jws_envelope, EmbeddedKeyHeader};
+use header::{parse_request_object_header, validate_compact_jws_envelope, EmbeddedKeyHeader};
 
-const REQUEST_OBJECT_TYP_VALUES: &[&str] = &["oauth-authz-req+jwt"];
+const REQUEST_OBJECT_TYP: &str = "oauth-authz-req+jwt";
 const REQUEST_OBJECT_CLOCK_SKEW_SECONDS: u64 = 60;
 const REQUEST_OBJECT_MAX_FUTURE_IAT_SKEW_SECONDS: u64 = 60;
 
@@ -218,7 +218,7 @@ where
         now_unix: u64,
     ) -> Result<VerifiedRequestObject, WalletError> {
         validate_compact_jws_envelope(jwt)?;
-        let embedded_header = parse_embedded_key_header(jwt)?;
+        let embedded_header = parse_request_object_header(jwt)?;
         let mut unverified_request = unverified_request_hint(jwt)
             .ok_or_else(|| WalletError::new(WalletErrorReason::InvalidRequestObject))?;
         validate_invocation_hint(unverified_request.response_mode, invocation)?;
@@ -324,7 +324,7 @@ const fn request_object_header_validation(
     // OpenID4VP 1.0 Final Section 5.9.3 requires the RFC 7515 `x5c`
     // parameter for both X.509 client identifier prefixes. The profile check
     // below permits it only for those prefixes and always rejects `jwk`.
-    reallyme_jose::jwt::JwtHeaderValidationOptions::new(false, true, REQUEST_OBJECT_TYP_VALUES)
+    reallyme_jose::jwt::JwtHeaderValidationOptions::new(false, true, &[REQUEST_OBJECT_TYP])
 }
 
 const fn request_object_temporal_policy() -> reallyme_jose::jwt::JwtTemporalValidationPolicy {

@@ -1,0 +1,250 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.openid4vp.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.openid4vp.v1";
+option swift_prefix = "ReallyMeOpenID4VP";
+
+// Product control API used by the OIDF flow driver. Explicit JSON names
+// preserve the deployed HTTP contract across generated implementations.
+message VerifierLaunchRequest {
+  string authorization_endpoint = 1 [json_name = "authorization_endpoint"];
+  string module_id = 2 [json_name = "module_id"];
+  string plan_id = 3 [json_name = "plan_id"];
+  string profile_id = 4 [json_name = "profile_id"];
+  string module_name = 5 [json_name = "module_name"];
+}
+
+message VerifierLaunchResponse {
+  string authorization_endpoint = 1 [json_name = "authorization_endpoint"];
+  repeated VerifierLaunchParameter parameters = 2;
+  optional string method = 3;
+}
+
+message VerifierLaunchParameter {
+  string name = 1;
+  string value = 2;
+}
+
+// Scope of a certification observation. Lookup keys remain host-private.
+message VerifierEvidenceContext {
+  string plan_id = 1 [json_name = "plan_id"];
+  string profile_id = 2 [json_name = "profile_id"];
+  string module_id = 3 [json_name = "module_id"];
+  string module_name = 4 [json_name = "module_name"];
+}
+
+enum VerifierEvidenceKind {
+  VERIFIER_EVIDENCE_KIND_UNSPECIFIED = 0;
+  VERIFIER_EVIDENCE_KIND_REQUEST_OBJECT_RETRIEVAL = 1;
+  VERIFIER_EVIDENCE_KIND_DIRECT_POST_VALIDATION = 2;
+  VERIFIER_EVIDENCE_KIND_DIRECT_POST_JWT_VALIDATION = 3;
+  VERIFIER_EVIDENCE_KIND_FOLLOW_BACK_REDEMPTION = 4;
+}
+
+enum VerifierEvidenceOutcome {
+  VERIFIER_EVIDENCE_OUTCOME_UNSPECIFIED = 0;
+  VERIFIER_EVIDENCE_OUTCOME_ACCEPTED = 1;
+  VERIFIER_EVIDENCE_OUTCOME_REJECTED = 2;
+}
+
+message VerifierEvidenceObservation {
+  VerifierEvidenceKind kind = 1;
+  VerifierEvidenceOutcome outcome = 2;
+  uint32 http_status = 3 [json_name = "http_status"];
+}
+
+message VerifierEvidenceRecord {
+  VerifierEvidenceContext context = 1;
+  repeated VerifierEvidenceObservation observations = 2;
+}
+
+// Export kinds describe what the certification runner can observe. Plain and
+// JWT direct post have the same exported meaning but remain distinct in storage.
+enum VerifierEvidenceExportKind {
+  VERIFIER_EVIDENCE_EXPORT_KIND_UNSPECIFIED = 0;
+  VERIFIER_EVIDENCE_EXPORT_KIND_AUTHORIZATION_RESPONSE_VALIDATION = 1;
+  VERIFIER_EVIDENCE_EXPORT_KIND_CREDENTIAL_PROOF_VALIDATION = 2;
+  VERIFIER_EVIDENCE_EXPORT_KIND_REQUEST_OBJECT_RETRIEVAL = 3;
+  VERIFIER_EVIDENCE_EXPORT_KIND_RESPONSE_DECRYPTION = 4;
+  VERIFIER_EVIDENCE_EXPORT_KIND_SESSION_CONSUMPTION = 5;
+  VERIFIER_EVIDENCE_EXPORT_KIND_FOLLOW_BACK_REDEMPTION = 6;
+}
+
+enum VerifierEvidenceReason {
+  VERIFIER_EVIDENCE_REASON_UNSPECIFIED = 0;
+  VERIFIER_EVIDENCE_REASON_RUNTIME_ACCEPTED = 1;
+  VERIFIER_EVIDENCE_REASON_RUNTIME_REJECTED = 2;
+}
+
+message VerifierEvidenceExportObservation {
+  VerifierEvidenceExportKind kind = 1;
+  VerifierEvidenceOutcome outcome = 2;
+  VerifierEvidenceReason reason_code = 3 [json_name = "reason_code"];
+}
+
+// Public evidence excludes transport details and private lookup keys.
+message VerifierEvidenceExport {
+  uint32 schema_version = 1 [json_name = "schema_version"];
+  string plan_id = 2 [json_name = "plan_id"];
+  string profile_id = 3 [json_name = "profile_id"];
+  string module_id = 4 [json_name = "module_id"];
+  string module_name = 5 [json_name = "module_name"];
+  VerifierEvidenceOutcome decision = 6;
+  VerifierEvidenceReason reason_code = 7 [json_name = "reason_code"];
+  repeated VerifierEvidenceExportObservation observations = 8;
+}
+
+enum VerifierEvidenceHttpErrorReason {
+  VERIFIER_EVIDENCE_HTTP_ERROR_REASON_UNSPECIFIED = 0;
+  VERIFIER_EVIDENCE_HTTP_ERROR_REASON_INVALID_REQUEST = 1;
+  VERIFIER_EVIDENCE_HTTP_ERROR_REASON_EVIDENCE_UNAVAILABLE = 2;
+}
+
+message VerifierEvidenceHttpError {
+  VerifierEvidenceHttpErrorReason error = 1;
+}
+
+message VerifierControlHealth {
+  bool composed_flow_driver_enabled = 1 [json_name = "composed_flow_driver_enabled"];
+}
+
+enum VerifierEvidenceSuiteResult {
+  VERIFIER_EVIDENCE_SUITE_RESULT_UNSPECIFIED = 0;
+  VERIFIER_EVIDENCE_SUITE_RESULT_PASSED = 1;
+  VERIFIER_EVIDENCE_SUITE_RESULT_REVIEW = 2;
+}
+
+message VerifierEvidenceIndexRecord {
+  string file = 1;
+  string module_id = 2 [json_name = "module_id"];
+  string module_name = 3 [json_name = "module_name"];
+  VerifierEvidenceSuiteResult suite_result = 4 [json_name = "suite_result"];
+  // Hexadecimal SHA-256 of the exported report bytes.
+  string sha256 = 5;
+}
+
+message VerifierEvidenceIndex {
+  uint32 schema_version = 1 [json_name = "schema_version"];
+  string profile_id = 2 [json_name = "profile_id"];
+  string plan_id = 3 [json_name = "plan_id"];
+  string plan_instance_id = 4 [json_name = "plan_instance_id"];
+  uint32 module_count = 5 [json_name = "module_count"];
+  repeated VerifierEvidenceIndexRecord records = 6;
+}
+
+enum VerifiedIssuerProvenance {
+  VERIFIED_ISSUER_PROVENANCE_UNSPECIFIED = 0;
+  VERIFIED_ISSUER_PROVENANCE_RESOLVED_ISSUER_KEY = 1;
+  VERIFIED_ISSUER_PROVENANCE_AUTHENTICATED_X509 = 2;
+  VERIFIED_ISSUER_PROVENANCE_MDOC_ISSUER_CERTIFICATE = 3;
+  VERIFIED_ISSUER_PROVENANCE_VERIFIED_DERIVED_PROOF = 4;
+}
+
+enum VerifiedDisclosureKind {
+  VERIFIED_DISCLOSURE_KIND_UNSPECIFIED = 0;
+  VERIFIED_DISCLOSURE_KIND_SD_JWT = 1;
+  VERIFIED_DISCLOSURE_KIND_MDOC = 2;
+  VERIFIED_DISCLOSURE_KIND_DERIVED = 3;
+  VERIFIED_DISCLOSURE_KIND_ZK_COMMON_ROOT = 4;
+}
+
+// Durable privacy-minimized result. A decoded record does not grant authority
+// to construct the runtime's verified presentation or authorization evidence.
+message VerifiedAuthorizationRecord {
+  bytes inbound_body_sha256 = 1;
+  repeated VerifiedPresentationRecord presentations = 2;
+}
+
+message VerifiedPresentationRecord {
+  string query_id = 1;
+  bytes presentation_sha256 = 2;
+  VerifiedIssuerProvenance trust_provenance = 3;
+  VerifiedDisclosureKind disclosure_kind = 4;
+  uint32 disclosure_count = 5;
+  ZkCommonRootRecord zk_common_root = 6;
+}
+
+message ZkCommonRootRecord {
+  // Typed string identifiers owned by the ZK protocol, validated on loading.
+  string profile = 1;
+  string hash_strategy = 2;
+  uint32 verified_proof_count = 3;
+  repeated ZkCommonRootClaimRecord claims = 4;
+}
+
+message ZkCommonRootClaimRecord {
+  bytes issuer_x = 1;
+  bytes issuer_y = 2;
+  bytes claim_name_hash = 3;
+  bytes claim_value = 4;
+}
+
+// The prepared-persona payload is an opaque protobuf defined by the ZK SDK.
+// This wrapper defines only the OpenID4VP JSON transport framing.
+message PreparedPersonaPresentationTransport {
+  string type = 1;
+  string presentation_b64u = 2 [json_name = "presentation_b64u"];
+}
+
+// Application state inside an authenticated encrypted verifier snapshot. The
+// host owns the encryption envelope and atomic write. Embedded session and
+// request object bytes use the existing OpenID4VP binary contracts.
+message VerifierStoreSnapshot {
+  uint32 schema_version = 1;
+  repeated VerifierStoredLaunch launches = 2;
+  repeated VerifierPendingResponseKey pending_response_keys = 3;
+  repeated VerifierStoredResult verified_responses = 4;
+  repeated VerifierEvidenceRecord evidence = 5;
+  repeated VerifierStatusFloor root_status_floors = 6;
+  repeated VerifierStatusFloor issuer_status_floors = 7;
+  uint64 prepared_nonce_floor_unix = 8;
+  repeated VerifierPreparedNonce prepared_nonces = 9;
+}
+
+message VerifierStoredLaunch {
+  string session_key = 1;
+  string request_object_key = 2;
+  uint64 expiry_unix = 3;
+  optional bytes session = 4;
+  optional bytes reservation_id = 5;
+  bytes request_object = 6;
+  optional bytes response_private_key = 7;
+  VerifierEvidenceContext evidence_context = 8;
+}
+
+message VerifierPendingResponseKey {
+  string session_key = 1;
+  uint64 expiry_unix = 2;
+  bytes private_key = 3;
+}
+
+message VerifierStoredResult {
+  string response_code = 1;
+  uint64 expiry_unix = 2;
+  bytes session = 3;
+  bool released = 4;
+  oneof result {
+    VerifiedAuthorizationRecord verified_record = 5;
+    // Snapshots written before verified metadata was retained contained only
+    // the authorization response. Keep these separate during migration.
+    bytes legacy_authorization_response = 6;
+  }
+}
+
+message VerifierStatusFloor {
+  bytes key = 1;
+  uint64 version = 2;
+  bytes digest = 3;
+  bool equivocated = 4;
+}
+
+message VerifierPreparedNonce {
+  bytes key = 1;
+  uint64 expires_at_unix = 2;
+}

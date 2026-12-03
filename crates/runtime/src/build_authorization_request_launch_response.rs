@@ -2,25 +2,14 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use reallyme_openid4vp_proto_codec::encode_bounded_json;
+use reallyme_openid4vp_proto::generated::proto::reallyme::openid4vp::v1 as pb;
+use reallyme_openid4vp_proto_codec::openid4vp_proto_to_json;
 use reallyme_openid4vp_types::JSON_MEDIA_TYPE;
-use serde::Serialize;
+use zeroize::Zeroizing;
 
 use crate::{AuthorizationRequestLaunch, RuntimeError, RuntimeErrorReason, RuntimeHttpResponse};
 
 const MAX_LAUNCH_RESPONSE_JSON_BYTES: usize = 64 * 1024;
-
-#[derive(Serialize)]
-struct AuthorizationRequestLaunchResponseJson<'a> {
-    authorization_endpoint: &'a str,
-    parameters: Vec<AuthorizationRequestParameterJson<'a>>,
-}
-
-#[derive(Serialize)]
-struct AuthorizationRequestParameterJson<'a> {
-    name: &'a str,
-    value: &'a str,
-}
 
 /// Build the JSON response body consumed by the OIDF verifier flow driver.
 pub fn authorization_request_launch_response(
@@ -29,17 +18,22 @@ pub fn authorization_request_launch_response(
     let parameters = launch
         .parameters
         .iter()
-        .map(|parameter| AuthorizationRequestParameterJson {
-            name: parameter.name.as_str(),
-            value: &parameter.value,
+        .map(|parameter| pb::VerifierLaunchParameter {
+            name: parameter.name.as_str().into(),
+            value: parameter.value.as_str().into(),
         })
-        .collect::<Vec<_>>();
-    let body = AuthorizationRequestLaunchResponseJson {
-        authorization_endpoint: &launch.authorization_endpoint,
+        .collect();
+    let body = pb::VerifierLaunchResponse {
+        authorization_endpoint: launch.authorization_endpoint.as_str().into(),
         parameters,
+        method: None,
     };
-    let mut encoded = encode_bounded_json(&body, MAX_LAUNCH_RESPONSE_JSON_BYTES)
+    let mut encoded = openid4vp_proto_to_json(&body)
         .map_err(|_| RuntimeError::new(RuntimeErrorReason::LaunchEncodingFailed))?;
+    if encoded.len() > MAX_LAUNCH_RESPONSE_JSON_BYTES {
+        return Err(RuntimeError::new(RuntimeErrorReason::LaunchEncodingFailed));
+    }
+    let mut encoded = Zeroizing::new(core::mem::take(&mut *encoded).into_bytes());
     Ok(
         RuntimeHttpResponse::with_body(200, JSON_MEDIA_TYPE, core::mem::take(&mut *encoded))
             .with_cache_control("no-store"),

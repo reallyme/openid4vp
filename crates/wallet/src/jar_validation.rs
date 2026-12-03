@@ -320,5 +320,5 @@ fn validate_transport_wallet_nonce_bytes(
 }
 
 #[cfg(kani)]
-#[path = "jar_transport_binding_proofs.rs"]
+#[path = "jar_transport_binding_proof_tests.rs"]
 mod transport_binding_proofs;

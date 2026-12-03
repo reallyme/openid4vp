@@ -1,0 +1,305 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+name: Rust checks
+on:
+  workflow_call:
+    outputs:
+      verified_sha:
+        value: ${{ jobs.verified.outputs.verified_sha }}
+permissions:
+  contents: read
+jobs:
+  semver:
+    name: Public API semver
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout OpenID4VP
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+
+      # cargo-semver-checks consumes rustdoc JSON, whose schema follows the
+      # compiler. Pin both so an upstream release cannot silently change this
+      # release gate.
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: 1.100.1
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-bin: false
+
+      - name: Install cargo-semver-checks
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: cargo-semver-checks@0.52.0
+
+      - name: Check public crate versions against crates.io
+        run: node scripts/check-published-semver.mjs
+
+  rust:
+    name: Rust workspace
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout OpenID4VP
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+
+      - name: Install ripgrep
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: ripgrep@16.0.0
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-bin: false
+
+      - name: Format
+        run: scripts/check-openid4vp-format.sh
+
+      - name: Rust source policy
+        run: scripts/check-rust-source-policy.sh
+
+      - name: Published dependency graph
+        run: node scripts/check-published-dependency-resolution.mjs
+
+      - name: SDK facade inventory
+        run: node scripts/check-sdk-facade-inventory.mjs
+
+      - name: ZK abstraction boundary
+        run: scripts/check-zk-boundary-policy.sh
+
+      - name: Check default native adapter features
+        run: |
+          cargo check --locked -p reallyme-openid4vp-wallet
+          cargo check --locked -p reallyme-openid4vp-verifier
+          cargo check --locked -p reallyme-openid4vp-http
+
+      - name: Clippy
+        run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+
+      - name: Rust binary packaging policy
+        run: scripts/check-rust-packaging.sh
+
+      - name: Proto-first boundary policy
+        run: node scripts/check-proto-first-boundaries.mjs
+
+      - name: Rust package inspection
+        run: node scripts/publish-crates-in-order.mjs inspect
+
+      - name: Test on the release toolchain
+        run: cargo +1.100.1 test --locked --workspace --all-features
+
+      - name: Build documentation
+        env:
+          RUSTDOCFLAGS: -Dwarnings
+        run: cargo doc --locked --workspace --no-deps --all-features
+
+      - name: Install the pinned release protobuf runtime
+        run: bash scripts/setup-release-protobuf.sh
+
+      - name: Test repository policy and release scripts
+        run: node --test scripts/*.test.mjs
+
+      - name: Test conformance runner boundaries
+        shell: bash
+        run: |
+          runner_venv="${RUNNER_TEMP}/openid4vp-conformance-tests"
+          python3 -m venv "$runner_venv"
+          "$runner_venv/bin/python" -m pip install \
+            --disable-pip-version-check --no-input --only-binary=:all: --require-hashes \
+            -r conformance/scripts/oidf-runner-requirements.lock
+          "$runner_venv/bin/python" -m pip check
+          "$runner_venv/bin/python" -m unittest discover -s conformance/scripts -p 'test_*.py'
+
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: cargo-deny@0.22.2
+          fallback: none
+          checksum: true
+
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: cargo-audit@0.23.0
+
+      - name: Check locked dependencies
+        run: cargo +1.100.1 deny --locked --workspace --all-features --config deny.toml check advisories licenses sources
+
+      - name: Check fuzz dependencies
+        run: cargo +1.100.1 deny --locked --manifest-path fuzz/Cargo.toml --config fuzz/deny.toml check advisories licenses sources
+
+      - name: Check dependency duplication
+        run: cargo +1.100.1 deny --locked --workspace --all-features --config deny.toml check bans
+
+      - name: Check fuzz dependency duplication
+        run: cargo +1.100.1 deny --locked --manifest-path fuzz/Cargo.toml --config fuzz/deny.toml check bans
+
+      - name: Audit every committed lockfile
+        run: scripts/audit_committed_lockfiles.sh
+
+  public-msrv:
+    name: Public crates MSRV 1.100
+    runs-on: ubuntu-24.04
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.0
+    steps:
+      - name: Checkout OpenID4VP
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust MSRV toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: 1.100.0
+
+      - name: Cache public-crate MSRV build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: public-msrv-1.100
+          cache-bin: false
+
+      - name: Test reallyme-openid4vp-proto at its declared MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-openid4vp-proto --all-features
+
+      - name: Test reallyme-openid4vp-dcql at its declared MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-openid4vp-dcql --all-features
+
+      - name: Test reallyme-openid4vp-types at its declared MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-openid4vp-types --all-features
+
+      - name: Test reallyme-openid4vp-dc-api at its declared MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-openid4vp-dc-api --all-features
+
+      - name: Test reallyme-openid4vp-formats at its declared MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-openid4vp-formats --all-features
+
+      - name: Test reallyme-openid4vp-wallet at its declared MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-openid4vp-wallet --all-features
+
+      - name: Test reallyme-openid4vp-profiles at its declared MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-openid4vp-profiles --all-features
+
+      - name: Test reallyme-openid4vp-verifier at its declared MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-openid4vp-verifier --all-features
+
+      - name: Test reallyme-openid4vp-http at its declared MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-openid4vp-http --all-features
+
+      - name: Test reallyme-openid4vp-proto-codec at its declared MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-openid4vp-proto-codec --all-features
+
+      - name: Test reallyme-openid4vp-runtime at its declared MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-openid4vp-runtime --all-features
+
+      - name: Test reallyme-openid4vp at its declared MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-openid4vp --all-features
+
+  wasm-composition:
+    name: Identity Wasm composition inputs
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout OpenID4VP
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain and Wasm target
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: 1.100.1
+          targets: wasm32-unknown-unknown
+
+      - name: Cache composed-Wasm inputs
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: wasm32-unknown-unknown
+          cache-bin: false
+
+      - name: Check Identity's composed-Wasm input crates
+        run: >-
+          cargo check --locked --target wasm32-unknown-unknown
+          --no-default-features --features wasm
+          -p reallyme-openid4vp-types
+          -p reallyme-openid4vp-dc-api
+          -p reallyme-openid4vp-formats
+          -p reallyme-openid4vp-verifier
+          -p reallyme-openid4vp-wallet
+          -p reallyme-openid4vp-proto-codec
+          -p reallyme-openid4vp-runtime
+          -p reallyme-openid4vp
+
+      - name: Check the Wasm facade with JOSE enabled
+        run: >-
+          cargo check --locked --target wasm32-unknown-unknown
+          --no-default-features --features wasm,jose
+          -p reallyme-openid4vp
+
+  mobile-composition:
+    name: Mobile native composition (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # iOS requires Apple's SDK, while cargo check for Android does not.
+          # Keeping Android off the capacity-constrained macOS arm64 pool also
+          # prevents a runner-allocation outage from failing both mobile gates.
+          - target: aarch64-apple-ios
+            runner: macos-15
+          - target: aarch64-linux-android
+            runner: ubuntu-24.04
+    steps:
+      - name: Checkout OpenID4VP
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain and mobile target
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+
+      - name: Check native facade for the mobile target
+        run: >-
+          cargo check --locked --target ${{ matrix.target }}
+          --no-default-features --features native
+          -p reallyme-openid4vp
+
+
+  verified:
+    name: Verify Rust results
+    runs-on: ubuntu-24.04
+    needs: [semver, rust, public-msrv, wasm-composition, mobile-composition]
+    outputs:
+      verified_sha: ${{ github.sha }}
+    steps:
+      - name: Require every Rust job
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: printf '%s' "$JOB_RESULTS" | jq -e 'all(.[]; .result == "success")'

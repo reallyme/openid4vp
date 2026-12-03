@@ -140,5 +140,5 @@ fn validate_base64url_segment(segment: &str) -> Result<(), RuntimeError> {
 }
 
 #[cfg(kani)]
-#[path = "direct_post_jwt_body_proofs.rs"]
+#[path = "direct_post_jwt_body_proof_tests.rs"]
 mod proofs;

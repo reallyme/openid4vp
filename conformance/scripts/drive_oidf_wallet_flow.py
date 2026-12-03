@@ -29,13 +29,26 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
 
+from google.protobuf import json_format
+
 import oidf_wallet_error_evidence
 import validate_oidf_runtime_endpoints
+from oidf_certification_contract import ContractFailure, OIDF_INSTANCE_ID_PATTERN, write_runner_result
+from wallet_control_proto import (
+    FLOW_DC_API,
+    FLOW_DIRECT_POST,
+    LAUNCH_COMPLETED,
+    WalletLaunchRequest,
+    decode_wallet_launch_record,
+    encode_wallet_browser_launch,
+    encode_wallet_launch,
+)
 
 
 DEFAULT_TIMEOUT_SECONDS = 7200.0
@@ -54,7 +67,6 @@ MAX_BROWSER_API_REQUESTS = 16
 MAX_JWS_SIGNATURES = 16
 MAX_EXPECTED_MODULES = 512
 MAX_BROWSER_HANDOFF_URI_BYTES = 8 * 1024
-MAX_HARNESS_SESSION_ID = (1 << 64) - 1
 # The OIDF verifier observes the callback asynchronously and allows 30 seconds.
 # Keep the browser alive long enough for cold Chromium startup and local TLS
 # negotiation while preserving headroom for the suite to record the callback.
@@ -62,7 +74,6 @@ HANDOFF_BROWSER_NAVIGATION_SECONDS = 20.0
 MIN_CONTROL_TOKEN_BYTES = 32
 MAX_CONTROL_TOKEN_BYTES = 4096
 PLAN_PAGE_SIZE = 200
-TEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 RESULT_FILENAME = "oidf-wallet-flow-driver.json"
 STATUS_WAITING = "WAITING"
 SUPPORTED_BROWSER_PROTOCOLS = frozenset(
@@ -196,14 +207,17 @@ def main() -> int:
         return 0
     except DriverFailure as error:
         result_file = config.result_file if config is not None else default_result_file()
-        write_result(
-            result_file,
-            "failed",
-            error.reason,
-            error.triggered_modules,
-            config.profile_id if config is not None else None,
-            error.plan_instance_id,
-        )
+        try:
+            write_result(
+                result_file,
+                "failed",
+                error.reason,
+                error.triggered_modules,
+                config.profile_id if config is not None else None,
+                error.plan_instance_id,
+            )
+        except DriverFailure as report_error:
+            print(report_error.reason, file=sys.stderr)
         print(error.reason, file=sys.stderr)
         return 2
 
@@ -312,7 +326,7 @@ def validate_config(config: DriverConfig) -> None:
     if config.module_id is None and (config.plan_id is None or config.alias is None):
         raise DriverFailure("missing_oidf_plan_scope")
     for identifier in (config.module_id, config.plan_id, config.alias, config.profile_id):
-        if identifier is not None and TEST_ID_PATTERN.fullmatch(identifier) is None:
+        if identifier is not None and OIDF_INSTANCE_ID_PATTERN.fullmatch(identifier) is None:
             raise DriverFailure("invalid_oidf_plan_scope")
     if config.module_id is None:
         if (
@@ -490,7 +504,7 @@ def fetch_scoped_plan(config: DriverConfig) -> PlanScope | None:
     if len(plans) != 1:
         raise DriverFailure("oidf_plan_not_unique")
     plan_instance_id = string_value(plans[0].get("_id"))
-    if plan_instance_id is None or TEST_ID_PATTERN.fullmatch(plan_instance_id) is None:
+    if plan_instance_id is None or OIDF_INSTANCE_ID_PATTERN.fullmatch(plan_instance_id) is None:
         raise DriverFailure("invalid_oidf_plan_response")
     module_ids: list[str] = []
     modules = plans[0].get("modules")
@@ -500,7 +514,7 @@ def fetch_scoped_plan(config: DriverConfig) -> PlanScope | None:
         if not isinstance(module, dict) or not isinstance(module.get("instances"), list):
             continue
         for item in module["instances"]:
-            if isinstance(item, str) and TEST_ID_PATTERN.fullmatch(item) is not None:
+            if isinstance(item, str) and OIDF_INSTANCE_ID_PATTERN.fullmatch(item) is not None:
                 module_ids.append(item)
     return PlanScope(plan_instance_id, tuple(module_ids))
 
@@ -675,13 +689,7 @@ def call_wallet_harness(
         submit_url = launch.submit_url
         if request_payload is None or submit_url is None:
             raise DriverFailure("invalid_oidf_browser_api_request")
-        body = json.dumps(
-            {
-                "browser_api_request": request_payload,
-                "submit_url": submit_url,
-            },
-            separators=(",", ":"),
-        ).encode("utf-8")
+        body = encode_wallet_browser_launch(request_payload, submit_url)
         request = urllib.request.Request(
             endpoint,
             data=body,
@@ -701,10 +709,9 @@ def call_wallet_harness(
     if authorization_request is None:
         raise DriverFailure("invalid_oidf_authorization_request")
     if method == "POST":
-        body = json.dumps(
-            {"authorization_request": authorization_request},
-            separators=(",", ":"),
-        ).encode("utf-8")
+        body = encode_wallet_launch(
+            WalletLaunchRequest(authorization_request=authorization_request)
+        )
         request = urllib.request.Request(
             endpoint,
             data=body,
@@ -754,36 +761,25 @@ def parse_wallet_harness_response(
     config: DriverConfig,
 ) -> str | None:
     payload = decode_json(response, "wallet_harness_invalid_response")
-    if not isinstance(payload, dict) or set(payload) != {
-        "session_id",
-        "status",
-        "transport",
-        "flow",
-    }:
-        raise DriverFailure("wallet_harness_invalid_response")
-    session_id = payload.get("session_id")
+    try:
+        record = decode_wallet_launch_record(payload)
+    except json_format.ParseError:
+        raise DriverFailure("wallet_harness_invalid_response") from None
     if (
-        not isinstance(session_id, int)
-        or isinstance(session_id, bool)
-        or session_id < 0
-        or session_id > MAX_HARNESS_SESSION_ID
-        or payload.get("status") != "completed"
-        or not isinstance(payload.get("transport"), dict)
+        not record.HasField("session_id")
+        or record.status != LAUNCH_COMPLETED
+        or not record.HasField("transport")
+        or not record.HasField("flow")
+        or record.HasField("failure_reason")
+        or record.flow.status not in {FLOW_DIRECT_POST, FLOW_DC_API}
     ):
         raise DriverFailure("wallet_harness_invalid_response")
-    flow = payload.get("flow")
-    if not isinstance(flow, dict) or not set(flow).issubset({"status", "redirect_uri"}):
-        raise DriverFailure("wallet_harness_invalid_response")
-    flow_status = flow.get("status")
-    if flow_status not in {"direct_post_jwt_submitted", "dc_api_jwt_submitted"}:
-        raise DriverFailure("wallet_harness_invalid_response")
-    redirect_uri = flow.get("redirect_uri")
-    if redirect_uri is None:
+    if not record.flow.HasField("redirect_uri"):
         return None
-    if flow_status != "direct_post_jwt_submitted" or not isinstance(redirect_uri, str):
+    if record.flow.status != FLOW_DIRECT_POST:
         raise DriverFailure("wallet_harness_invalid_response")
-    validate_browser_handoff_uri(redirect_uri, config)
-    return redirect_uri
+    validate_browser_handoff_uri(record.flow.redirect_uri, config)
+    return record.flow.redirect_uri
 
 
 def validate_browser_handoff_uri(uri: str, config: DriverConfig) -> None:
@@ -1034,44 +1030,10 @@ def write_result(
     profile_id: str | None = None,
     plan_instance_id: str | None = None,
 ) -> None:
-    directory = os.path.dirname(path)
-    if directory != "":
-        os.makedirs(directory, exist_ok=True)
-    result = {
-        "status": status,
-        "reason": reason,
-        "triggered_modules": triggered,
-    }
-    if profile_id is not None:
-        result["profile_id"] = profile_id
-    if plan_instance_id is not None:
-        result["plan_instance_id"] = plan_instance_id
-    temporary_directory = directory if directory != "" else "."
-    descriptor = -1
-    temporary_path = ""
     try:
-        descriptor, temporary_path = tempfile.mkstemp(
-            dir=temporary_directory,
-            prefix=".oidf-wallet-flow-driver.",
-        )
-        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-            descriptor = -1
-            json.dump(result, handle, separators=(",", ":"))
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary_path, path)
-        temporary_path = ""
-    except OSError as exc:
-        raise DriverFailure("result_write_failed") from exc
-    finally:
-        if descriptor >= 0:
-            os.close(descriptor)
-        if temporary_path != "":
-            try:
-                os.unlink(temporary_path)
-            except OSError:
-                pass
+        write_runner_result(Path(path), status, reason, triggered, profile_id, plan_instance_id)
+    except ContractFailure as error:
+        raise DriverFailure(error.reason) from None
 
 
 if __name__ == "__main__":

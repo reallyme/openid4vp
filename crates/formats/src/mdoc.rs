@@ -14,10 +14,24 @@ use core::fmt;
 use reallyme_mdoc::{
     decode_issuer_signed_item, verify_mdoc_device_response_with_x5chain, IssuerNameSpaces,
     MdocCertificatePathValidation as SsiMdocCertificatePathValidation, MdocEnvelopeError,
-    MdocInvalidInputReason, VerifiedMdoc, VerifiedMdocDeviceResponse,
+    MdocInvalidInputReason, VerifiedMdocDeviceResponse,
 };
+use reallyme_openid4vp_dcql::CredentialQuery;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
 use zeroize::{Zeroize, ZeroizeOnDrop};
+
+#[path = "select_mdl_disclosures.rs"]
+mod mdl;
+#[path = "resolve_mdl_age.rs"]
+mod resolve_mdl_age;
+
+pub use mdl::{
+    matches_mdoc_claim_values, requests_mdl_age_claim, select_mdl_disclosures,
+    SelectedMdlDisclosures,
+};
+pub use reallyme_mdoc::{IssuerNamespaceSelection, VerifiedMdoc};
+pub use resolve_mdl_age::MdlAgeEvidence;
 
 /// Maximum decoded mdoc DeviceResponse size accepted by the SSI envelope.
 pub const MAX_MDOC_PRESENTATION_BYTES: usize = reallyme_mdoc::MAX_MDOC_CBOR_INPUT_BYTES;
@@ -215,6 +229,8 @@ pub enum MdocFormatErrorReason {
     SessionTranscriptMismatch,
     /// mdoc document type in the DeviceResponse does not match signed content.
     DocumentTypeMismatch,
+    /// The authenticated mdoc does not satisfy the retained DCQL query.
+    QueryMismatch,
     /// DeviceResponse or MobileSecurityObject was expired for the supplied time.
     Expired,
     /// The identity mdoc provider does not support the requested operation.
@@ -226,6 +242,34 @@ pub fn verify_mdoc_presentation(
     input: MdocPresentationVerificationInput<'_>,
     resolver: &(impl MdocIssuerCertificateResolver + ?Sized),
 ) -> Result<VerifiedMdocPresentation, MdocFormatError> {
+    let verified = authenticate_mdoc_presentation(input, resolver)?;
+    project_verified_presentation(&verified)
+}
+
+/// Verify one mDL DeviceResponse using the OpenID4VP draft age-selection rule.
+///
+/// Query evaluation consumes the authenticated envelope while it still owns
+/// the element values. The returned receipt exposes only the original element
+/// identifiers, just like ordinary mdoc verification.
+pub fn verify_mdoc_presentation_for_mdl_query(
+    input: MdocPresentationVerificationInput<'_>,
+    resolver: &(impl MdocIssuerCertificateResolver + ?Sized),
+    query: &CredentialQuery,
+) -> Result<VerifiedMdocPresentation, MdocFormatError> {
+    let verified = authenticate_mdoc_presentation(input, resolver)?;
+    let [document] = verified.verified_documents() else {
+        return Err(mdl::query_mismatch());
+    };
+    if !mdl::matches_mdl_query(document, query)? {
+        return Err(mdl::query_mismatch());
+    }
+    project_verified_presentation(&verified)
+}
+
+fn authenticate_mdoc_presentation(
+    input: MdocPresentationVerificationInput<'_>,
+    resolver: &(impl MdocIssuerCertificateResolver + ?Sized),
+) -> Result<VerifiedMdocDeviceResponse, MdocFormatError> {
     if input.device_response_cbor.is_empty() {
         return Err(MdocFormatError::new(
             MdocFormatErrorReason::InvalidDeviceResponse,
@@ -237,13 +281,13 @@ pub fn verify_mdoc_presentation(
         ));
     }
 
-    let verified = verify_mdoc_device_response_with_x5chain(
+    verify_mdoc_device_response_with_x5chain(
         input.device_response_cbor,
         |certificate_path_der, mso_signing_time_unix| {
             let validation = resolver
                 .validate_issuer_certificate_path(certificate_path_der, mso_signing_time_unix)?;
             Some(SsiMdocCertificatePathValidation {
-                public_key: validation.public_key,
+                public_key: validation.public_key.into(),
                 not_before_unix: validation.not_before_unix,
                 not_after_unix: validation.not_after_unix,
                 iaca_not_before_unix: validation.iaca_not_before_unix,
@@ -253,10 +297,14 @@ pub fn verify_mdoc_presentation(
         input.session_transcript_cbor,
         input.now_unix,
     )
-    .map_err(map_mdoc_envelope_error)?;
+    .map_err(map_mdoc_envelope_error)
+}
 
+fn project_verified_presentation(
+    verified: &VerifiedMdocDeviceResponse,
+) -> Result<VerifiedMdocPresentation, MdocFormatError> {
     let mut disclosed_claims = Vec::new();
-    let documents = verified_mdoc_documents(&verified);
+    let documents = verified_mdoc_documents(verified);
     for (document_index, document) in documents.iter().enumerate() {
         let Some(namespaces) = verified_mdoc_namespaces(document) else {
             continue;
@@ -338,6 +386,22 @@ fn map_mdoc_envelope_error(error: MdocEnvelopeError) -> MdocFormatError {
     // presentation without exposing backend details or widening this API.
     #[allow(unreachable_patterns)]
     let reason = match error {
+        // Preserve SSI's authored verification context when the lower-level
+        // COSE failure is wrapped, without exposing provider diagnostics.
+        MdocEnvelopeError::Upstream(failure) => match failure.context() {
+            IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_MDOC_INVALID_DEVICE_AUTH
+            | IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_MDOC_INVALID_DEVICE_AUTHENTICATION
+            | IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_MDOC_INVALID_DEVICE_NAMESPACES => {
+                MdocFormatErrorReason::InvalidDeviceAuthentication
+            }
+            IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_MDOC_INVALID_SESSION_TRANSCRIPT => {
+                MdocFormatErrorReason::SessionTranscriptMismatch
+            }
+            IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_UNSUPPORTED_FORMAT => {
+                MdocFormatErrorReason::UnsupportedOperation
+            }
+            _ => MdocFormatErrorReason::InvalidIssuerAuthentication,
+        },
         MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::DocTypeMismatch) => {
             MdocFormatErrorReason::DocumentTypeMismatch
         }

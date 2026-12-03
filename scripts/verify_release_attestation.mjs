@@ -8,6 +8,7 @@ import { appendFileSync, lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { encodeReleaseRecord, readReleaseRecord } from "./release-evidence-proto.mjs";
 
 const FULL_SHA_PATTERN = /^[0-9a-f]{40}$/u;
 const POSITIVE_INTEGER_PATTERN = /^[1-9][0-9]*$/u;
@@ -16,32 +17,15 @@ const REPOSITORY_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u;
 const VERSION_PATTERN = /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$/u;
 const PREFLIGHT_WORKFLOW = "crates-package-preflight.yml";
 const PREFLIGHT_PATH = `.github/workflows/${PREFLIGHT_WORKFLOW}`;
-const PREFLIGHT_TITLE = "Crates package preflight";
-const ATTESTATION_SCHEMA = "reallyme.openid4vp.crates_preflight.v4";
+const PREFLIGHT_TITLE = "Preflight crates";
+const ATTESTATION_SCHEMA = "reallyme.openid4vp.crates_preflight.v5";
 const DEFAULT_ATTESTATION_PATH = "release-attestation/crates-preflight.json";
 const DEFAULT_CRATE_DIRECTORY = "release-attestation/crates";
 const MAX_COMMAND_OUTPUT_BYTES = 1_048_576;
-const MAX_ATTESTATION_BYTES = 16_384;
+export const MAX_ARCHIVE_BYTES = 20 * 1024 * 1024;
 const MAX_WAIT_SECONDS = 7_200;
 const MAX_POLL_SECONDS = 300;
 const DEFAULT_POLL_SECONDS = 20;
-const ATTESTATION_KEYS = Object.freeze([
-  "crates",
-  "prerequisites",
-  "release_sha",
-  "repository",
-  "run_attempt",
-  "run_id",
-  "schema",
-  "version",
-  "workflow",
-]);
-const PREREQUISITE_KEYS = Object.freeze([
-  "ci",
-  "fuzz",
-  "protobuf_ci",
-  "secret_scan",
-]);
 const CRATE_DIGEST_PATTERN = /^[0-9a-f]{64}$/u;
 const PUBLIC_CRATE_FILES = Object.freeze([
   "reallyme-openid4vp-proto-{version}.crate",
@@ -120,40 +104,20 @@ const runJson = (arguments_, code) => {
 };
 
 export const readAttestation = (path) => {
-  let status;
-  let contents;
   try {
-    status = lstatSync(path);
-    if (
-      status.isSymbolicLink() ||
-      !status.isFile() ||
-      status.size === 0 ||
-      status.size > MAX_ATTESTATION_BYTES
-    ) {
-      fail("invalid-attestation-file");
-    }
-    contents = readFileSync(path, "utf8");
-  } catch (error) {
-    if (error instanceof ReleaseAttestationError) {
-      throw error;
-    }
-    fail("invalid-attestation-file");
-  }
-  try {
-    return JSON.parse(contents);
+    return readReleaseRecord("attestation", path);
   } catch {
-    fail("invalid-attestation-json");
+    fail("invalid-attestation-document");
   }
 };
 
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
-export const verifyAttestationDocument = (value, expected) => {
-  if (!isRecord(value)) {
-    fail("invalid-attestation-document");
-  }
-  const keys = Object.keys(value).sort();
-  if (keys.length !== ATTESTATION_KEYS.length || keys.some((key, index) => key !== ATTESTATION_KEYS[index])) {
+export const verifyAttestationDocument = (document, expected) => {
+  let value;
+  try {
+    value = JSON.parse(encodeReleaseRecord("attestation", document));
+  } catch {
     fail("invalid-attestation-document");
   }
   if (
@@ -170,14 +134,7 @@ export const verifyAttestationDocument = (value, expected) => {
   if (!Array.isArray(value.crates) || value.crates.length !== PUBLIC_CRATE_FILES.length) {
     fail("invalid-crate-attestation");
   }
-  if (
-    !isRecord(value.prerequisites) ||
-    Object.keys(value.prerequisites).sort().join(",") !== PREREQUISITE_KEYS.join(",") ||
-    PREREQUISITE_KEYS.some(
-      (key) =>
-        !Number.isSafeInteger(value.prerequisites[key]) || value.prerequisites[key] < 1,
-    )
-  ) {
+  if (Object.values(value.prerequisites).some((id) => id < 1)) {
     fail("invalid-prerequisite-attestation");
   }
   const expectedFiles = PUBLIC_CRATE_FILES.map((file) =>
@@ -185,13 +142,9 @@ export const verifyAttestationDocument = (value, expected) => {
   );
   for (const [index, crate] of value.crates.entries()) {
     if (
-      !isRecord(crate) ||
-      Object.keys(crate).sort().join(",") !== "file,sha256,size" ||
       crate.file !== expectedFiles[index] ||
-      typeof crate.sha256 !== "string" ||
       !CRATE_DIGEST_PATTERN.test(crate.sha256) ||
-      !Number.isSafeInteger(crate.size) ||
-      crate.size < 1
+      crate.size < 1 || crate.size > MAX_ARCHIVE_BYTES
     ) {
       fail("invalid-crate-attestation");
     }
@@ -316,7 +269,7 @@ export const selectLatestPreflightRun = (value, expected) => {
   if (latest === undefined) {
     fail("missing-preflight-run");
   }
-  const expectedTitle = `${PREFLIGHT_TITLE} ${expected.releaseVersion} @ ${expected.releaseSha}`;
+  const expectedTitle = `${PREFLIGHT_TITLE} ${expected.releaseVersion} ${expected.releaseSha}`;
   if (latest.displayTitle !== expectedTitle) {
     fail("preflight-version-mismatch");
   }

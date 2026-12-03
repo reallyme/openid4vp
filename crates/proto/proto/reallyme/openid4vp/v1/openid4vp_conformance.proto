@@ -1,0 +1,82 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.openid4vp.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.openid4vp.v1";
+option swift_prefix = "ReallyMeOpenID4VP";
+
+enum ConformanceVectorExpectation {
+  CONFORMANCE_VECTOR_EXPECTATION_UNSPECIFIED = 0;
+  CONFORMANCE_VECTOR_EXPECTATION_ACCEPT = 1;
+  CONFORMANCE_VECTOR_EXPECTATION_REJECT = 2;
+}
+
+message ConformanceVector {
+  string id = 1;
+  string spec_section = 2 [json_name = "spec_section"];
+  string target = 3;
+  // Opaque protocol input, including intentionally malformed JSON or URIs.
+  optional string input = 4;
+  ConformanceVectorExpectation expected = 5;
+}
+
+message X509RequestBindingVectors {
+  string schema = 1;
+  repeated string normative_basis = 2 [json_name = "normative_basis"];
+  uint32 policy_version = 3 [json_name = "policy_version"];
+  repeated X509HashVector hash_cases = 4 [json_name = "hash_cases"];
+  repeated X509DnsVector dns_cases = 5 [json_name = "dns_cases"];
+  repeated X509EndpointVector endpoint_cases = 6 [json_name = "endpoint_cases"];
+}
+
+message X509HashVector {
+  string id = 1;
+  bytes leaf_der = 2 [json_name = "leaf_der_base64"];
+  string client_identifier = 3 [json_name = "client_identifier"];
+  optional bool matches = 4;
+}
+
+message X509DnsVector {
+  string id = 1;
+  string client_identifier = 2 [json_name = "client_identifier"];
+  string dns_san = 3 [json_name = "dns_san"];
+  optional bool matches = 4;
+}
+
+message X509EndpointVector {
+  string id = 1;
+  string endpoint = 2;
+  string dns_name = 3 [json_name = "dns_name"];
+  optional bool matches = 4;
+}
+
+// Evidence about handover models. The ISO mdoc payload retains its own format.
+message IsoTransportEvidence {
+  string schema = 1;
+  IsoEvidenceProducer producer = 2;
+  repeated IsoHandoverEvidence transports = 3;
+}
+
+message IsoEvidenceProducer {
+  string repository = 1;
+  string artifact = 2;
+}
+
+message IsoHandoverEvidence {
+  string iso_profile = 1 [json_name = "iso_profile"];
+  string flow = 2;
+  string rust_type = 3 [json_name = "rust_type"];
+  repeated IsoHandoverFieldEvidence fields = 4;
+  string payload_semantics = 5 [json_name = "payload_semantics"];
+}
+
+message IsoHandoverFieldEvidence {
+  string name = 1;
+  string encoding = 2;
+  string cardinality = 3;
+}

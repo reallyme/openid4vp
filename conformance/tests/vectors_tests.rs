@@ -7,54 +7,16 @@
 #![allow(clippy::expect_used)]
 
 use reallyme_openid4vp_conformance::{
-    parse_vectors, run_vector, ConformanceError, ConformanceResult, ConformanceVector,
-    ExpectedResult, VectorOutcome,
+    parse_vectors, run_vector, validate_strict_json, ConformanceError, ConformanceResult,
+    ConformanceVector, ExpectedResult, VectorOutcome,
 };
+use reallyme_openid4vp_proto::generated::proto::reallyme::openid4vp::v1::X509RequestBindingVectors;
 use reallyme_openid4vp_types::{CanonicalDnsName, ValidatedHttpsEndpoint};
-use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
 const MALICIOUS_JSON_VECTORS: &str = include_str!("../../vectors/openid4vp-malicious-json.json");
 const X509_BINDING_VECTORS: &str =
     include_str!("../../vectors/openid4vp-x509-request-binding.json");
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct X509BindingVectors {
-    schema: String,
-    normative_basis: Vec<String>,
-    policy_version: u32,
-    hash_cases: Vec<X509HashCase>,
-    dns_cases: Vec<X509DnsCase>,
-    endpoint_cases: Vec<EndpointCase>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct X509HashCase {
-    id: String,
-    leaf_der_base64: String,
-    client_identifier: String,
-    matches: bool,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct X509DnsCase {
-    id: String,
-    client_identifier: String,
-    dns_san: String,
-    matches: bool,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct EndpointCase {
-    id: String,
-    endpoint: String,
-    dns_name: String,
-    matches: bool,
-}
 
 #[test]
 fn malicious_json_vectors_match_implementation_behavior() -> ConformanceResult<()> {
@@ -79,42 +41,69 @@ fn malicious_json_vectors_match_implementation_behavior() -> ConformanceResult<(
 
 #[test]
 fn x509_request_binding_vectors_match_implementation() {
-    let vectors: X509BindingVectors =
+    validate_strict_json(X509_BINDING_VECTORS).expect("reviewed X.509 vectors use strict JSON");
+    let vectors: X509RequestBindingVectors =
         serde_json::from_str(X509_BINDING_VECTORS).expect("reviewed X.509 vectors parse");
     assert_eq!(
-        vectors.schema,
+        vectors.schema.as_ref(),
         "reallyme.openid4vp.x509_request_binding_vectors.v1"
     );
     assert_eq!(vectors.policy_version, 1);
     assert!(vectors.normative_basis.len() >= 4);
 
-    for case in vectors.hash_cases {
-        let leaf_der = reallyme_codec::base64::base64_to_bytes(&case.leaf_der_base64)
-            .expect("reviewed leaf DER base64");
-        let actual = reallyme_codec::base64url::bytes_to_base64url(&Sha256::digest(leaf_der));
+    assert!(!vectors.hash_cases.is_empty());
+    assert!(!vectors.dns_cases.is_empty());
+    assert!(!vectors.endpoint_cases.is_empty());
+    for case in &vectors.hash_cases {
+        assert!(!case.id.is_empty() && !case.client_identifier.is_empty());
+        assert!(!case.leaf_der.as_slice().is_empty());
+        let actual = reallyme_codec::base64url::bytes_to_base64url(&Sha256::digest(
+            case.leaf_der.as_slice(),
+        ));
         assert_eq!(
-            actual == case.client_identifier,
+            Some(actual == case.client_identifier.as_ref()),
             case.matches,
             "{}",
-            case.id
+            case.id.as_ref()
         );
     }
 
-    for case in vectors.dns_cases {
+    for case in &vectors.dns_cases {
+        assert!(
+            !case.id.is_empty() && !case.client_identifier.is_empty() && !case.dns_san.is_empty()
+        );
         let reference = CanonicalDnsName::parse_reference(&case.client_identifier);
         let san = CanonicalDnsName::parse_rfc5280_san(&case.dns_san);
         let actual = matches!((reference, san), (Ok(reference), Ok(san)) if reference == san);
-        assert_eq!(actual, case.matches, "{}", case.id);
+        assert_eq!(Some(actual), case.matches, "{}", case.id.as_ref());
     }
 
-    for case in vectors.endpoint_cases {
+    for case in &vectors.endpoint_cases {
+        assert!(!case.id.is_empty() && !case.endpoint.is_empty() && !case.dns_name.is_empty());
         let endpoint = ValidatedHttpsEndpoint::parse(&case.endpoint);
         let dns_name = CanonicalDnsName::parse_reference(&case.dns_name);
         let actual = matches!(
             (endpoint, dns_name),
             (Ok(endpoint), Ok(dns_name)) if endpoint.host_matches_dns_name(&dns_name)
         );
-        assert_eq!(actual, case.matches, "{}", case.id);
+        assert_eq!(Some(actual), case.matches, "{}", case.id.as_ref());
+    }
+}
+
+#[test]
+fn vector_parser_preserves_invalid_protocol_input_and_rejects_invalid_metadata() {
+    let valid = r#"[{"id":"one","spec_section":"section","target":"security::StrictJson","input":"{\"x\":1,\"x\":2}","expected":"reject"}]"#;
+    let parsed = parse_vectors(valid).expect("legacy fixture parses through the schema");
+    assert_eq!(parsed[0].input, r#"{"x":1,"x":2}"#);
+    for invalid in [
+        valid.replace("\"reject\"", "0"),
+        valid.replace("\"reject\"", "\"unrecognized\""),
+        valid.replace("\"id\":\"one\"", "\"extra\":\"one\""),
+        valid.replace("\"input\":", "\"payload\":"),
+        valid.replace("\"id\":\"one\"", "\"id\":\"one\",\"id\":\"two\""),
+        " ".repeat(1_048_577),
+    ] {
+        assert!(parse_vectors(&invalid).is_err());
     }
 }
 

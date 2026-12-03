@@ -1,10 +1,33 @@
 # Changelog
 
-## 0.3.1 (unreleased)
+## 0.4.0 (unreleased)
 
-- Upgrade the registry ZK API dependency to 0.3.2.
-- Upgrade the lockstep SSI dependency cohort to 0.6.2 and refresh the main and
-  fuzz lockfiles, dependency-policy checks, and release package versions.
+- Generate the release attestation, publication ledger, conformance vector
+  metadata, and ISO transport evidence contracts from protobuf. Retain the
+  existing JSON formats and opaque protocol test inputs.
+- Use protobuf contracts for OIDF runner results, profile policy, and CI
+  evidence. The Rust holder-binding JSON API uses ProtoJSON, including arrays
+  for audiences and base64 strings for transaction-data digests.
+- Share the verifier evidence export, certification index, and wallet conformance
+  launch contracts with the Python driver through generated protobuf descriptors.
+  Preserve the deployed control-plane JSON spellings. The Rust
+  `ProblemDetails` and `ProblemKind` serializers use canonical protobuf enum names.
+- Adopt Release Readiness 0.9.13 for shared CI and exact-source release receipts.
+- Use published SSI 0.8.0, JOSE 0.8.0, COSE 0.5.1, Codec 0.4.7, Crypto 0.5.1,
+  and ZK API 0.4.0. Wallet and verifier integrations use the backend-neutral
+  persona credential evidence interfaces from the ZK API.
+- Replace direct upstream Buffa dependencies and generators with ReallyMe
+  Buffa 0.1.3. Generate guarded owners and borrowed views natively, enforce
+  strict ProtoJSON, and retire the local post-generation hardener.
+- Raise the public-crate MSRV to Rust 1.100 and pin the maintainer toolchain
+  to 1.100.1. Public cryptographic dependency types follow the upgraded crates.
+- Refresh both Cargo lockfiles, OIDF Python hashes, reference-source pins,
+  workflow actions and build-tool pins. Mark changed upstream test mappings
+  for review without asserting unverified coverage.
+- Update the Jiff family to 1.1.0 and replace the yanked `pin-project-lite`
+  0.2.18 with 0.2.19 in the workspace lockfile.
+- Keep Kani harnesses in separate test source files and verify proof receipts
+  for complete harness execution and satisfied cover properties.
 
 ## 0.3.0
 

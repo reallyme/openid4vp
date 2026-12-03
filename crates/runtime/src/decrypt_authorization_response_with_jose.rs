@@ -75,7 +75,7 @@ impl SessionBoundJweContentEncryptionKeyResolver for SessionBoundDirectJweKeyRes
 }
 
 #[cfg(kani)]
-#[path = "direct_jwe_key_scope_proofs.rs"]
+#[path = "direct_jwe_key_scope_proof_tests.rs"]
 mod proofs;
 
 struct ContextualResolver<'a, R> {

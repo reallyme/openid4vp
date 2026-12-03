@@ -97,7 +97,7 @@ fn matches_vct<'a>(
 }
 
 #[cfg(kani)]
-#[path = "sd_jwt_metadata_proofs.rs"]
+#[path = "sd_jwt_metadata_proof_tests.rs"]
 mod proofs;
 
 fn generic_meta_matches(

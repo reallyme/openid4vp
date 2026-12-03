@@ -58,12 +58,12 @@ def evidence() -> dict[str, object]:
         "module_id": MODULE_ID,
         "module_name": MODULE_NAME,
         "decision": "accepted",
-        "reason_code": "authorization_response_accepted",
+        "reason_code": "runtime_accepted",
         "observations": [
             {
                 "kind": "authorization_response_validation",
                 "outcome": "accepted",
-                "reason_code": "credential_proofs_valid",
+                "reason_code": "runtime_accepted",
             }
         ],
     }
@@ -366,7 +366,7 @@ class CollectOidfVerifierEvidenceTests(unittest.TestCase):
                     frozenset(("PASSED",)),
                 ),
             )
-        self.assertEqual(caught.exception.reason, "evidence_reason_invalid")
+        self.assertEqual(caught.exception.reason, "evidence_record_shape_invalid")
 
     def test_rejects_duplicate_json_members_and_deep_nesting(self) -> None:
         with self.assertRaises(collector.EvidenceFailure):

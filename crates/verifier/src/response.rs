@@ -352,12 +352,12 @@ fn presentation_sha256(
 }
 
 #[cfg(kani)]
-#[path = "response_state_proofs.rs"]
+#[path = "response_state_proof_tests.rs"]
 mod state_proofs;
 
 #[cfg(kani)]
-#[path = "zk_transaction_data_proofs.rs"]
-mod zk_transaction_data_proofs;
+#[path = "zk_transaction_data_proof_tests.rs"]
+mod zk_transaction_data_proof_tests;
 
 #[cfg(test)]
 #[path = "response_tests.rs"]

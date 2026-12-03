@@ -1,6 +1,6 @@
 # reallyme-openid4vp-proto
 
-Generated message-only Buffa protobuf bindings for ReallyMe OpenID4VP.
+Generated message-only ReallyMe Buffa protobuf bindings for ReallyMe OpenID4VP.
 
 Generated code is committed so downstream SDKs can consume stable proto-first
 interfaces without running code generation during normal builds.
@@ -19,13 +19,19 @@ to share the same vectors without treating them as Rust package internals.
 Transport-neutral service declarations live in `openid4vp_service.proto`.
 This message-only crate provides no Connect runtime, dependency, or feature.
 
-Regenerate bindings from the repository root with:
+Install ReallyMe Buffa's runtime-matched generators and regenerate bindings
+from the repository root with:
 
 ```sh
-buf generate
-node scripts/harden-generated-openid4vp-proto.mjs
-cargo fmt --package reallyme-openid4vp-proto
+cargo install reallyme-protoc-gen-buffa --version '=0.1.3' --locked
+cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.3' --locked
+scripts/regenerate-openid4vp-proto.sh
 ```
+
+The native generator applies wiping scalar owners, guarded collections,
+borrowed views and strict ProtoJSON. See the repository's
+[hardening policy](../../scripts/proto-hardening/README.md) for ownership and
+boundary-validation guarantees.
 
 ## ZK artifact identities
 

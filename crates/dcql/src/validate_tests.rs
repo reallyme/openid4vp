@@ -162,7 +162,12 @@ fn accepts_every_registered_trusted_authority_type() -> Result<(), DcqlError> {
         let mut query = valid_query()?;
         query.credentials[0].trusted_authorities = Some(vec![crate::TrustedAuthorityQuery {
             authority_type: authority_type.to_owned(),
-            values: vec!["authority-1".to_owned()],
+            values: vec![if authority_type == "aki" {
+                "AQ"
+            } else {
+                "https://authority.example"
+            }
+            .to_owned()],
         }]);
 
         validate_query(&query)?;

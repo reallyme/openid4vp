@@ -59,11 +59,9 @@ const runFixture = ({ missingPackage, runAttempt = "1", symlinkPackage } = {}) =
       env: {
         ...process.env,
         CI_RUN_ID: "1001",
-        FUZZ_RUN_ID: "1002",
         GITHUB_REPOSITORY: "reallyme/openid4vp",
         GITHUB_RUN_ATTEMPT: runAttempt,
         GITHUB_RUN_ID: "2001",
-        PROTOBUF_CI_RUN_ID: "1003",
         RELEASE_SHA: "a".repeat(40),
         RELEASE_VERSION: version,
         SECRET_SCAN_RUN_ID: "1004",
@@ -77,14 +75,12 @@ const runFixture = ({ missingPackage, runAttempt = "1", symlinkPackage } = {}) =
   }
 };
 
-test("writes exact v4 evidence for the fixed public crate set and prerequisite runs", () => {
+test("writes exact v5 evidence for the fixed public crate set and prerequisite runs", () => {
   const { document, result } = runFixture();
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(document.schema, "reallyme.openid4vp.crates_preflight.v4");
+  assert.equal(document.schema, "reallyme.openid4vp.crates_preflight.v5");
   assert.deepEqual(document.prerequisites, {
     ci: 1001,
-    fuzz: 1002,
-    protobuf_ci: 1003,
     secret_scan: 1004,
   });
   assert.deepEqual(

@@ -23,11 +23,11 @@ impl VerifierRuntimeService {
         match self.try_build_digital_credential_request_options_body(request) {
             Ok(options) => pb::BuildDigitalCredentialRequestOptionsResponse {
                 options: MessageField::some(options),
-                ..Default::default()
+                problem: Default::default(),
             },
             Err(problem) => pb::BuildDigitalCredentialRequestOptionsResponse {
                 problem: MessageField::some(problem),
-                ..Default::default()
+                options: Default::default(),
             },
         }
     }
@@ -40,11 +40,11 @@ impl VerifierRuntimeService {
         match self.try_decode_dc_api_authorization_response_body(request) {
             Ok(response) => pb::DecodeDcApiAuthorizationResponseResponse {
                 response: MessageField::some(response),
-                ..Default::default()
+                problem: Default::default(),
             },
             Err(problem) => pb::DecodeDcApiAuthorizationResponseResponse {
                 problem: MessageField::some(problem),
-                ..Default::default()
+                response: Default::default(),
             },
         }
     }

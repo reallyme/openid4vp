@@ -66,5 +66,5 @@ fn invalid_holder_binding() -> SdJwtFormatError {
 mod tests;
 
 #[cfg(kani)]
-#[path = "transaction_data_algorithm_proofs.rs"]
+#[path = "transaction_data_algorithm_proof_tests.rs"]
 mod proofs;

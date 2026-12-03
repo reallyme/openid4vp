@@ -27,7 +27,7 @@ pub(crate) fn validate_transaction_data_binding(
     )
 }
 
-fn validate_ordered_transaction_digests<'a>(
+pub(crate) fn validate_ordered_transaction_digests<'a>(
     retained: impl IntoIterator<Item = (&'a str, TransactionDataHashAlgorithm, &'a [u8; 32])>,
     selected_query: &str,
     claimed_digests: &[[u8; 32]],
@@ -82,5 +82,5 @@ fn invalid_binding() -> VerifierError {
 }
 
 #[cfg(kani)]
-#[path = "transaction_data_binding_proofs.rs"]
+#[path = "transaction_data_binding_proof_tests.rs"]
 mod proofs;

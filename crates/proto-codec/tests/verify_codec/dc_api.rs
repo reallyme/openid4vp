@@ -65,7 +65,7 @@ fn rejects_dc_api_protocol_data_mismatch_in_proto() {
         .expect("test DC API request options are valid");
     let mut proto =
         digital_credential_request_options_to_proto(&options).expect("DC API options map");
-    proto.requests[0].protocol = "openid4vp-v1-signed".to_owned();
+    proto.requests.get_mut(0).expect("fixture has a request").protocol = "openid4vp-v1-signed".to_owned().into();
 
     proto_to_digital_credential_request_options(&proto)
         .expect_err("the protocol identifier must agree with the protobuf oneof");

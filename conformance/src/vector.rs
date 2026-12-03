@@ -4,11 +4,8 @@
 
 //! Machine-readable OpenID4VP conformance vector types.
 
-use serde::{Deserialize, Serialize};
-
 /// Expected result for a vector case.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExpectedResult {
     /// Vector must be accepted.
     Accept,
@@ -17,7 +14,7 @@ pub enum ExpectedResult {
 }
 
 /// One conformance vector case.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConformanceVector {
     /// Stable vector identifier.
     pub id: String,

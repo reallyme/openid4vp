@@ -108,11 +108,9 @@ test("rejects malformed GitHub workflow responses", () => {
 
 test("serializes prerequisite workflow run IDs in the fixed attestation mapping", () => {
   assert.equal(
-    formatRequiredCiOutputs([{ id: 11 }, { id: 12 }, { id: 13 }, { id: 14 }]),
+    formatRequiredCiOutputs([{ id: 11 }, { id: 14 }]),
     [
       "ci_run_id=11",
-      "protobuf_ci_run_id=12",
-      "fuzz_run_id=13",
       "secret_scan_run_id=14",
     ].join("\n"),
   );

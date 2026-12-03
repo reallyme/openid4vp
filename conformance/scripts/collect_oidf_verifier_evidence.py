@@ -24,7 +24,21 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, NoReturn
 
+from google.protobuf import json_format
+
 import validate_oidf_runtime_endpoints
+from oidf_certification_contract import ContractFailure, read_matrix_document
+from control_proto_json import (
+    decode_projected_json,
+    encode_projected_json,
+    enum_for_label,
+    legacy_enum_name,
+)
+from verifier_control_proto import (
+    VerifierEvidenceContext,
+    VerifierEvidenceExport,
+    VerifierEvidenceIndex,
+)
 
 
 MAX_JSON_BYTES = 1024 * 1024
@@ -36,20 +50,15 @@ MAX_CONTROL_TOKEN_BYTES = 4096
 HTTP_TIMEOUT_SECONDS = 20.0
 PLAN_PAGE_SIZE = 200
 SAFE_IDENTIFIER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,191}$")
-SAFE_REASON = re.compile(r"^[a-z][a-z0-9_]{0,95}$")
 FINISHED_STATUS = "FINISHED"
 PASSED_RESULT = "PASSED"
 REVIEW_RESULT = "REVIEW"
-DECISIONS = frozenset(("accepted", "rejected"))
-OBSERVATION_KINDS = frozenset(
-    (
-        "authorization_response_validation",
-        "credential_proof_validation",
-        "request_object_retrieval",
-        "response_decryption",
-        "session_consumption",
-    )
-)
+EVIDENCE_SCHEMA_VERSION = 1
+DECISION_ENUM = VerifierEvidenceExport.DESCRIPTOR.fields_by_name["decision"].enum_type
+OBSERVATION_FIELDS = VerifierEvidenceExport.DESCRIPTOR.fields_by_name["observations"].message_type.fields_by_name
+OBSERVATION_KIND_ENUM = OBSERVATION_FIELDS["kind"].enum_type
+REASON_ENUM = OBSERVATION_FIELDS["reason_code"].enum_type
+INDEX_SUITE_ENUM = VerifierEvidenceIndex.DESCRIPTOR.fields_by_name["records"].message_type.fields_by_name["suite_result"].enum_type
 
 
 @dataclass(frozen=True)
@@ -118,10 +127,13 @@ def main() -> int:
     parser.add_argument("--alias", required=True)
     parser.add_argument("--started-after", required=True, type=float)
     parser.add_argument("--output-dir", required=True)
+    parser.add_argument("--print-plan-instance-id", action="store_true")
     args = parser.parse_args()
     try:
         config = read_config(args)
-        collect(config)
+        plan_instance_id = collect(config)
+        if args.print_plan_instance_id:
+            print(plan_instance_id)
         return 0
     except EvidenceFailure as error:
         print(error.reason, file=sys.stderr)
@@ -157,7 +169,7 @@ def read_config(args: argparse.Namespace) -> CollectorConfig:
     )
 
 
-def collect(config: CollectorConfig) -> None:
+def collect(config: CollectorConfig) -> str:
     expectations = read_expectations(config.matrix_path, config.profile_id)
     plan_evidence = fetch_module_instances(config, set(expectations))
     if config.output_directory.exists():
@@ -167,7 +179,12 @@ def collect(config: CollectorConfig) -> None:
     except OSError as error:
         raise EvidenceFailure("evidence_output_create_failed") from error
 
-    index_records: list[dict[str, object]] = []
+    index = VerifierEvidenceIndex(
+        schema_version=EVIDENCE_SCHEMA_VERSION,
+        profile_id=config.profile_id,
+        plan_id=config.plan_id,
+        plan_instance_id=plan_evidence.plan_instance_id,
+    )
     for instance in sorted(
         plan_evidence.module_instances, key=lambda value: value.module_name
     ):
@@ -179,32 +196,34 @@ def collect(config: CollectorConfig) -> None:
             info, instance, expectations[instance.module_name]
         )
         evidence = fetch_host_evidence(config, instance)
-        validate_evidence(evidence, config, instance, expectations[instance.module_name])
+        report = validate_evidence(evidence, config, instance, expectations[instance.module_name])
         filename = f"{instance.module_name}--{instance.module_id}.json"
-        encoded = canonical_json(evidence)
+        encoded = encode_projected_json(report)
         write_private_file(config.output_directory / filename, encoded)
-        index_records.append(
-            {
-                "file": filename,
-                "module_id": instance.module_id,
-                "module_name": instance.module_name,
-                "suite_result": suite_result,
-                "sha256": hashlib.sha256(encoded).hexdigest(),
-            }
+        result = enum_for_label(INDEX_SUITE_ENUM, suite_result.lower())
+        if result is None:
+            raise EvidenceFailure("evidence_module_result_invalid")
+        index.records.add(
+            file=filename,
+            module_id=instance.module_id,
+            module_name=instance.module_name,
+            suite_result=result.number,
+            sha256=hashlib.sha256(encoded).hexdigest(),
         )
-    index = {
-        "schema_version": 1,
-        "profile_id": config.profile_id,
-        "plan_id": config.plan_id,
-        "plan_instance_id": plan_evidence.plan_instance_id,
-        "module_count": len(index_records),
-        "records": index_records,
-    }
-    write_private_file(config.output_directory / "index.json", canonical_json(index))
+    index.module_count = len(index.records)
+    write_private_file(
+        config.output_directory / "index.json",
+        encode_projected_json(index, enum_label=lambda member: legacy_enum_name(member).upper()),
+    )
+    return index.plan_instance_id
+
 
 
 def read_expectations(path: Path, profile_id: str) -> dict[str, EvidenceExpectation]:
-    matrix = read_json_file(path, "evidence_matrix_invalid")
+    try:
+        matrix, _ = read_matrix_document(path)
+    except ContractFailure:
+        raise EvidenceFailure("evidence_matrix_invalid") from None
     profiles = matrix.get("profiles")
     if not isinstance(profiles, list):
         raise EvidenceFailure("evidence_matrix_invalid")
@@ -238,7 +257,9 @@ def read_expectations(path: Path, profile_id: str) -> dict[str, EvidenceExpectat
         decision = raw.get("decision")
         kind = raw.get("observation_kind")
         minimum = raw.get("minimum_observations")
-        if decision not in DECISIONS or kind not in OBSERVATION_KINDS:
+        if not enum_matches_label(DECISION_ENUM, decision) or not enum_matches_label(
+            OBSERVATION_KIND_ENUM, kind
+        ):
             raise EvidenceFailure("evidence_expectations_invalid")
         if not isinstance(minimum, int) or isinstance(minimum, bool) or minimum < 1:
             raise EvidenceFailure("evidence_expectations_invalid")
@@ -359,14 +380,13 @@ def validate_finished_module(
 def fetch_host_evidence(
     config: CollectorConfig, instance: ModuleInstance
 ) -> dict[str, Any]:
-    payload = canonical_json(
-        {
-            "plan_id": config.plan_id,
-            "profile_id": config.profile_id,
-            "module_id": instance.module_id,
-            "module_name": instance.module_name,
-        }
+    query = VerifierEvidenceContext(
+        plan_id=config.plan_id,
+        profile_id=config.profile_id,
+        module_id=instance.module_id,
+        module_name=instance.module_name,
     )
+    payload = encode_projected_json(query)
     headers = {
         "Accept": "application/json",
         "Authorization": f"Bearer {config.evidence_token}",
@@ -386,57 +406,56 @@ def validate_evidence(
     config: CollectorConfig,
     instance: ModuleInstance,
     expectation: EvidenceExpectation,
-) -> None:
-    if set(evidence) != {
-        "schema_version",
-        "plan_id",
-        "profile_id",
-        "module_id",
-        "module_name",
-        "decision",
-        "reason_code",
-        "observations",
-    }:
-        raise EvidenceFailure("evidence_record_shape_invalid")
+) -> VerifierEvidenceExport:
+    try:
+        report = decode_projected_json(evidence, VerifierEvidenceExport())
+    except json_format.ParseError:
+        raise EvidenceFailure("evidence_record_shape_invalid") from None
     if (
-        evidence.get("schema_version") != 1
-        or evidence.get("plan_id") != config.plan_id
-        or evidence.get("profile_id") != config.profile_id
-        or evidence.get("module_id") != instance.module_id
-        or evidence.get("module_name") != instance.module_name
+        report.schema_version != EVIDENCE_SCHEMA_VERSION
+        or report.plan_id != config.plan_id
+        or report.profile_id != config.profile_id
+        or report.module_id != instance.module_id
+        or report.module_name != instance.module_name
     ):
         raise EvidenceFailure("evidence_record_binding_mismatch")
-    if evidence.get("decision") != expectation.decision:
+    decision = enum_for_label(DECISION_ENUM, expectation.decision)
+    if decision is None or report.decision != decision.number:
         raise EvidenceFailure("evidence_record_decision_mismatch")
-    validate_reason(evidence.get("reason_code"))
-    observations = evidence.get("observations")
-    if (
-        not isinstance(observations, list)
-        or not observations
-        or len(observations) > MAX_OBSERVATIONS
-    ):
+    validate_reason(report.reason_code, report.decision)
+    if not 1 <= len(report.observations) <= MAX_OBSERVATIONS:
         raise EvidenceFailure("evidence_observations_invalid")
+    expected_kind = enum_for_label(OBSERVATION_KIND_ENUM, expectation.observation_kind)
+    if expected_kind is None:
+        raise EvidenceFailure("evidence_expectations_invalid")
     matching = 0
-    for observation in observations:
-        if not isinstance(observation, dict) or set(observation) != {
-            "kind",
-            "outcome",
-            "reason_code",
-        }:
+    for observation in report.observations:
+        if (
+            observation.kind == 0
+            or observation.kind not in OBSERVATION_KIND_ENUM.values_by_number
+            or observation.outcome == 0
+            or observation.outcome not in DECISION_ENUM.values_by_number
+        ):
             raise EvidenceFailure("evidence_observations_invalid")
-        kind = observation.get("kind")
-        outcome = observation.get("outcome")
-        if kind not in OBSERVATION_KINDS or outcome not in DECISIONS:
-            raise EvidenceFailure("evidence_observations_invalid")
-        validate_reason(observation.get("reason_code"))
-        if kind == expectation.observation_kind and outcome == expectation.decision:
+        validate_reason(observation.reason_code, observation.outcome)
+        if observation.kind == expected_kind.number and observation.outcome == decision.number:
             matching += 1
     if matching < expectation.minimum_observations:
         raise EvidenceFailure("evidence_required_observation_missing")
+    return report
 
 
-def validate_reason(value: object) -> None:
-    if not isinstance(value, str) or SAFE_REASON.fullmatch(value) is None:
+def enum_matches_label(enum, label: object) -> bool:
+    value = enum_for_label(enum, label)
+    return value is not None and value.number != 0
+
+
+def validate_reason(reason: int, outcome: int) -> None:
+    value = DECISION_ENUM.values_by_number.get(outcome)
+    expected = None if value is None else enum_for_label(
+        REASON_ENUM, "runtime_" + legacy_enum_name(value)
+    )
+    if expected is None or reason != expected.number:
         raise EvidenceFailure("evidence_reason_invalid")
 
 
@@ -473,19 +492,6 @@ def read_json_response(
         raise EvidenceFailure(reason) from error
     if len(raw) > MAX_JSON_BYTES:
         raise EvidenceFailure("evidence_response_too_large")
-    value = decode_json(raw, reason)
-    if not isinstance(value, dict):
-        raise EvidenceFailure(reason)
-    return value
-
-
-def read_json_file(path: Path, reason: str) -> dict[str, Any]:
-    try:
-        if path.is_symlink() or path.stat().st_size > MAX_JSON_BYTES:
-            raise EvidenceFailure(reason)
-        raw = path.read_bytes()
-    except OSError as error:
-        raise EvidenceFailure(reason) from error
     value = decode_json(raw, reason)
     if not isinstance(value, dict):
         raise EvidenceFailure(reason)
@@ -530,13 +536,6 @@ def ensure_bounded_json(value: object) -> None:
             stack.extend((child, depth + 1) for child in current.values())
         elif isinstance(current, list):
             stack.extend((child, depth + 1) for child in current)
-
-
-def canonical_json(value: object) -> bytes:
-    return (
-        json.dumps(value, ensure_ascii=True, separators=(",", ":"), sort_keys=True)
-        + "\n"
-    ).encode("utf-8")
 
 
 def write_private_file(path: Path, contents: bytes) -> None:

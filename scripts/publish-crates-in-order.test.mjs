@@ -40,10 +40,10 @@ function runFixture({
   mode = "publish",
   registryToken = "test-placeholder",
   reorderIndependent = false,
-  rustVersion = "1.99",
+  rustVersion = "1.100",
   scenario = "success",
-  requirement = "^0.3.1",
-  version = "0.3.1",
+  requirement = "^0.4.0",
+  version = "0.4.0",
 } = {}) {
   const directory = mkdtempSync(join(tmpdir(), "openid4vp-publish-test-"));
   try {
@@ -255,7 +255,7 @@ function runFixture({
       writeFileSync(join(reviewedDirectory, `${name}-${version}.crate`), `archive-${name}`);
     }
     writeFileSync(attestationPath, JSON.stringify({
-      schema: "reallyme.openid4vp.crates_preflight.v4",
+      schema: "reallyme.openid4vp.crates_preflight.v5",
       crates: packageNames.map((name) => ({
         file: `${name}-${version}.crate`,
         sha256: corruptChecksum
@@ -265,8 +265,6 @@ function runFixture({
       })),
       prerequisites: {
         ci: 1001,
-        fuzz: 1002,
-        protobuf_ci: 1003,
         secret_scan: 1004,
       },
       repository: "reallyme/openid4vp",
@@ -276,14 +274,16 @@ function runFixture({
       release_sha: "a".repeat(40),
       version,
     }));
-    // Intercept every child process: these tests must never invoke Cargo,
-    // access a registry, publish a crate, or perform real retry waits.
+    // Only the local protobuf adapter may run. Cargo, registry access, and
+    // retry waits stay simulated throughout the publication tests.
     writeFileSync(preload, `
 import childProcess from "node:child_process";
 import { syncBuiltinESMExports } from "node:module";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 const calls = [];
+const releaseAdapter = ${JSON.stringify(fileURLToPath(new URL("../conformance/scripts/release_evidence_proto.py", import.meta.url)))};
+const realSpawn = childProcess.spawnSync;
 const scenario = ${JSON.stringify(scenario)};
 let attempts = 0;
 let delayedIndexChecks = scenario === "index-lag" ? 1 : 0;
@@ -298,7 +298,12 @@ Atomics.wait = (_array, _index, _value, delay) => {
   writeFileSync(${JSON.stringify(callsPath)}, JSON.stringify(calls));
   return "timed-out";
 };
-childProcess.spawnSync = (command, args) => {
+childProcess.spawnSync = (command, args, options) => {
+  if (
+    command === (process.env.OPENID4VP_RELEASE_PYTHON ?? "python3") &&
+    args.length === 5 && args[0] === "-E" && args[1] === "-s" && args[2] === "-B" &&
+    args[3] === releaseAdapter && ["attestation", "ledger"].includes(args[4])
+  ) return realSpawn(command, args, options);
   calls.push([command, ...args]);
   writeFileSync(${JSON.stringify(callsPath)}, JSON.stringify(calls));
   const ok = { status: 0, stdout: "", stderr: "" };
@@ -355,7 +360,7 @@ childProcess.spawnSync = (command, args) => {
       ...ok,
       status: 101,
       stderr: "failed to select a version for the requirement " +
-        String.fromCharCode(96) + "reallyme-openid4vp-dcql = ^0.3.1" +
+        String.fromCharCode(96) + "reallyme-openid4vp-dcql = ^0.4.0" +
         String.fromCharCode(96),
     };
   }
@@ -543,9 +548,9 @@ test("metadata enumeration cannot change the approved publish sequence", () => {
 
 test("zero-major caret requirements match Cargo compatibility boundaries", () => {
   for (const [requirement, accepted] of [
-    ["^0.3.1", true],
-    ["=0.3.1", true],
-    ["0.3.1", true],
+    ["^0.4.0", true],
+    ["=0.4.0", true],
+    ["0.4.0", true],
     ["^0.2.0", false],
     ["=0.2.1", false],
     ["0.2.1", false],
@@ -559,8 +564,8 @@ test("zero-major caret requirements match Cargo compatibility boundaries", () =>
     ["0.1.0", false],
     ["^0.0.1", false],
     ["^0.2.2", false],
-    ["^0.3.2", false],
-    ["^0.4.0", false],
+    ["^0.4.1", false],
+    ["^0.5.0", false],
     ["^0.1.0junk", false],
   ]) {
     const result = runFixture({ mode: "order", requirement });

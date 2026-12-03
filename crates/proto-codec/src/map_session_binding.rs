@@ -23,23 +23,21 @@ use crate::{convert::proto_to_response_mode, convert::response_mode_to_proto};
 pub fn request_binding_to_proto(binding: &RequestBinding) -> pb::RequestBinding {
     pb::RequestBinding {
         client_id: MessageField::some(client_identifier_to_proto(&binding.client_id)),
-        nonce: binding.nonce.clone(),
-        response_uri: binding.response_uri.clone(),
-        redirect_uri: binding.redirect_uri.clone(),
-        dc_api_origin: binding.dc_api_origin.clone(),
+        nonce: binding.nonce.clone().into(),
+        response_uri: binding.response_uri.clone().map(Into::into),
+        redirect_uri: binding.redirect_uri.clone().map(Into::into),
+        dc_api_origin: binding.dc_api_origin.clone().map(Into::into),
         expiry_unix: binding.expiry_unix,
         request_time_unix: binding.request_time_unix,
         transaction_data_bindings: binding
             .transaction_data_bindings
             .iter()
             .map(|binding| pb::TransactionDataBinding {
-                query_id: binding.query_id.as_str().to_owned(),
-                algorithm: transaction_data_hash_algorithm_to_proto(binding.algorithm),
-                digest: binding.digest.to_vec(),
-                __buffa_unknown_fields: Default::default(),
+                query_id: binding.query_id.as_str().to_owned().into(),
+                algorithm: transaction_data_hash_algorithm_to_proto(binding.algorithm).into(),
+                digest: binding.digest.to_vec().into(),
             })
             .collect(),
-        __buffa_unknown_fields: Default::default(),
     }
 }
 
@@ -60,10 +58,10 @@ pub fn proto_to_request_binding(
         .collect::<Result<Vec<_>, _>>()?;
     Ok(RequestBinding {
         client_id: proto_to_client_identifier(client_id)?,
-        nonce: binding.nonce.clone(),
-        response_uri: binding.response_uri.clone(),
-        redirect_uri: binding.redirect_uri.clone(),
-        dc_api_origin: binding.dc_api_origin.clone(),
+        nonce: binding.nonce.as_ref().to_owned(),
+        response_uri: binding.response_uri.as_deref().map(str::to_owned),
+        redirect_uri: binding.redirect_uri.as_deref().map(str::to_owned),
+        dc_api_origin: binding.dc_api_origin.as_deref().map(str::to_owned),
         expiry_unix: binding.expiry_unix,
         request_time_unix: binding.request_time_unix,
         transaction_data_bindings,
@@ -73,7 +71,7 @@ pub fn proto_to_request_binding(
 fn proto_to_transaction_data_binding(
     binding: &pb::TransactionDataBinding,
 ) -> Result<TransactionDataBinding, OpenId4VpProtoError> {
-    let algorithm = match binding.algorithm.as_str() {
+    let algorithm = match binding.algorithm.as_ref() {
         "sha-256" => TransactionDataHashAlgorithm::Sha256,
         _ => return Err(OpenId4VpProtoError::InvalidField),
     };
@@ -89,51 +87,14 @@ fn proto_to_transaction_data_binding(
 
 /// Map decoded holder-binding claims into the generated protobuf message.
 pub fn holder_binding_claims_to_proto(claims: &HolderBindingClaims) -> pb::HolderBindingClaims {
-    pb::HolderBindingClaims {
-        audience: claims.audience.clone(),
-        nonce: claims.nonce.clone(),
-        expiration_unix: claims.expiration_unix,
-        issued_at_unix: claims.issued_at_unix,
-        sd_hash: claims.sd_hash.clone(),
-        transaction_data_hashes: claims
-            .transaction_data_hashes
-            .iter()
-            .map(|hash| hash.to_vec())
-            .collect(),
-        transaction_data_hashes_alg: claims
-            .transaction_data_hashes_alg
-            .map(transaction_data_hash_algorithm_to_proto),
-        __buffa_unknown_fields: Default::default(),
-    }
+    claims.into()
 }
 
 /// Map generated holder-binding claims into the verifier model.
 pub fn proto_to_holder_binding_claims(
     claims: &pb::HolderBindingClaims,
 ) -> Result<HolderBindingClaims, OpenId4VpProtoError> {
-    let transaction_data_hashes = claims
-        .transaction_data_hashes
-        .iter()
-        .cloned()
-        .map(|hash| <[u8; 32]>::try_from(hash).map_err(|_| OpenId4VpProtoError::InvalidField))
-        .collect::<Result<Vec<_>, _>>()?;
-    let transaction_data_hashes_alg = match claims.transaction_data_hashes_alg.as_deref() {
-        None => None,
-        Some("sha-256") => Some(TransactionDataHashAlgorithm::Sha256),
-        Some(_) => return Err(OpenId4VpProtoError::InvalidField),
-    };
-    if transaction_data_hashes.is_empty() && transaction_data_hashes_alg.is_some() {
-        return Err(OpenId4VpProtoError::InvalidField);
-    }
-    Ok(HolderBindingClaims {
-        audience: claims.audience.clone(),
-        nonce: claims.nonce.clone(),
-        expiration_unix: claims.expiration_unix,
-        issued_at_unix: claims.issued_at_unix,
-        sd_hash: claims.sd_hash.clone(),
-        transaction_data_hashes,
-        transaction_data_hashes_alg,
-    })
+    HolderBindingClaims::try_from(claims).map_err(|_| OpenId4VpProtoError::InvalidField)
 }
 
 fn transaction_data_hash_algorithm_to_proto(algorithm: TransactionDataHashAlgorithm) -> String {
@@ -154,34 +115,39 @@ pub fn session_record_to_proto(
     let dcql_query_json = serialize_sensitive_json(&record.dcql_query, MAX_DCQL_JSON_BYTES)?;
     Ok(pb::SessionRecord {
         binding: MessageField::some(request_binding_to_proto(&record.binding)),
-        state: record.state.clone(),
-        dcql_query_json,
+        state: record.state.clone().map(Into::into),
+        dcql_query_json: dcql_query_json.into(),
         mdoc_session_transcript_cbor: record
             .mdoc_session_transcript
             .as_ref()
-            .map(|transcript| transcript.as_bytes().to_vec()),
+            .map(|transcript| transcript.as_bytes().to_vec())
+            .map(Into::into),
         mdoc_response_key_thumbprint_sha256: record
             .mdoc_session_transcript
             .as_ref()
             .and_then(|transcript| transcript.response_key_thumbprint_sha256())
-            .map(|thumbprint| thumbprint.to_vec()),
+            .map(|thumbprint| thumbprint.to_vec())
+            .map(Into::into),
         post_response_redirect_uri: record
             .post_response_redirect_uri
             .as_ref()
-            .map(|uri| uri.as_str().to_owned()),
+            .map(|uri| uri.as_str().to_owned())
+            .map(Into::into),
         response_mode: response_mode_to_proto(record.response_mode).into(),
         follow_back_requirement: record
             .follow_back_requirement
             .as_ref()
             .map(|requirement| {
                 MessageField::some(pb::FollowBackRequirement {
-                    browser_session_binding: requirement.browser_session().as_bytes().to_vec(),
+                    browser_session_binding: requirement
+                        .browser_session()
+                        .as_bytes()
+                        .to_vec()
+                        .into(),
                     expires_unix: requirement.expires_unix(),
-                    __buffa_unknown_fields: Default::default(),
                 })
             })
             .unwrap_or_default(),
-        __buffa_unknown_fields: Default::default(),
     })
 }
 
@@ -204,20 +170,23 @@ pub fn proto_to_session_record(
         })
         .transpose()?;
     let mdoc_session_transcript = match (
-        record.mdoc_session_transcript_cbor.clone(),
+        record.mdoc_session_transcript_cbor.as_ref(),
         response_key_thumbprint_sha256,
     ) {
         (Some(transcript), thumbprint) => Some(
-            RetainedMdocSessionTranscript::new_with_response_key_thumbprint(transcript, thumbprint)
-                .map_err(|_| OpenId4VpProtoError::InvalidField)?,
+            RetainedMdocSessionTranscript::new_with_response_key_thumbprint(
+                transcript.as_slice().to_vec(),
+                thumbprint,
+            )
+            .map_err(|_| OpenId4VpProtoError::InvalidField)?,
         ),
         (None, None) => None,
         (None, Some(_)) => return Err(OpenId4VpProtoError::InvalidField),
     };
     let post_response_redirect_uri = record
         .post_response_redirect_uri
-        .clone()
-        .map(PostResponseRedirectUri::parse)
+        .as_deref()
+        .map(|value| PostResponseRedirectUri::parse(value.to_owned()))
         .transpose()
         .map_err(|_| OpenId4VpProtoError::InvalidField)?;
     let follow_back_requirement = record
@@ -242,7 +211,7 @@ pub fn proto_to_session_record(
     )?;
     Ok(VerifierSessionRecord {
         binding: proto_to_request_binding(binding)?,
-        state: record.state.clone(),
+        state: record.state.as_deref().map(str::to_owned),
         dcql_query,
         response_mode: proto_to_response_mode(&record.response_mode)?,
         mdoc_session_transcript,

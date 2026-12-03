@@ -1,30 +1,23 @@
-# Generated Proto Hardening Core
+# Native protobuf hardening
 
-`core.mjs` owns the reusable Buffa post-generation transformations for
-sensitive `bytes`, optional `bytes`, `bytes` inside oneofs, generated views,
-owned views, and generated Debug output.
+`buf.gen.yaml` selects ReallyMe Buffa 0.1.3's native wipe-on-drop messages,
+guarded repeated collections, borrowed views, strict ProtoJSON and omitted
+unknown-field storage. `scripts/regenerate-openid4vp-proto.sh` runs the pinned
+generators in an isolated tree and copies their complete output. No local
+post-generation transformations are applied.
 
-Repository wrappers supply only absolute paths and an error prefix:
+`openid4vp-scalar-policy.mjs` classifies non-byte scalar fields for the shared
+release-policy check. Every string and byte field uses a wiping owner,
+including fields classified as public, because the enclosing messages must
+clear their complete allocations consistently.
 
-```js
-import { hardenGeneratedProto } from "./proto-hardening/core.mjs";
+`GuardedBytes` is a thin ProtoJSON element adapter around the published Crypto
+byte owner. Storage, wire decoding, JSON decoding, constant-time equality and
+redaction remain owned by that library. `SecretString` comes from the guarded
+well-known-type runtime. Owned views use Buffa's `GuardedOwnedView`, which owns
+and wipes its encoded backing storage.
 
-hardenGeneratedProto({
-  failurePrefix: "generated example proto hardening failed",
-  protoPath,
-  generatedPath,
-  oneofPath,
-  viewPath,
-  viewOneofPath,
-});
-```
-
-The source `.proto` is the sensitive-field policy: every message or oneof
-`bytes` field discovered there is hardened. Wrappers must point to fresh Buffa
-output and run exactly once after generation. Repository release checks should
-inspect the shared core, wrapper configuration, generated output, and generated
-security tests.
-
-Sibling repositories should consume a pinned copy or pinned upstream revision
-of `core.mjs`; they should not fork its transformation logic into a
-repository-specific script.
+The public codec sets bounded decoding and explicitly rejects unknown wire
+fields. Generated security tests cover redaction, clearing, malformed inputs,
+strict JSON and guarded view ownership. Native hardening is checked against
+the source schema by Release Readiness.

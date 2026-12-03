@@ -4,9 +4,9 @@
 
 use core::fmt;
 
-use reallyme_openid4vp_proto_codec::decode_bounded_json;
+use reallyme_openid4vp_proto::generated::proto::reallyme::openid4vp::v1 as pb;
+use reallyme_openid4vp_proto_codec::openid4vp_proto_from_json;
 use reallyme_openid4vp_types::JSON_MEDIA_TYPE;
-use serde::Deserialize;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::build_authorization_request_launch_response::authorization_request_launch_response;
@@ -62,16 +62,6 @@ impl Drop for AuthorizationRequestLaunchHttpRequest {
 }
 
 impl ZeroizeOnDrop for AuthorizationRequestLaunchHttpRequest {}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct AuthorizationRequestLaunchJson {
-    authorization_endpoint: String,
-    module_id: String,
-    plan_id: String,
-    profile_id: String,
-    module_name: String,
-}
 
 /// Host-owned planner for conformance verifier launch requests.
 ///
@@ -177,20 +167,24 @@ fn try_handle_authorization_request_launch_http(
 fn parse_launch_http_request(
     body: &[u8],
 ) -> Result<AuthorizationRequestLaunchHttpRequest, RuntimeError> {
-    let value: AuthorizationRequestLaunchJson =
-        decode_bounded_json(body, DEFAULT_MAX_LAUNCH_BODY_BYTES)
-            .map_err(|_| RuntimeError::new(RuntimeErrorReason::InvalidFormBody))?;
-    validate_required_launch_value(&value.authorization_endpoint)?;
-    validate_launch_identifier(&value.module_id)?;
-    validate_launch_identifier(&value.plan_id)?;
-    validate_launch_identifier(&value.profile_id)?;
-    validate_launch_identifier(&value.module_name)?;
+    if body.len() > DEFAULT_MAX_LAUNCH_BODY_BYTES {
+        return Err(RuntimeError::new(RuntimeErrorReason::BodyTooLarge));
+    }
+    let text = core::str::from_utf8(body)
+        .map_err(|_| RuntimeError::new(RuntimeErrorReason::InvalidFormBody))?;
+    let value = openid4vp_proto_from_json::<pb::VerifierLaunchRequest>(text)
+        .map_err(|_| RuntimeError::new(RuntimeErrorReason::InvalidFormBody))?;
+    validate_required_launch_value(value.authorization_endpoint.as_ref())?;
+    validate_launch_identifier(value.module_id.as_ref())?;
+    validate_launch_identifier(value.plan_id.as_ref())?;
+    validate_launch_identifier(value.profile_id.as_ref())?;
+    validate_launch_identifier(value.module_name.as_ref())?;
     Ok(AuthorizationRequestLaunchHttpRequest {
-        authorization_endpoint: value.authorization_endpoint,
-        module_id: value.module_id,
-        plan_id: value.plan_id,
-        profile_id: value.profile_id,
-        module_name: value.module_name,
+        authorization_endpoint: value.authorization_endpoint.as_ref().to_owned(),
+        module_id: value.module_id.as_ref().to_owned(),
+        plan_id: value.plan_id.as_ref().to_owned(),
+        profile_id: value.profile_id.as_ref().to_owned(),
+        module_name: value.module_name.as_ref().to_owned(),
     })
 }
 

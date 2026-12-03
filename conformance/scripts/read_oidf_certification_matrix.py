@@ -8,13 +8,13 @@
 from __future__ import annotations
 
 import argparse
-import json
 import re
 import sys
 from pathlib import Path
 from typing import Any
 
-MAX_MATRIX_BYTES = 2_000_000
+from oidf_certification_contract import ContractFailure, read_matrix_document
+
 SAFE_IDENTIFIER = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?")
 SAFE_COMMIT = re.compile(r"[0-9a-f]{40}")
 
@@ -30,6 +30,8 @@ def main() -> int:
     subparsers = parser.add_subparsers(dest="command", required=True)
     commit_parser = subparsers.add_parser("commit")
     commit_parser.add_argument("matrix")
+    inventory_parser = subparsers.add_parser("inventory")
+    inventory_parser.add_argument("matrix")
     profiles_parser = subparsers.add_parser("profiles")
     profiles_parser.add_argument("matrix")
     profiles_parser.add_argument("--role", required=True, choices=("verifier", "wallet"))
@@ -42,6 +44,8 @@ def main() -> int:
         matrix = read_matrix(Path(args.matrix))
         if args.command == "commit":
             print(read_commit(matrix))
+        elif args.command == "inventory":
+            verify_inventory(matrix)
         elif args.command == "profiles":
             write_profiles(
                 matrix,
@@ -60,25 +64,20 @@ def main() -> int:
 
 def read_matrix(path: Path) -> dict[str, Any]:
     try:
-        if path.is_symlink() or path.stat().st_size > MAX_MATRIX_BYTES:
-            raise MatrixFailure("matrix_file_rejected")
-        text = path.read_text(encoding="utf-8")
-        value = json.loads(
-            text,
-            object_pairs_hook=reject_duplicate_members,
-            parse_constant=reject_non_finite_number,
-        )
-    except (
-        OSError,
-        UnicodeError,
-        json.JSONDecodeError,
-        RecursionError,
-        MatrixFailure,
-    ) as error:
-        raise MatrixFailure("matrix_file_invalid") from error
-    if not isinstance(value, dict) or value.get("schema_version") != 1:
-        raise MatrixFailure("matrix_shape_invalid")
-    return value
+        policy, _ = read_matrix_document(path)
+        return policy
+    except ContractFailure as error:
+        reason = "matrix_shape_invalid" if error.reason == "matrix_shape_invalid" else "matrix_file_invalid"
+        raise MatrixFailure(reason) from None
+
+
+def verify_inventory(matrix: dict[str, Any]) -> None:
+    profiles = matrix.get("profiles", [])
+    identifiers = {safe_identifier(profile.get("id")) for profile in profiles}
+    verifier_count = sum(profile.get("role") == "verifier" for profile in profiles)
+    wallet_count = sum(profile.get("role") == "wallet" for profile in profiles)
+    if len(profiles) != 6 or len(identifiers) != 6 or verifier_count != 2 or wallet_count != 4:
+        raise MatrixFailure("matrix_inventory_invalid")
 
 
 def read_commit(matrix: dict[str, Any]) -> str:
@@ -207,19 +206,6 @@ def safe_expression(value: Any) -> str:
     ):
         raise MatrixFailure("matrix_expression_invalid")
     return value
-
-
-def reject_duplicate_members(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    result: dict[str, Any] = {}
-    for key, value in pairs:
-        if key in result:
-            raise MatrixFailure("json_duplicate_member")
-        result[key] = value
-    return result
-
-
-def reject_non_finite_number(_value: str) -> None:
-    raise MatrixFailure("matrix_non_finite_number")
 
 
 if __name__ == "__main__":

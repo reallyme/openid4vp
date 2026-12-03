@@ -4,10 +4,11 @@
 
 use core::fmt;
 
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use reallyme_openid4vp_dcql::QueryId;
+use reallyme_openid4vp_proto::generated::proto::reallyme::openid4vp::v1 as pb;
 use reallyme_openid4vp_types::TransactionDataHashAlgorithm;
 
 use crate::compare_secret::constant_time_bytes_eq;
@@ -21,10 +22,9 @@ const SHA256_DIGEST_BYTES: usize = 32;
 /// Signature verification and format-specific JWT parsing live in
 /// `reallyme/ssi` envelope crates and thin format adapters. The pure validator
 /// compares authenticated proof claims with the active verifier session.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct HolderBindingClaims {
     /// Audience values from the holder-binding proof.
-    #[serde(deserialize_with = "deserialize_audience")]
     pub audience: Vec<String>,
     /// Nonce from the holder-binding proof.
     pub nonce: String,
@@ -35,16 +35,14 @@ pub struct HolderBindingClaims {
     /// `exp` is represented as `0` to keep the FFI/proto shape stable.
     pub expiration_unix: u64,
     /// Optional issued-at time in Unix seconds.
-    #[serde(default)]
     pub issued_at_unix: u64,
     /// Optional SD-JWT KB-JWT `sd_hash` claim.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sd_hash: Option<String>,
-    /// Transaction-data digests extracted after holder-proof verification.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    /// Normalized transaction-data digests extracted after holder-proof verification.
+    /// Mdoc adapters obtain these through document-type-specific authenticated
+    /// DeviceNameSpaces processing; this does not define mdoc JWT wire claims.
     pub transaction_data_hashes: Vec<[u8; SHA256_DIGEST_BYTES]>,
     /// Explicit digest algorithm when the holder proof supplied it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transaction_data_hashes_alg: Option<TransactionDataHashAlgorithm>,
 }
 
@@ -192,25 +190,81 @@ pub(crate) fn expected_holder_binding_audience(binding: &RequestBinding) -> Stri
     )
 }
 
-fn deserialize_audience<'de, D>(deserializer: D) -> Result<Vec<String>, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    #[derive(Deserialize)]
-    #[serde(untagged)]
-    enum Audience {
-        One(String),
-        Many(Vec<String>),
+impl From<&HolderBindingClaims> for pb::HolderBindingClaims {
+    fn from(claims: &HolderBindingClaims) -> Self {
+        Self {
+            audience: claims
+                .audience
+                .iter()
+                .map(|value| value.as_str().into())
+                .collect(),
+            nonce: claims.nonce.as_str().into(),
+            expiration_unix: claims.expiration_unix,
+            issued_at_unix: claims.issued_at_unix,
+            sd_hash: claims.sd_hash.as_deref().map(Into::into),
+            transaction_data_hashes: claims
+                .transaction_data_hashes
+                .iter()
+                .map(|hash| hash.as_slice().to_vec().into())
+                .collect(),
+            transaction_data_hashes_alg: claims.transaction_data_hashes_alg.map(|algorithm| {
+                match algorithm {
+                    TransactionDataHashAlgorithm::Sha256 => "sha-256".into(),
+                }
+            }),
+        }
     }
+}
 
-    match Audience::deserialize(deserializer)? {
-        Audience::One(value) => Ok(vec![value]),
-        Audience::Many(values) => Ok(values),
+impl TryFrom<&pb::HolderBindingClaims> for HolderBindingClaims {
+    type Error = VerifierError;
+
+    fn try_from(claims: &pb::HolderBindingClaims) -> Result<Self, Self::Error> {
+        let invalid = || VerifierError::new(VerifierErrorReason::InvalidBinding);
+        let transaction_data_hashes_alg = match claims.transaction_data_hashes_alg.as_deref() {
+            None => None,
+            Some("sha-256") if !claims.transaction_data_hashes.is_empty() => {
+                Some(TransactionDataHashAlgorithm::Sha256)
+            }
+            Some(_) => return Err(invalid()),
+        };
+        let mut digests = Zeroizing::new(Vec::with_capacity(claims.transaction_data_hashes.len()));
+        for hash in &claims.transaction_data_hashes {
+            digests.push(
+                <[u8; SHA256_DIGEST_BYTES]>::try_from(hash.as_slice()).map_err(|_| invalid())?,
+            );
+        }
+        Ok(Self {
+            audience: claims
+                .audience
+                .iter()
+                .map(|value| value.as_ref().to_owned())
+                .collect(),
+            nonce: claims.nonce.as_ref().to_owned(),
+            expiration_unix: claims.expiration_unix,
+            issued_at_unix: claims.issued_at_unix,
+            sd_hash: claims.sd_hash.as_deref().map(str::to_owned),
+            transaction_data_hashes: core::mem::take(&mut *digests),
+            transaction_data_hashes_alg,
+        })
+    }
+}
+
+impl Serialize for HolderBindingClaims {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        pb::HolderBindingClaims::from(self).serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for HolderBindingClaims {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let claims = pb::HolderBindingClaims::deserialize(deserializer)?;
+        Self::try_from(&claims).map_err(serde::de::Error::custom)
     }
 }
 
 #[cfg(kani)]
-#[path = "holder_binding_proofs.rs"]
+#[path = "holder_binding_proof_tests.rs"]
 mod proofs;
 
 #[cfg(test)]

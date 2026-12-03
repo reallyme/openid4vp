@@ -180,5 +180,5 @@ fn validate_transcripts(
 }
 
 #[cfg(kani)]
-#[path = "mdoc_session_transcript_proofs.rs"]
+#[path = "mdoc_session_transcript_proof_tests.rs"]
 mod proofs;

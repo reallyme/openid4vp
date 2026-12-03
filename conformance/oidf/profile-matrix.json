@@ -4,9 +4,9 @@
   "protocol_profile": "OID4VP-1.0-FINAL+HAIP-1.0-FINAL",
   "suite": {
     "repository": "https://gitlab.com/openid/conformance-suite",
-    "commit": "23353b36957d6466010de767c812d2c91ed37638",
-    "describe": "release-v5.3.4",
-    "version": "5.3.4"
+    "commit": "246b2c14b8562012b02d0ac462d667fe49e1a937",
+    "describe": "release-v5.3.5",
+    "version": "5.3.5"
   },
   "result_policy_sources": {
     "oid4vp-1final-verifier-happy-flow": {

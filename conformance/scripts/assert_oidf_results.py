@@ -16,6 +16,8 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterable
 
+from oidf_certification_contract import ContractFailure, read_matrix_document
+
 MAX_JSON_BYTES = 16 * 1024 * 1024
 MAX_ZIP_BYTES = 128 * 1024 * 1024
 MAX_ZIP_MEMBER_BYTES = 16 * 1024 * 1024
@@ -89,7 +91,10 @@ def main() -> int:
 
 
 def load_expected_profile(matrix_path: Path, profile_id: str) -> ExpectedProfile:
-    matrix = read_json_file(matrix_path, MAX_JSON_BYTES, "matrix")
+    try:
+        matrix, _ = read_matrix_document(matrix_path)
+    except ContractFailure:
+        raise ResultFailure("matrix_invalid_shape") from None
     if not isinstance(matrix, dict) or matrix.get("schema_version") != 1:
         raise ResultFailure("matrix_invalid_shape")
     suite = matrix.get("suite")

@@ -27,9 +27,10 @@ pub use encode_message::{
     authorization_response_json_to_proto, authorization_response_proto_to_json,
     decode_authorization_request, decode_authorization_request_proto,
     decode_authorization_response, decode_authorization_response_proto,
-    decode_hosted_request_object_proto, decode_session_record, encode_authorization_request,
-    encode_authorization_request_proto, encode_authorization_response,
-    encode_authorization_response_proto, encode_hosted_request_object_proto, encode_session_record,
+    decode_hosted_request_object_proto, decode_session_record, decode_verifier_snapshot,
+    encode_authorization_request, encode_authorization_request_proto,
+    encode_authorization_response, encode_authorization_response_proto,
+    encode_hosted_request_object_proto, encode_session_record, encode_verifier_snapshot,
     openid4vp_proto_from_json, openid4vp_proto_to_json, OpenId4VpProtoJson,
     MAX_OPENID4VP_PROTO_JSON_BYTES, MAX_OPENID4VP_PROTO_MESSAGE_BYTES,
 };
@@ -71,6 +72,10 @@ pub use operation::{
 };
 pub use report_proto_error::OpenId4VpProtoError;
 pub use sensitive_json::{
-    decode_bounded_json, encode_bounded_json, MAX_CLIENT_METADATA_JSON_BYTES, MAX_DCQL_JSON_BYTES,
+    decode_bounded_json, encode_bounded_json, encode_verifier_evidence_error_json,
+    encode_verifier_evidence_export_json, MAX_CLIENT_METADATA_JSON_BYTES, MAX_DCQL_JSON_BYTES,
     MAX_PRESENTATION_JSON_BYTES, MAX_SENSITIVE_JSON_NESTING_DEPTH, MAX_TRANSACTION_DATA_JSON_BYTES,
 };
+
+/// Canonical generated protobuf types used by this codec.
+pub use reallyme_openid4vp_proto as proto;

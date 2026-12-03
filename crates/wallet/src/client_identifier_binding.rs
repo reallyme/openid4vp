@@ -106,5 +106,5 @@ impl Drop for VerifiedClientIdentifierBinding {
 impl ZeroizeOnDrop for VerifiedClientIdentifierBinding {}
 
 #[cfg(all(kani, feature = "jose"))]
-#[path = "client_identifier_binding_proofs.rs"]
+#[path = "client_identifier_binding_proof_tests.rs"]
 mod proofs;

@@ -291,7 +291,7 @@ const fn encryption_failed() -> WalletError {
 }
 
 #[cfg(kani)]
-#[path = "response_encryption_proofs.rs"]
+#[path = "response_encryption_proof_tests.rs"]
 mod proofs;
 
 #[cfg(test)]

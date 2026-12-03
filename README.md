@@ -7,7 +7,7 @@
 [![OpenID4VP 1.0 Final](https://img.shields.io/badge/OpenID4VP-1.0%20Final-0f766e)](https://openid.net/specs/openid-4-verifiable-presentations-1_0-final.html)
 [![HAIP 1.0 Final](https://img.shields.io/badge/HAIP-1.0%20Final-0f766e)](https://openid.net/specs/openid4vc-high-assurance-interoperability-profile-1_0-final.html)
 [![crates.io](https://img.shields.io/crates/v/reallyme-openid4vp.svg)](https://crates.io/crates/reallyme-openid4vp)
-[![MSRV](https://img.shields.io/badge/MSRV-1.99-475569)](Cargo.toml)
+[![MSRV](https://img.shields.io/badge/MSRV-1.100-475569)](Cargo.toml)
 [![Security Policy](https://img.shields.io/badge/security-policy-0f766e)](SECURITY.md)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 
@@ -35,7 +35,7 @@ For direct DCQL validation and wallet-side evaluation, add the standalone crate:
 
 ```toml
 [dependencies]
-reallyme-openid4vp-dcql = "0.3"
+reallyme-openid4vp-dcql = "0.4"
 serde_json = "1"
 ```
 
@@ -183,9 +183,9 @@ expiry, profile, or hash lane differs.
 | Compose the complete Rust protocol surface | Use the feature-gated `reallyme-openid4vp` facade. |
 | Integrate one focused verifier, profile, transport, codec, or runtime boundary | Use its corresponding `reallyme-openid4vp-*` crate. |
 
-Security-sensitive ReallyMe dependencies are exact-version pinned in the
-package manifests and verified by the release gate. The workspace resolves
-the SSI 0.6.2 crates and `reallyme-zk-api` 0.3.2 from crates.io.
+The workspace pins the SSI 0.8.0 cohort and `reallyme-zk-api` 0.4.0 to their
+crates.io releases. Both Cargo lockfiles record the selected releases and
+checksums for the protocol and cryptography dependencies.
 
 ## Repository structure
 
@@ -263,8 +263,11 @@ for replay prevention and browser follow-back.
 
 ## Development
 
-Development, release packaging, and primary CI use the pinned Rust 1.99.0
-toolchain in `rust-toolchain.toml`. The twelve public crates declare Rust 1.99
+The published dependency baseline for 0.4.0 is recorded in
+[registry dependency constraints](docs/rust-publishing.md#registry-dependency-constraints).
+
+Development, release packaging, and primary CI use the pinned Rust 1.100.1
+toolchain in `rust-toolchain.toml`. The twelve public crates declare Rust 1.100
 as their minimum supported version; a separate job checks the exact publish
 set at that version.
 
@@ -272,8 +275,9 @@ Run the repository gate and core workspace checks before submitting changes:
 
 ```sh
 scripts/check-openid4vp-format.sh
-# v0.6.9: https://github.com/reallyme/release-readiness/releases/tag/v0.6.9
-npm exec --yes --package=github:reallyme/release-readiness#9cf40c7da1def8a8d809af51789284097c572dd5 -- \
+# v0.9.13: https://github.com/reallyme/release-readiness/releases/tag/v0.9.13
+RELEASE_READINESS_PUBLIC_REPO=true \
+  npm exec --yes --package=github:reallyme/release-readiness#6586332b039ac6ca9723bc09bfc3003359132a6f -- \
   reallyme-release-readiness
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace --all-features

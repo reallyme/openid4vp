@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_codec::base64url::base64url_to_bytes;
-use reallyme_openid4vp_dcql::{ClaimsPathComponent, CredentialFormat};
+use reallyme_openid4vp_dcql::{ClaimsPathComponent, CredentialFormat, CredentialQuery};
 use reallyme_openid4vp_formats::mdoc::{
-    verify_mdoc_presentation, MdocFormatError, MdocFormatErrorReason,
-    MdocIssuerCertificateResolver, MdocPresentationVerificationInput, VerifiedMdocPresentation,
-    VerifiedMdocStatusReference, MAX_MDOC_PRESENTATION_BYTES,
+    requests_mdl_age_claim, verify_mdoc_presentation, verify_mdoc_presentation_for_mdl_query,
+    MdocFormatError, MdocFormatErrorReason, MdocIssuerCertificateResolver,
+    MdocPresentationVerificationInput, VerifiedMdocPresentation, VerifiedMdocStatusReference,
+    MAX_MDOC_PRESENTATION_BYTES,
 };
 use reallyme_openid4vp_formats::sd_jwt::SdJwtTrustProvider;
 use reallyme_openid4vp_types::PresentationValue;
@@ -32,6 +33,7 @@ pub struct MdocHolderBindingVerifier<'a> {
     issuer_certificate_resolver: &'a dyn MdocIssuerCertificateResolver,
     session_transcript_provider: &'a dyn MdocSessionTranscriptProvider,
     status_verifier: &'a dyn MdocStatusVerifier,
+    mdl_age_substitution: bool,
 }
 
 /// Result of checking one authenticated mdoc status reference.
@@ -71,7 +73,20 @@ impl<'a> MdocHolderBindingVerifier<'a> {
             issuer_certificate_resolver,
             session_transcript_provider,
             status_verifier,
+            mdl_age_substitution: false,
         }
+    }
+
+    /// Enable the ISO mDL age matching rule from the OpenID4VP editor's draft.
+    /// Both parties must use a profile that permits an alternate signed age element.
+    #[must_use]
+    pub const fn with_mdl_age_substitution(mut self) -> Self {
+        self.mdl_age_substitution = true;
+        self
+    }
+
+    fn uses_mdl_age_substitution(&self, query: &CredentialQuery) -> bool {
+        self.mdl_age_substitution && requests_mdl_age_claim(query)
     }
 }
 
@@ -108,18 +123,24 @@ impl HolderBindingVerifier for MdocHolderBindingVerifier<'_> {
         }
         self.session_transcript_provider
             .validate_session_binding(context, &session_transcript)?;
-        let verified = verify_mdoc_presentation(
-            MdocPresentationVerificationInput {
-                device_response_cbor: &device_response,
-                session_transcript_cbor: &session_transcript,
-                now_unix: context.now_unix(),
-            },
-            self.issuer_certificate_resolver,
-        )
+        let input = MdocPresentationVerificationInput {
+            device_response_cbor: &device_response,
+            session_transcript_cbor: &session_transcript,
+            now_unix: context.now_unix(),
+        };
+        let query = context.credential_query();
+        let evaluates_mdl_age = self.uses_mdl_age_substitution(query);
+        let verified = if evaluates_mdl_age {
+            verify_mdoc_presentation_for_mdl_query(input, self.issuer_certificate_resolver, query)
+        } else {
+            verify_mdoc_presentation(input, self.issuer_certificate_resolver)
+        }
         .map_err(map_mdoc_error)?;
         validate_mdoc_status(&verified, self.status_verifier, context.now_unix())?;
         validate_document_type(context, &verified.document_types)?;
-        validate_supported_mdoc_query(context, &verified)?;
+        if !evaluates_mdl_age {
+            validate_supported_mdoc_query(context, &verified)?;
+        }
 
         let claims = HolderBindingClaims {
             audience: vec![context
@@ -290,6 +311,13 @@ impl<'a> OpenId4VpHolderBindingVerifier<'a> {
         }
     }
 
+    /// Enable the draft ISO mDL age selection rule for the mdoc verifier.
+    #[must_use]
+    pub const fn with_mdl_age_substitution(mut self) -> Self {
+        self.mdoc = self.mdoc.with_mdl_age_substitution();
+        self
+    }
+
     /// Enable the versioned ZK format with an explicitly configured bundle verifier.
     #[must_use]
     pub fn with_zk(mut self, zk: crate::ZkHolderBindingVerifier<'a>) -> Self {
@@ -347,7 +375,9 @@ fn map_mdoc_error(error: MdocFormatError) -> VerifierError {
     let reason = match error.reason() {
         MdocFormatErrorReason::Expired => VerifierErrorReason::HolderBindingExpired,
         MdocFormatErrorReason::SessionTranscriptMismatch => VerifierErrorReason::SessionMismatch,
-        MdocFormatErrorReason::DocumentTypeMismatch => VerifierErrorReason::VpTokenQueryMismatch,
+        MdocFormatErrorReason::DocumentTypeMismatch | MdocFormatErrorReason::QueryMismatch => {
+            VerifierErrorReason::VpTokenQueryMismatch
+        }
         MdocFormatErrorReason::InvalidDeviceResponse
         | MdocFormatErrorReason::InvalidIssuerAuthentication
         | MdocFormatErrorReason::InvalidDeviceAuthentication
@@ -358,7 +388,7 @@ fn map_mdoc_error(error: MdocFormatError) -> VerifierError {
 }
 
 #[cfg(kani)]
-#[path = "mdoc_query_evidence_proofs.rs"]
+#[path = "mdoc_query_evidence_proof_tests.rs"]
 mod query_evidence_proofs;
 
 #[cfg(test)]

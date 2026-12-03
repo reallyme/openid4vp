@@ -2,13 +2,13 @@
   "spdx_file_copyright_text": "2026 ReallyMe Technologies Limited",
   "spdx_license_identifier": "MIT OR Apache-2.0",
   "schema_version": 2,
-  "inventory_status": "pinned_upstream_inventory_refreshed",
-  "refreshed_at": "2026-07-12",
+  "inventory_status": "pinned_upstream_inventory_requires_review",
+  "refreshed_at": "2026-11-17",
   "scope": "Protocol-bearing OpenID4VP, DCQL, DC API, direct_post.jwt, mdoc Annex B, and EUDI/EWC presentation-flow tests and fixtures from pinned upstream sources. UI-only behavior is recorded as delegated evidence.",
   "sources": [
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt",
-      "source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "source_commit": "13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
       "source_release": null,
       "inventory_paths": [
         "src/test/kotlin/eu/europa/ec/eudi/openid4vp",
@@ -18,7 +18,7 @@
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-srv-verifier-endpoint",
-      "source_commit": "de66a3e311ed413838de240affef4511072b8687",
+      "source_commit": "492b1555b64493aa2cd602a66b307abb40bb30fc",
       "source_release": null,
       "inventory_paths": [
         "src/test/kotlin/eu/europa/ec/eudi/verifier/endpoint",
@@ -27,7 +27,7 @@
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-web-verifier",
-      "source_commit": "3585b6bd1e64224a5961f33d38583bc879db2ca6",
+      "source_commit": "b29584d14ee87fbc3478294ea5ecc415c5991166",
       "source_release": null,
       "inventory_paths": [
         "src/app/core/models",
@@ -39,7 +39,7 @@
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-itb",
-      "source_commit": "57ea483e6b087a992a5abe93c7302cbc4431a5eb",
+      "source_commit": "b0e222435401242e2a2a62181500bc2403e6e0dd",
       "source_release": null,
       "inventory_paths": [
         "tests/verifier-test-suite/tests/testCasePresentation1.xml",
@@ -64,199 +64,269 @@
   "tests": [
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt",
-      "source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "source_commit": "13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/openid4vp/UnvalidatedRequestResolverTest.kt",
       "source_test": "authorization request parsing, nonce validation, missing client_id rejection, response_type spelling, client metadata validation, vp_formats negotiation",
       "role": "wallet",
       "topic": "authorization_request_validation",
       "profile": "openid4vp",
-      "status": "covered-locally",
+      "status": "pending-upstream-review",
       "local_test": "reallyme_openid4vp_wallet::transport::tests::classifies_signed_request_object_by_value",
-      "normative_basis": ["OID4VP-1FINAL-5", "OID4VP-1FINAL-6"],
+      "normative_basis": [
+        "OID4VP-1FINAL-5",
+        "OID4VP-1FINAL-6"
+      ],
       "license_checked": false,
       "superseded": false,
-      "exclusion_reason": null
+      "exclusion_reason": null,
+      "previous_status": "covered-locally",
+      "previous_source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "next_action": "Review the changed upstream test against the retained local test and normative basis before restoring covered-locally status."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt",
-      "source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "source_commit": "13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/openid4vp/UnvalidatedRequestResolverTest.kt",
       "source_test": "JAR auth request, request passed as JWT, verified with pre-registered, x509_san_dns, and x509_hash prefixes",
       "role": "wallet",
       "topic": "request_object_signature_and_client_id_prefix_binding",
       "profile": "openid4vp",
-      "status": "covered-locally",
+      "status": "pending-upstream-review",
       "local_test": "reallyme_openid4vp_wallet::verify_signed_request_object_with_jose::tests::verifies_signed_request_object_with_jose",
-      "normative_basis": ["OID4VP-1FINAL-5", "OID4VP-1FINAL-5.9.3", "RFC9101"],
+      "normative_basis": [
+        "OID4VP-1FINAL-5",
+        "OID4VP-1FINAL-5.9.3",
+        "RFC9101"
+      ],
       "license_checked": false,
       "superseded": false,
-      "exclusion_reason": null
+      "exclusion_reason": null,
+      "previous_status": "covered-locally",
+      "previous_source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "next_action": "Review the changed upstream test against the retained local test and normative basis before restoring covered-locally status."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt",
-      "source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "source_commit": "13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/openid4vp/internal/request/RequestFetcherTest.kt",
       "source_test": "request_uri method post success, fetch failure, signed Request Object, encrypted nested Request Object, and decryption failure",
       "role": "wallet",
       "topic": "request_uri_post_nested_jar",
       "profile": "openid4vp",
-      "status": "covered-locally",
+      "status": "pending-upstream-review",
       "local_test": "reallyme_openid4vp_wallet::verify_nested_request_object_with_jose::tests::verifies_nested_signed_then_encrypted_request_object_with_jose",
-      "normative_basis": ["OID4VP-1FINAL-5.10", "RFC9101"],
+      "normative_basis": [
+        "OID4VP-1FINAL-5.10",
+        "RFC9101"
+      ],
       "license_checked": false,
       "superseded": false,
-      "exclusion_reason": null
+      "exclusion_reason": null,
+      "previous_status": "covered-locally",
+      "previous_source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "next_action": "Review the changed upstream test against the retained local test and normative basis before restoring covered-locally status."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt",
-      "source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "source_commit": "13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/openid4vp/internal/request/WalletMetaDataTest.kt",
       "source_test": "wallet metadata with and without JAR encryption, Request Object signing algorithms, client_id_prefixes_supported, vp_formats, and response_types",
       "role": "wallet",
       "topic": "wallet_metadata",
       "profile": "openid4vp",
-      "status": "covered-locally",
+      "status": "pending-upstream-review",
       "local_test": "reallyme_openid4vp_types::define_metadata::tests::client_metadata_uses_the_final_protocol_object_shape",
-      "normative_basis": ["OID4VP-1FINAL-7"],
+      "normative_basis": [
+        "OID4VP-1FINAL-7"
+      ],
       "license_checked": false,
       "superseded": false,
-      "exclusion_reason": null
+      "exclusion_reason": null,
+      "previous_status": "covered-locally",
+      "previous_source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "next_action": "Review the changed upstream test against the retained local test and normative basis before restoring covered-locally status."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt",
-      "source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "source_commit": "13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/openid4vp/dcql/DCQLParseTest.kt",
       "source_test": "DCQL parsing examples, missing mso_mdoc namespace/name rejection, and intent_to_retain restriction",
       "role": "wallet",
       "topic": "dcql_parse",
       "profile": "openid4vp",
-      "status": "covered-locally",
+      "status": "pending-upstream-review",
       "local_test": "reallyme_openid4vp_conformance::vectors_tests::accept_expectation_is_enforced",
-      "normative_basis": ["OID4VP-1FINAL-6", "DCQL-1FINAL"],
+      "normative_basis": [
+        "OID4VP-1FINAL-6",
+        "DCQL-1FINAL"
+      ],
       "license_checked": false,
       "superseded": false,
-      "exclusion_reason": null
+      "exclusion_reason": null,
+      "previous_status": "covered-locally",
+      "previous_source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "next_action": "Review the changed upstream test against the retained local test and normative basis before restoring covered-locally status."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt",
-      "source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "source_commit": "13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/openid4vp/dcql/DCQLRulesTest.kt",
       "source_test": "DCQL rule validation and claim-set reference handling",
       "role": "wallet",
       "topic": "dcql_rules",
       "profile": "openid4vp",
-      "status": "covered-locally",
+      "status": "pending-upstream-review",
       "local_test": "reallyme_openid4vp_dcql::evaluate::tests::claim_sets_select_verifier_preferred_satisfied_option",
-      "normative_basis": ["OID4VP-1FINAL-6", "DCQL-1FINAL"],
+      "normative_basis": [
+        "OID4VP-1FINAL-6",
+        "DCQL-1FINAL"
+      ],
       "license_checked": false,
       "superseded": false,
-      "exclusion_reason": null
+      "exclusion_reason": null,
+      "previous_status": "covered-locally",
+      "previous_source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "next_action": "Review the changed upstream test against the retained local test and normative basis before restoring covered-locally status."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt",
-      "source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "source_commit": "13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/openid4vp/UnvalidatedRequestResolverTest.kt",
       "source_test": "if request is signed and expected_origins is missing, fail resolution with MissingExpectedOrigins",
       "role": "wallet",
       "topic": "dc_api_origin_binding",
       "profile": "dc_api",
-      "status": "covered-locally",
+      "status": "pending-upstream-review",
       "local_test": "reallyme_openid4vp_wallet::jar::tests::rejects_missing_expected_origin_binding",
-      "normative_basis": ["OID4VP-1FINAL-8.5"],
+      "normative_basis": [
+        "OID4VP-1FINAL-8.5"
+      ],
       "license_checked": false,
       "superseded": false,
-      "exclusion_reason": null
+      "exclusion_reason": null,
+      "previous_status": "covered-locally",
+      "previous_source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "next_action": "Review the changed upstream test against the retained local test and normative basis before restoring covered-locally status."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt",
-      "source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "source_commit": "13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/openid4vp/internal/response/AuthorizationResponseBuilderTest.kt",
       "source_test": "direct_post.jwt response builder returns encrypted response parameters of the correct type",
       "role": "wallet",
       "topic": "direct_post_jwt_response_parameters",
       "profile": "openid4vp",
-      "status": "covered-locally",
+      "status": "pending-upstream-review",
       "local_test": "reallyme_openid4vp_wallet::encrypt_authorization_response_with_jose::tests::encrypts_with_selected_ecdh_es_key_and_json_content_type",
-      "normative_basis": ["OID4VP-1FINAL-8.2", "OID4VP-1FINAL-8.3"],
+      "normative_basis": [
+        "OID4VP-1FINAL-8.2",
+        "OID4VP-1FINAL-8.3"
+      ],
       "license_checked": false,
       "superseded": false,
-      "exclusion_reason": null
+      "exclusion_reason": null,
+      "previous_status": "covered-locally",
+      "previous_source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "next_action": "Review the changed upstream test against the retained local test and normative basis before restoring covered-locally status."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt",
-      "source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "source_commit": "13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/openid4vp/internal/response/AuthorizationResponseDispatcherTest.kt",
       "source_test": "dispatch with direct_post, direct_post.jwt, query, query.jwt, fragment, and fragment.jwt",
       "role": "wallet",
       "topic": "response_mode_dispatch",
       "profile": "openid4vp",
-      "status": "covered-locally",
+      "status": "pending-upstream-review",
       "local_test": "reallyme_openid4vp_runtime::verify_runtime::handles_valid_direct_post",
-      "normative_basis": ["OID4VP-1FINAL-8.2", "OID4VP-1FINAL-8.3"],
+      "normative_basis": [
+        "OID4VP-1FINAL-8.2",
+        "OID4VP-1FINAL-8.3"
+      ],
       "license_checked": false,
       "superseded": false,
-      "exclusion_reason": null
+      "exclusion_reason": null,
+      "previous_status": "covered-locally",
+      "previous_source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "next_action": "Review the changed upstream test against the retained local test and normative basis before restoring covered-locally status."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt",
-      "source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "source_commit": "13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/openid4vp/internal/response/DefaultDispatcherTest.kt",
       "source_test": "DCQL vp_token object, multiple presentations, negative consensus errors, dc_api, and dc_api.jwt encrypted responses",
       "role": "wallet",
       "topic": "dcql_vp_token_and_dc_api_response",
       "profile": "dc_api",
-      "status": "covered-locally",
+      "status": "pending-upstream-review",
       "local_test": "reallyme_openid4vp_runtime::verify_runtime::decodes_encrypted_dc_api_authorization_response_with_ecdh_es_jose",
-      "normative_basis": ["OID4VP-1FINAL-8.1", "OID4VP-1FINAL-8.3", "OID4VP-1FINAL-8.5"],
+      "normative_basis": [
+        "OID4VP-1FINAL-8.1",
+        "OID4VP-1FINAL-8.3",
+        "OID4VP-1FINAL-8.5"
+      ],
       "license_checked": false,
       "superseded": false,
-      "exclusion_reason": null
+      "exclusion_reason": null,
+      "previous_status": "covered-locally",
+      "previous_source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "next_action": "Review the changed upstream test against the retained local test and normative basis before restoring covered-locally status."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt",
-      "source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "source_commit": "13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/openid4vp/UnvalidatedRequestResolverTest.kt",
       "source_test": "transaction_data succeeds when valid with DCQL",
       "role": "wallet",
       "topic": "transaction_data",
       "profile": "openid4vp",
-      "status": "covered-locally",
+      "status": "pending-upstream-review",
       "local_test": "reallyme_openid4vp_types::transaction_data::tests::hashes_transaction_data_from_canonical_json",
-      "normative_basis": ["OID4VP-1FINAL-8.4"],
+      "normative_basis": [
+        "OID4VP-1FINAL-8.4"
+      ],
       "license_checked": false,
       "superseded": false,
-      "exclusion_reason": null
+      "exclusion_reason": null,
+      "previous_status": "covered-locally",
+      "previous_source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "next_action": "Review the changed upstream test against the retained local test and normative basis before restoring covered-locally status."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt",
-      "source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "source_commit": "13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/openid4vp/VerifierInfoTest.kt",
       "source_test": "verifier info parsing",
       "role": "wallet",
       "topic": "verifier_metadata_and_display",
       "profile": "openid4vp",
-      "status": "covered-locally",
+      "status": "pending-upstream-review",
       "local_test": "reallyme_openid4vp_wallet::metadata_reference::tests::accepts_fresh_matching_metadata_reference",
-      "normative_basis": ["OID4VP-1FINAL-7"],
+      "normative_basis": [
+        "OID4VP-1FINAL-7"
+      ],
       "license_checked": false,
       "superseded": false,
-      "exclusion_reason": null
+      "exclusion_reason": null,
+      "previous_status": "covered-locally",
+      "previous_source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "next_action": "Review the changed upstream test against the retained local test and normative basis before restoring covered-locally status."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt",
-      "source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "source_commit": "13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/openid4vp/internal/DIDTest.kt",
       "source_test": "DID and DID URL parser behavior",
@@ -265,14 +335,16 @@
       "profile": "openid4vp",
       "status": "delegated",
       "local_test": null,
-      "normative_basis": ["OID4VP-1FINAL-5.9"],
+      "normative_basis": [
+        "OID4VP-1FINAL-5.9"
+      ],
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": "DID document resolution and DID URL parsing are host/identity responsibilities; this crate validates final OpenID4VP client identifier prefix shape and binding evidence."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt",
-      "source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "source_commit": "13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
       "source_release": null,
       "source_path": "src/test/resources/dcql",
       "source_test": "basic, complex, eudi_msomdoc_pid, and mDL DCQL fixture corpus",
@@ -281,14 +353,17 @@
       "profile": "eudi",
       "status": "covered-locally",
       "local_test": "reallyme_openid4vp_conformance::manifest_tests::conformance_manifests_are_valid_json",
-      "normative_basis": ["OID4VP-1FINAL-6", "DCQL-1FINAL"],
+      "normative_basis": [
+        "OID4VP-1FINAL-6",
+        "DCQL-1FINAL"
+      ],
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": null
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt",
-      "source_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "source_commit": "13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
       "source_release": null,
       "source_path": "src/test/resources/example",
       "source_test": "mso_mdoc PID and SD-JWT VC PID presentation examples",
@@ -297,62 +372,82 @@
       "profile": "eudi",
       "status": "delegated",
       "local_test": null,
-      "normative_basis": ["OID4VP-1FINAL-8.1"],
+      "normative_basis": [
+        "OID4VP-1FINAL-8.1"
+      ],
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": "Credential envelope parsing and ISO 18013-5/SD-JWT VC validation are delegated to reallyme/ssi; this crate tests OpenID4VP container and binding behavior around those envelopes."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-srv-verifier-endpoint",
-      "source_commit": "de66a3e311ed413838de240affef4511072b8687",
+      "source_commit": "492b1555b64493aa2cd602a66b307abb40bb30fc",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/verifier/endpoint/adapter/out/jose/CreateJarNimbusTest.kt",
       "source_test": "request object signing and decoded claim/header checks",
       "role": "verifier",
       "topic": "request_object_signing",
       "profile": "openid4vp",
-      "status": "covered-locally",
+      "status": "pending-upstream-review",
       "local_test": "reallyme_openid4vp_runtime::verify_runtime::builds_signed_authorization_request_with_injected_signer",
-      "normative_basis": ["OID4VP-1FINAL-5", "RFC9101"],
+      "normative_basis": [
+        "OID4VP-1FINAL-5",
+        "RFC9101"
+      ],
       "license_checked": false,
       "superseded": false,
-      "exclusion_reason": null
+      "exclusion_reason": null,
+      "previous_status": "covered-locally",
+      "previous_source_commit": "de66a3e311ed413838de240affef4511072b8687",
+      "next_action": "Review the changed upstream test against the retained local test and normative basis before restoring covered-locally status."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-srv-verifier-endpoint",
-      "source_commit": "de66a3e311ed413838de240affef4511072b8687",
+      "source_commit": "492b1555b64493aa2cd602a66b307abb40bb30fc",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/verifier/endpoint/JweTest.kt",
       "source_test": "ECDH encryption/decryption",
       "role": "verifier",
       "topic": "response_encryption_jwe",
       "profile": "openid4vp",
-      "status": "covered-locally",
+      "status": "pending-upstream-review",
       "local_test": "reallyme_openid4vp_runtime::verify_runtime::jose_decryptor_handles_valid_ecdh_es_direct_post_jwt",
-      "normative_basis": ["OID4VP-1FINAL-8.3"],
+      "normative_basis": [
+        "OID4VP-1FINAL-8.3"
+      ],
       "license_checked": false,
       "superseded": false,
-      "exclusion_reason": null
+      "exclusion_reason": null,
+      "previous_status": "covered-locally",
+      "previous_source_commit": "de66a3e311ed413838de240affef4511072b8687",
+      "next_action": "Review the changed upstream test against the retained local test and normative basis before restoring covered-locally status."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-srv-verifier-endpoint",
-      "source_commit": "de66a3e311ed413838de240affef4511072b8687",
+      "source_commit": "492b1555b64493aa2cd602a66b307abb40bb30fc",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/verifier/endpoint/port/input/InitTransactionTest.kt",
       "source_test": "embed-by-value, embed-by-reference, DCQL validation, nonce validation, response_mode override, jar_mode override, response redirect template, and transaction_data credential id checks",
       "role": "verifier",
       "topic": "transaction_initialization",
       "profile": "openid4vp",
-      "status": "covered-locally",
+      "status": "pending-upstream-review",
       "local_test": "reallyme_openid4vp_runtime::verify_runtime::builds_authorization_request_launch_response_body",
-      "normative_basis": ["OID4VP-1FINAL-5", "OID4VP-1FINAL-5.10", "OID4VP-1FINAL-8.4"],
+      "normative_basis": [
+        "OID4VP-1FINAL-5",
+        "OID4VP-1FINAL-5.10",
+        "OID4VP-1FINAL-8.4"
+      ],
       "license_checked": false,
       "superseded": false,
-      "exclusion_reason": null
+      "exclusion_reason": null,
+      "previous_status": "covered-locally",
+      "previous_source_commit": "de66a3e311ed413838de240affef4511072b8687",
+      "next_action": "Review the changed upstream test against the retained local test and normative basis before restoring covered-locally status."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-srv-verifier-endpoint",
-      "source_commit": "de66a3e311ed413838de240affef4511072b8687",
+      "source_commit": "492b1555b64493aa2cd602a66b307abb40bb30fc",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/verifier/endpoint/adapter/input/web/InitDCApiTransactionTest.kt",
       "source_test": "dc_api transaction initialization",
@@ -361,62 +456,84 @@
       "profile": "dc_api",
       "status": "covered-locally",
       "local_test": "reallyme_openid4vp_runtime::verify_runtime::builds_digital_credential_request_options",
-      "normative_basis": ["OID4VP-1FINAL-5", "OID4VP-1FINAL-8.5"],
+      "normative_basis": [
+        "OID4VP-1FINAL-5",
+        "OID4VP-1FINAL-8.5"
+      ],
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": null
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-srv-verifier-endpoint",
-      "source_commit": "de66a3e311ed413838de240affef4511072b8687",
+      "source_commit": "492b1555b64493aa2cd602a66b307abb40bb30fc",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/verifier/endpoint/adapter/input/web/WalletResponseDirectPostJwtTest.kt",
       "source_test": "direct_post_jwt vp_token end-to-end, direct_post rejection, unencrypted error fallback, invalid status list, valid/invalid mdoc device authentication",
       "role": "verifier",
       "topic": "direct_post_jwt",
       "profile": "openid4vp",
-      "status": "covered-locally",
+      "status": "pending-upstream-review",
       "local_test": "reallyme_openid4vp_runtime::verify_runtime::jose_decryptor_handles_valid_ecdh_es_direct_post_jwt",
-      "normative_basis": ["OID4VP-1FINAL-8.2", "OID4VP-1FINAL-8.3", "OID4VP-1FINALA-B.2.6.2"],
+      "normative_basis": [
+        "OID4VP-1FINAL-8.2",
+        "OID4VP-1FINAL-8.3",
+        "OID4VP-1FINALA-B.2.6.2"
+      ],
       "license_checked": false,
       "superseded": false,
-      "exclusion_reason": null
+      "exclusion_reason": null,
+      "previous_status": "covered-locally",
+      "previous_source_commit": "de66a3e311ed413838de240affef4511072b8687",
+      "next_action": "Review the changed upstream test against the retained local test and normative basis before restoring covered-locally status."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-srv-verifier-endpoint",
-      "source_commit": "de66a3e311ed413838de240affef4511072b8687",
+      "source_commit": "492b1555b64493aa2cd602a66b307abb40bb30fc",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/verifier/endpoint/adapter/input/web/WalletResponseDirectPostWithIdTokenAndVpTokenTest.kt",
       "source_test": "direct_post id_token/vp_token success, direct_post.jwt rejection, DCQL response acceptance/rejection by credential sets",
       "role": "verifier",
       "topic": "direct_post_dcql_response_validation",
       "profile": "openid4vp",
-      "status": "covered-locally",
+      "status": "pending-upstream-review",
       "local_test": "reallyme_openid4vp_dcql::evaluate::tests::enforces_required_credential_sets",
-      "normative_basis": ["OID4VP-1FINAL-8.1", "OID4VP-1FINAL-8.2", "DCQL-1FINAL"],
+      "normative_basis": [
+        "OID4VP-1FINAL-8.1",
+        "OID4VP-1FINAL-8.2",
+        "DCQL-1FINAL"
+      ],
       "license_checked": false,
       "superseded": false,
-      "exclusion_reason": null
+      "exclusion_reason": null,
+      "previous_status": "covered-locally",
+      "previous_source_commit": "de66a3e311ed413838de240affef4511072b8687",
+      "next_action": "Review the changed upstream test against the retained local test and normative basis before restoring covered-locally status."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-srv-verifier-endpoint",
-      "source_commit": "de66a3e311ed413838de240affef4511072b8687",
+      "source_commit": "492b1555b64493aa2cd602a66b307abb40bb30fc",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/verifier/endpoint/adapter/input/web/WalletResponseDirectPostTest.kt",
       "source_test": "direct_post request object retrieval and response behavior",
       "role": "verifier",
       "topic": "direct_post",
       "profile": "openid4vp",
-      "status": "covered-locally",
+      "status": "pending-upstream-review",
       "local_test": "reallyme_openid4vp_runtime::verify_runtime::handles_valid_direct_post",
-      "normative_basis": ["OID4VP-1FINAL-8.2"],
+      "normative_basis": [
+        "OID4VP-1FINAL-8.2"
+      ],
       "license_checked": false,
       "superseded": false,
-      "exclusion_reason": null
+      "exclusion_reason": null,
+      "previous_status": "covered-locally",
+      "previous_source_commit": "de66a3e311ed413838de240affef4511072b8687",
+      "next_action": "Review the changed upstream test against the retained local test and normative basis before restoring covered-locally status."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-srv-verifier-endpoint",
-      "source_commit": "de66a3e311ed413838de240affef4511072b8687",
+      "source_commit": "492b1555b64493aa2cd602a66b307abb40bb30fc",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/verifier/endpoint/adapter/out/mso/DeviceResponseValidatorTest.kt",
       "source_test": "mdoc validity info, certificate chain, authorized namespace, unauthorized namespace, and device-signed handover validation",
@@ -425,14 +542,17 @@
       "profile": "eudi",
       "status": "delegated",
       "local_test": null,
-      "normative_basis": ["OID4VP-1FINALA-B.2.6.2", "ISO-18013-5"],
+      "normative_basis": [
+        "OID4VP-1FINALA-B.2.6.2",
+        "ISO-18013-5"
+      ],
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": "Full ISO 18013-5 DeviceResponse and issuer/device-auth validation are delegated to reallyme/ssi; this crate owns Annex B SessionTranscript/Handover construction and OpenID4VP response binding."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-srv-verifier-endpoint",
-      "source_commit": "de66a3e311ed413838de240affef4511072b8687",
+      "source_commit": "492b1555b64493aa2cd602a66b307abb40bb30fc",
       "source_release": null,
       "source_path": "src/test/kotlin/eu/europa/ec/eudi/verifier/endpoint/adapter/out/mso/ExamplesTest.kt",
       "source_test": "WaltID and athlete mdoc example validation",
@@ -441,46 +561,60 @@
       "profile": "eudi",
       "status": "delegated",
       "local_test": null,
-      "normative_basis": ["OID4VP-1FINALA-B.2.6.2", "ISO-18013-5"],
+      "normative_basis": [
+        "OID4VP-1FINALA-B.2.6.2",
+        "ISO-18013-5"
+      ],
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": "Credential envelope example validation is delegated to reallyme/ssi to avoid duplicating mdoc CBOR and certificate semantics."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-srv-verifier-endpoint",
-      "source_commit": "de66a3e311ed413838de240affef4511072b8687",
+      "source_commit": "492b1555b64493aa2cd602a66b307abb40bb30fc",
       "source_release": null,
       "source_path": "src/test/resources",
       "source_test": "DCQL and vp_token fixture corpus 00-09",
       "role": "verifier",
       "topic": "eudi_verifier_fixture_corpus",
       "profile": "eudi",
-      "status": "covered-locally",
+      "status": "pending-upstream-review",
       "local_test": "reallyme_openid4vp_conformance::manifest_tests::conformance_manifests_are_valid_json",
-      "normative_basis": ["OID4VP-1FINAL-6", "OID4VP-1FINAL-8.1"],
+      "normative_basis": [
+        "OID4VP-1FINAL-6",
+        "OID4VP-1FINAL-8.1"
+      ],
       "license_checked": false,
       "superseded": false,
-      "exclusion_reason": null
+      "exclusion_reason": null,
+      "previous_status": "covered-locally",
+      "previous_source_commit": "de66a3e311ed413838de240affef4511072b8687",
+      "next_action": "Review the changed upstream test against the retained local test and normative basis before restoring covered-locally status."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-web-verifier",
-      "source_commit": "3585b6bd1e64224a5961f33d38583bc879db2ca6",
+      "source_commit": "b29584d14ee87fbc3478294ea5ecc415c5991166",
       "source_release": null,
       "source_path": "src/app/core/models/dcql/DCQL.ts",
       "source_test": "web verifier DCQL request model",
       "role": "verifier",
       "topic": "web_verifier_dcql_model",
       "profile": "eudi",
-      "status": "covered-locally",
+      "status": "pending-upstream-review",
       "local_test": "reallyme_openid4vp_proto_codec::verify_codec::encodes_and_decodes_authorization_request_proto",
-      "normative_basis": ["OID4VP-1FINAL-6"],
+      "normative_basis": [
+        "OID4VP-1FINAL-6"
+      ],
       "license_checked": false,
       "superseded": false,
-      "exclusion_reason": null
+      "exclusion_reason": null,
+      "previous_status": "covered-locally",
+      "previous_source_commit": "3585b6bd1e64224a5961f33d38583bc879db2ca6",
+      "next_action": "Review the changed upstream test against the retained local test and normative basis before restoring covered-locally status."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-web-verifier",
-      "source_commit": "3585b6bd1e64224a5961f33d38583bc879db2ca6",
+      "source_commit": "b29584d14ee87fbc3478294ea5ecc415c5991166",
       "source_release": null,
       "source_path": "src/app/core/services/dcql-service.ts",
       "source_test": "web verifier DCQL request assembly",
@@ -489,14 +623,16 @@
       "profile": "eudi",
       "status": "delegated",
       "local_test": null,
-      "normative_basis": ["OID4VP-1FINAL-6"],
+      "normative_basis": [
+        "OID4VP-1FINAL-6"
+      ],
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": "Application claim-selection UX and request editing belong to the verifier web application; this crate provides the typed DCQL and protobuf operation boundary consumed by that host."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-web-verifier",
-      "source_commit": "3585b6bd1e64224a5961f33d38583bc879db2ca6",
+      "source_commit": "b29584d14ee87fbc3478294ea5ecc415c5991166",
       "source_release": null,
       "source_path": "src/app/features/invoke-wallet/services/wallet-response-processor.service.spec.ts",
       "source_test": "map VP token to attestations for mso mdoc DCQL",
@@ -505,14 +641,16 @@
       "profile": "eudi",
       "status": "delegated",
       "local_test": null,
-      "normative_basis": ["OID4VP-1FINAL-8.1"],
+      "normative_basis": [
+        "OID4VP-1FINAL-8.1"
+      ],
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": "Rendering returned attestations is web verifier application behavior; this crate validates DCQL-keyed vp_token shape and verifier response parsing."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-web-verifier",
-      "source_commit": "3585b6bd1e64224a5961f33d38583bc879db2ca6",
+      "source_commit": "b29584d14ee87fbc3478294ea5ecc415c5991166",
       "source_release": null,
       "source_path": "src/app/features/invoke-wallet/components/dc-api/dc-api.component.ts",
       "source_test": "browser Digital Credentials API invocation component",
@@ -521,14 +659,17 @@
       "profile": "dc_api",
       "status": "delegated",
       "local_test": null,
-      "normative_basis": ["OID4VP-1FINAL-8.5", "W3C-DC-API-DRAFT"],
+      "normative_basis": [
+        "OID4VP-1FINAL-8.5",
+        "W3C-DC-API-DRAFT"
+      ],
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": "Browser invocation is platform and reallyme/identity behavior; this crate owns request option construction, response parsing, and draft-volatility documentation."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-web-verifier",
-      "source_commit": "3585b6bd1e64224a5961f33d38583bc879db2ca6",
+      "source_commit": "b29584d14ee87fbc3478294ea5ecc415c5991166",
       "source_release": null,
       "source_path": "Wallet.postman_collection.json",
       "source_test": "wallet/verifier HTTP workflow collection",
@@ -537,14 +678,17 @@
       "profile": "eudi",
       "status": "covered-locally",
       "local_test": "reallyme_openid4vp_http::resolve_request_uri::tests::resolves_request_uri_transport_to_request_jwt",
-      "normative_basis": ["OID4VP-1FINAL-5.10", "OID4VP-1FINAL-8.2"],
+      "normative_basis": [
+        "OID4VP-1FINAL-5.10",
+        "OID4VP-1FINAL-8.2"
+      ],
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": null
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-itb",
-      "source_commit": "57ea483e6b087a992a5abe93c7302cbc4431a5eb",
+      "source_commit": "b0e222435401242e2a2a62181500bc2403e6e0dd",
       "source_release": null,
       "source_path": "tests/verifier-test-suite/tests/testCasePresentation1.xml",
       "source_test": "presentation test case 1",
@@ -553,14 +697,17 @@
       "profile": "eudi",
       "status": "delegated",
       "local_test": null,
-      "normative_basis": ["EUDI-FCAF", "OID4VP-1FINAL"],
+      "normative_basis": [
+        "EUDI-FCAF",
+        "OID4VP-1FINAL"
+      ],
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": "ITB XML suite execution is an external interoperability run; this crate records the pinned suite and provides local protocol evidence until live ITB execution is wired."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-itb",
-      "source_commit": "57ea483e6b087a992a5abe93c7302cbc4431a5eb",
+      "source_commit": "b0e222435401242e2a2a62181500bc2403e6e0dd",
       "source_release": null,
       "source_path": "tests/verifier-test-suite/tests/testCasePresentation2.xml",
       "source_test": "presentation test case 2",
@@ -569,14 +716,17 @@
       "profile": "eudi",
       "status": "delegated",
       "local_test": null,
-      "normative_basis": ["EUDI-FCAF", "OID4VP-1FINAL"],
+      "normative_basis": [
+        "EUDI-FCAF",
+        "OID4VP-1FINAL"
+      ],
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": "ITB XML suite execution is an external interoperability run; this crate records the pinned suite and provides local protocol evidence until live ITB execution is wired."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-itb",
-      "source_commit": "57ea483e6b087a992a5abe93c7302cbc4431a5eb",
+      "source_commit": "b0e222435401242e2a2a62181500bc2403e6e0dd",
       "source_release": null,
       "source_path": "tests/verifier-test-suite/tests/testCasePresentation3.xml",
       "source_test": "presentation test case 3",
@@ -585,14 +735,17 @@
       "profile": "eudi",
       "status": "delegated",
       "local_test": null,
-      "normative_basis": ["EUDI-FCAF", "OID4VP-1FINAL"],
+      "normative_basis": [
+        "EUDI-FCAF",
+        "OID4VP-1FINAL"
+      ],
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": "ITB XML suite execution is an external interoperability run; this crate records the pinned suite and provides local protocol evidence until live ITB execution is wired."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-itb",
-      "source_commit": "57ea483e6b087a992a5abe93c7302cbc4431a5eb",
+      "source_commit": "b0e222435401242e2a2a62181500bc2403e6e0dd",
       "source_release": null,
       "source_path": "tests/verifier-test-suite/tests/testCasePresentation4.xml",
       "source_test": "presentation test case 4",
@@ -601,14 +754,17 @@
       "profile": "eudi",
       "status": "delegated",
       "local_test": null,
-      "normative_basis": ["EUDI-FCAF", "OID4VP-1FINAL"],
+      "normative_basis": [
+        "EUDI-FCAF",
+        "OID4VP-1FINAL"
+      ],
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": "ITB XML suite execution is an external interoperability run; this crate records the pinned suite and provides local protocol evidence until live ITB execution is wired."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-itb",
-      "source_commit": "57ea483e6b087a992a5abe93c7302cbc4431a5eb",
+      "source_commit": "b0e222435401242e2a2a62181500bc2403e6e0dd",
       "source_release": null,
       "source_path": "tests/verifier-test-suite/tests/testCasePresentation5.xml",
       "source_test": "presentation test case 5",
@@ -617,14 +773,17 @@
       "profile": "eudi",
       "status": "delegated",
       "local_test": null,
-      "normative_basis": ["EUDI-FCAF", "OID4VP-1FINAL"],
+      "normative_basis": [
+        "EUDI-FCAF",
+        "OID4VP-1FINAL"
+      ],
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": "ITB XML suite execution is an external interoperability run; this crate records the pinned suite and provides local protocol evidence until live ITB execution is wired."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-itb",
-      "source_commit": "57ea483e6b087a992a5abe93c7302cbc4431a5eb",
+      "source_commit": "b0e222435401242e2a2a62181500bc2403e6e0dd",
       "source_release": null,
       "source_path": "tests/verifier-test-suite/tests/testCasePresentation6.xml",
       "source_test": "presentation test case 6",
@@ -633,7 +792,10 @@
       "profile": "eudi",
       "status": "delegated",
       "local_test": null,
-      "normative_basis": ["EUDI-FCAF", "OID4VP-1FINAL"],
+      "normative_basis": [
+        "EUDI-FCAF",
+        "OID4VP-1FINAL"
+      ],
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": "ITB XML suite execution is an external interoperability run; this crate records the pinned suite and provides local protocol evidence until live ITB execution is wired."
@@ -649,7 +811,10 @@
       "profile": "ewc-eudi",
       "status": "covered-locally",
       "local_test": "reallyme_openid4vp_conformance::manifest_tests::conformance_manifests_are_valid_json",
-      "normative_basis": ["OID4VP-1FINAL", "EWC-RFC002"],
+      "normative_basis": [
+        "OID4VP-1FINAL",
+        "EWC-RFC002"
+      ],
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": null
@@ -665,7 +830,9 @@
       "profile": "ewc-eudi",
       "status": "delegated",
       "local_test": null,
-      "normative_basis": ["EWC-RFC012"],
+      "normative_basis": [
+        "EWC-RFC012"
+      ],
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": "Trust-list acquisition, RP registration, and operational trust decisions belong to wallet/service hosts; this crate consumes injected metadata and verifier-attestation evidence fail-closed."
@@ -681,7 +848,10 @@
       "profile": "ewc-eudi",
       "status": "covered-locally",
       "local_test": "reallyme_openid4vp_proto_codec::verify_codec::encodes_and_decodes_authorization_request_proto",
-      "normative_basis": ["OID4VP-1FINAL", "EWC-RFC001"],
+      "normative_basis": [
+        "OID4VP-1FINAL",
+        "EWC-RFC001"
+      ],
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": null

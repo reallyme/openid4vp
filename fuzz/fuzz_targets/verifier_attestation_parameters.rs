@@ -33,7 +33,7 @@ fuzz_target!(|data: &[u8]| {
 });
 
 fn next_part<'a>(parts: &mut core::str::Split<'a, char>) -> &'a str {
-    parts.next().map_or("", core::convert::identity)
+    parts.next().unwrap_or("")
 }
 
 fn authorization_request(client_id_value: &str, redirect_uri: &str) -> AuthorizationRequestObject {
