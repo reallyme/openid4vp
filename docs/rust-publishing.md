@@ -41,26 +41,26 @@ fields or JSON representation.
 
 The exact release order is enforced by release tooling:
 
-1. `reallyme-openid4vp-proto` 0.4.1
-2. `reallyme-openid4vp-dcql` 0.4.1
-3. `reallyme-openid4vp-types` 0.4.1
-4. `reallyme-openid4vp-dc-api` 0.4.1
-5. `reallyme-openid4vp-formats` 0.4.1
-6. `reallyme-openid4vp-wallet` 0.4.1
-7. `reallyme-openid4vp-profiles` 0.4.1
-8. `reallyme-openid4vp-verifier` 0.4.1
-9. `reallyme-openid4vp-http` 0.4.1
-10. `reallyme-openid4vp-proto-codec` 0.4.1
-11. `reallyme-openid4vp-runtime` 0.4.1
-12. `reallyme-openid4vp` 0.4.1
+1. `reallyme-openid4vp-proto` 0.4.2
+2. `reallyme-openid4vp-dcql` 0.4.2
+3. `reallyme-openid4vp-types` 0.4.2
+4. `reallyme-openid4vp-dc-api` 0.4.2
+5. `reallyme-openid4vp-formats` 0.4.2
+6. `reallyme-openid4vp-wallet` 0.4.2
+7. `reallyme-openid4vp-profiles` 0.4.2
+8. `reallyme-openid4vp-verifier` 0.4.2
+9. `reallyme-openid4vp-http` 0.4.2
+10. `reallyme-openid4vp-proto-codec` 0.4.2
+11. `reallyme-openid4vp-runtime` 0.4.2
+12. `reallyme-openid4vp` 0.4.2
 
 Adding or publishing any other crate requires a separately reviewed policy and
 release-tooling change. Cargo metadata alone cannot expand the publish set.
 
 ## Current Gate
 
-The manifests accept compatible patch releases from SSI 0.8.0 and ZK API
-0.4.1. The reviewed lockfile selections are listed under
+The manifests accept compatible patch releases from SSI 0.8.2, Crypto 0.5.2,
+and ZK API 0.4.1. The reviewed lockfile selections are listed under
 [registry dependency constraints](#registry-dependency-constraints).
 
 The approved release set is the 12 packages listed above. They must pass package-local
@@ -84,11 +84,12 @@ scripts/check-openid4vp-format.sh
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace --all-features
 node scripts/check-proto-first-boundaries.mjs
-# v0.9.13: https://github.com/reallyme/release-readiness/releases/tag/v0.9.13
+cargo fetch --locked
+# v0.9.14: https://github.com/reallyme/release-readiness/releases/tag/v0.9.14
 RELEASE_READINESS_PUBLIC_REPO=true \
-  npm exec --yes --package=github:reallyme/release-readiness#6586332b039ac6ca9723bc09bfc3003359132a6f -- \
+  npm exec --yes --package=github:reallyme/release-readiness#79dd0b7bb73eecaa654648434b39d74eb6f150fd -- \
   reallyme-release-readiness
-RELEASE_VERSION=0.4.1 node scripts/publish-crates-in-order.mjs inspect --allow-dirty
+RELEASE_VERSION=0.4.2 node scripts/publish-crates-in-order.mjs inspect --allow-dirty
 ```
 
 The inspector derives dependency order from Cargo metadata, constructs the
@@ -137,8 +138,8 @@ release artifacts.
 For local review only:
 
 ```sh
-RELEASE_VERSION=0.4.1 node scripts/publish-crates-in-order.mjs order
-RELEASE_VERSION=0.4.1 node scripts/publish-crates-in-order.mjs inspect --allow-dirty
+RELEASE_VERSION=0.4.2 node scripts/publish-crates-in-order.mjs order
+RELEASE_VERSION=0.4.2 node scripts/publish-crates-in-order.mjs inspect --allow-dirty
 review_tools=$(mktemp -d)
 python3 -m venv "$review_tools"
 "$review_tools/bin/python" -m pip install --only-binary=:all: --require-hashes \
@@ -158,8 +159,8 @@ release can be recovered without accepting different source bytes.
 
 ## Registry dependency constraints
 
-The 0.4.1 lockfiles use SSI 0.8.0, JOSE 0.8.0, COSE 0.5.1, Codec 0.4.7,
-Crypto 0.5.1, ReallyMe Buffa 0.1.3, and ZK API 0.4.1 from crates.io.
+The 0.4.2 lockfiles resolve SSI 0.8.3, JOSE 0.8.0, COSE 0.5.1, Codec 0.4.7,
+Crypto 0.5.2, ReallyMe Buffa 0.1.3, and ZK API 0.4.1.
 The public crates support Rust 1.100. Release tooling uses Rust 1.100.1.
 
 The table records upstream constraints on the reviewed dependency graph.
@@ -187,7 +188,6 @@ The release checks audit both lockfiles against RustSec independently.
 | `rand_core 0.6.4` | `0.10.1` | `rand 0.8.8` requires `^0.6.0`. |
 | `rusticata-macros 4.1.0` | `5.0.0` | `x509-parser 0.18.1` requires `^4.0`. |
 | `sha3 0.11.0` | `0.12.0` | `multihash-codetable 0.2.2` requires `^0.11`. |
-| `slh-dsa 0.2.0-rc.5` | `0.2.0` | `reallyme-crypto-slh-dsa 0.5.1` requires `=0.2.0-rc.5`. Upgrading requires a published Crypto provider that accepts the stable release. |
 | `syn 2.0.119` | `3.0.10` | `zeroize_derive 1.5.0` and upstream macros require `^2`. |
 | `synstructure 0.13.2` | `0.14.0` | `asn1-rs-derive 0.6.0` requires `^0.13`. |
 | `wasi 0.11.1+wasi-snapshot-preview1` | `0.14.7+wasi-0.2.4` | `getrandom 0.2.17` requires `^0.11`. |

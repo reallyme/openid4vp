@@ -183,9 +183,10 @@ expiry, profile, or hash lane differs.
 | Compose the complete Rust protocol surface | Use the feature-gated `reallyme-openid4vp` facade. |
 | Integrate one focused verifier, profile, transport, codec, or runtime boundary | Use its corresponding `reallyme-openid4vp-*` crate. |
 
-The workspace accepts compatible crates.io patch releases from SSI 0.8.0 and
-`reallyme-zk-api` 0.4.1. Both Cargo lockfiles record the selected releases and
-checksums for the protocol and cryptography dependencies.
+The workspace accepts compatible crates.io patch releases from SSI 0.8.2,
+Crypto 0.5.2, and `reallyme-zk-api` 0.4.1.
+Both Cargo lockfiles record the selected releases and checksums for the
+protocol and cryptography dependencies.
 
 ## Repository structure
 
@@ -263,7 +264,7 @@ for replay prevention and browser follow-back.
 
 ## Development
 
-The release dependency baseline for 0.4.1 is recorded in
+The release dependency baseline for 0.4.2 is recorded in
 [registry dependency constraints](docs/rust-publishing.md#registry-dependency-constraints).
 
 Development, release packaging, and primary CI use the pinned Rust 1.100.1
@@ -275,9 +276,10 @@ Run the repository gate and core workspace checks before submitting changes:
 
 ```sh
 scripts/check-openid4vp-format.sh
-# v0.9.13: https://github.com/reallyme/release-readiness/releases/tag/v0.9.13
+cargo fetch --locked
+# v0.9.14: https://github.com/reallyme/release-readiness/releases/tag/v0.9.14
 RELEASE_READINESS_PUBLIC_REPO=true \
-  npm exec --yes --package=github:reallyme/release-readiness#6586332b039ac6ca9723bc09bfc3003359132a6f -- \
+  npm exec --yes --package=github:reallyme/release-readiness#79dd0b7bb73eecaa654648434b39d74eb6f150fd -- \
   reallyme-release-readiness
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace --all-features

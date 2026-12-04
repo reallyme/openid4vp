@@ -44,7 +44,7 @@ const shared = createReleaseReadinessContext({
 
 shared.assertReallyMeReleasePackagePolicy({
   scriptPath: "scripts/check_release_readiness.mjs",
-  version: "0.9.13",
+  version: "0.9.14",
 });
 const releaseReadinessConfig = JSON.parse(shared.readText(".github/release-readiness.json"));
 shared.assertWorkflowActionsPinned({
@@ -261,50 +261,6 @@ function isPublishablePackage(pkg) {
   return !(Array.isArray(pkg.publish) && pkg.publish.length === 0);
 }
 
-function parseVersion(version) {
-  const parts = version.split(".");
-  if (parts.length !== 3) {
-    return null;
-  }
-
-  const parsed = parts.map((part) => Number.parseInt(part, 10));
-  if (parsed.some((part) => !Number.isSafeInteger(part) || part < 0)) {
-    return null;
-  }
-
-  return {
-    major: parsed[0],
-    minor: parsed[1],
-    patch: parsed[2],
-  };
-}
-
-function isCaretReqSatisfied(req, version) {
-  if (!req.startsWith("^")) {
-    return req === `=${version}` || req === version;
-  }
-
-  const minimum = parseVersion(req.slice(1));
-  const actual = parseVersion(version);
-  if (minimum === null || actual === null) {
-    return false;
-  }
-
-  if (actual.major !== minimum.major) {
-    return false;
-  }
-
-  if (minimum.major === 0 && actual.minor !== minimum.minor) {
-    return false;
-  }
-
-  if (actual.minor < minimum.minor) {
-    return false;
-  }
-
-  return actual.minor !== minimum.minor || actual.patch >= minimum.patch;
-}
-
 function checkWorkspacePackagePolicy(metadata) {
   const workspacePackageIds = new Set(metadata.workspace_members);
   const workspacePackages = metadata.packages.filter((pkg) => workspacePackageIds.has(pkg.id));
@@ -339,9 +295,9 @@ function checkWorkspacePackagePolicy(metadata) {
         continue;
       }
 
-      if (!isCaretReqSatisfied(dep.req, target.version)) {
+      if (dep.req !== `^${target.version}`) {
         recordFailure(
-          `${pkg.name}: stale publishable path dependency ${depName} ${dep.req}; local version is ${target.version}`,
+          `${pkg.name}: incorrect publishable caret requirement for ${depName} ${dep.req}; local version is ${target.version}`,
         );
       }
     }
@@ -425,13 +381,13 @@ function checkRepositoryPolicy() {
   );
   requireText(
     ".github/workflows/release-readiness.yml",
-    "6586332b039ac6ca9723bc09bfc3003359132a6f",
-    "release-readiness v0.9.13 commit pin",
+    "79dd0b7bb73eecaa654648434b39d74eb6f150fd",
+    "release-readiness v0.9.14 commit pin",
   );
   requireText(
     ".github/workflows/protobuf-ci.yml",
-    "6586332b039ac6ca9723bc09bfc3003359132a6f",
-    "protobuf release-readiness v0.9.13 commit pin",
+    "79dd0b7bb73eecaa654648434b39d74eb6f150fd",
+    "protobuf release-readiness v0.9.14 commit pin",
   );
   requireText(
     "formal/README.md",
@@ -503,20 +459,20 @@ function checkRepositoryPolicy() {
   requireText("Cargo.toml", 'expect_used = "deny"', "expect_used deny lint");
   requireText("Cargo.toml", 'panic = "deny"', "panic deny lint");
   requireText("Cargo.toml", 'wildcard_imports = "deny"', "wildcard_imports deny lint");
-  requireText("Cargo.toml", 'buffa = { package = "reallyme-buffa", version = "=0.1.3"', "Buffa dependency");
+  requireText("Cargo.toml", 'buffa = { package = "reallyme-buffa", version = "^0.1.3"', "Buffa dependency");
   rejectText("Cargo.toml", "connectrpc", "Connect dependency in the message workspace");
   rejectText(
     "crates/runtime/src/report_runtime_error.rs",
     "ConnectServer",
     "Connect-owned runtime error",
   );
-  requireText("Cargo.toml", 'reallyme-jose = { version = "0.8.0", default-features = false }', "registry ReallyMe jose dependency");
-  requireText("Cargo.toml", 'reallyme-codec = { version = "0.4.7", default-features = false }', "registry ReallyMe codec dependency");
-  requireText("Cargo.toml", 'reallyme-cose = { version = "0.5.1", default-features = false }', "registry ReallyMe cose dependency");
-  requireText("Cargo.toml", 'reallyme-crypto = { version = "0.5.1", default-features = false }', "registry ReallyMe crypto dependency");
+  requireText("Cargo.toml", 'reallyme-jose = { version = "^0.8.0", default-features = false }', "registry ReallyMe jose dependency");
+  requireText("Cargo.toml", 'reallyme-codec = { version = "^0.4.7", default-features = false }', "registry ReallyMe codec dependency");
+  requireText("Cargo.toml", 'reallyme-cose = { version = "^0.5.1", default-features = false }', "registry ReallyMe cose dependency");
+  requireText("Cargo.toml", 'reallyme-crypto = { version = "^0.5.2", default-features = false }', "registry ReallyMe crypto dependency");
   requireText(
     "Cargo.toml",
-    'reallyme-ssi-proto = { version = "0.8.0", default-features = false }',
+    'reallyme-ssi-proto = { version = "^0.8.2", default-features = false }',
     "registry SSI canonical proto dependency",
   );
   rejectText(
@@ -531,12 +487,12 @@ function checkRepositoryPolicy() {
   );
   requireText(
     "Cargo.toml",
-    'reallyme-openid4vc-profiles = { version = "0.8.0", default-features = false }',
+    'reallyme-openid4vc-profiles = { version = "^0.8.2", default-features = false }',
     "registry shared OpenID4VC profiles dependency",
   );
   requireText(
     "Cargo.toml",
-    'reallyme-credential-status = { version = "0.8.0", default-features = false }',
+    'reallyme-credential-status = { version = "^0.8.2", default-features = false }',
     "registry SSI credential-status dependency",
   );
   rejectText("Cargo.toml", 'path = "../ssi/', "SSI sibling dependency path");
@@ -553,12 +509,12 @@ function checkRepositoryPolicy() {
   );
   requireText(
     "crates/formats/Cargo.toml",
-    'reallyme-mdoc = { version = "0.8.0", default-features = false }',
+    'reallyme-mdoc = { version = "^0.8.2", default-features = false }',
     "formats registry SSI mdoc dependency",
   );
   requireText(
-    "crates/formats/Cargo.toml",
-    'reallyme-sd-jwt = { version = "0.8.0", default-features = false }',
+    "Cargo.toml",
+    'reallyme-sd-jwt = { version = "^0.8.2", default-features = false }',
     "formats registry SSI SD-JWT dependency",
   );
   rejectText(
@@ -582,7 +538,7 @@ function checkRepositoryPolicy() {
   ]) {
     requireText(
       manifest,
-      'reallyme-zk-api = { version = "0.4.1", default-features = false }',
+      'reallyme-zk-api = { version = "^0.4.1", default-features = false }',
       "registry ZK API dependency",
     );
   }
@@ -675,7 +631,7 @@ function checkRepositoryPolicy() {
   );
   requireText(
     "README.md",
-    "reallyme/release-readiness#6586332b039ac6ca9723bc09bfc3003359132a6f",
+    "reallyme/release-readiness#79dd0b7bb73eecaa654648434b39d74eb6f150fd",
     "pinned release-readiness validation command",
   );
   requireText("README.md", "docs/rust-publishing.md", "Rust publishing ownership documentation");
@@ -806,7 +762,7 @@ function checkRepositoryPolicy() {
   );
   requireText(
     ".github/workflows/crates-package-preflight.yml",
-    "default: 0.4.1",
+    "default: 0.4.2",
     "package preflight version default",
   );
   requireText(

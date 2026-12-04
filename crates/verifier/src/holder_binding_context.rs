@@ -5,6 +5,7 @@
 use core::fmt;
 
 use reallyme_openid4vp_dcql::CredentialQuery;
+use reallyme_openid4vp_formats::sd_jwt::AuthenticatedSdJwtIssuer;
 use reallyme_openid4vp_types::PresentationValue;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -29,6 +30,7 @@ pub struct VerifiedHolderBinding {
     claims: HolderBindingClaims,
     disclosures: VerifiedDisclosureSet,
     trust_provenance: VerifiedTrustProvenance,
+    sd_jwt_issuer: Option<AuthenticatedSdJwtIssuer>,
 }
 
 impl VerifiedHolderBinding {
@@ -43,7 +45,20 @@ impl VerifiedHolderBinding {
             claims,
             disclosures,
             trust_provenance,
+            sd_jwt_issuer: None,
         }
+    }
+
+    #[cfg(any(feature = "native", feature = "wasm"))]
+    pub(crate) fn with_sd_jwt_issuer(mut self, issuer: Option<AuthenticatedSdJwtIssuer>) -> Self {
+        self.sd_jwt_issuer = issuer;
+        self
+    }
+
+    /// Borrow exact issuer evidence for an authenticated X.509 SD-JWT presentation.
+    #[must_use]
+    pub const fn sd_jwt_issuer(&self) -> Option<&AuthenticatedSdJwtIssuer> {
+        self.sd_jwt_issuer.as_ref()
     }
 
     /// Borrow session-binding claims authenticated by the holder proof.
@@ -79,6 +94,7 @@ impl Zeroize for VerifiedHolderBinding {
     fn zeroize(&mut self) {
         self.claims.zeroize();
         self.disclosures.zeroize();
+        self.sd_jwt_issuer = None;
     }
 }
 

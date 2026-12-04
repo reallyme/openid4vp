@@ -19,6 +19,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 
 const script = fileURLToPath(new URL("./publish-crates-in-order.mjs", import.meta.url));
+const publishManifest = readFileSync(new URL("../crates/openid4vp/Cargo.toml", import.meta.url), "utf8");
+const releaseVersion = /^version = "(\d+\.\d+\.\d+)"$/mu.exec(publishManifest)?.[1];
+assert.ok(releaseVersion, "the published facade declares an exact package version");
 // A full publication fixture invokes the real protobuf adapter for every
 // ledger transition. Allow for slow process startup on a busy test host.
 const FIXTURE_TIMEOUT_MS = 120_000;
@@ -45,8 +48,8 @@ function runFixture({
   reorderIndependent = false,
   rustVersion = "1.100",
   scenario = "success",
-  requirement = "=0.4.1",
-  version = "0.4.1",
+  version = releaseVersion,
+  requirement = `^${version}`,
 } = {}) {
   const directory = mkdtempSync(join(tmpdir(), "openid4vp-publish-test-"));
   try {
@@ -363,7 +366,7 @@ childProcess.spawnSync = (command, args, options) => {
       ...ok,
       status: 101,
       stderr: "failed to select a version for the requirement " +
-        String.fromCharCode(96) + "reallyme-openid4vp-dcql = =0.4.1" +
+        String.fromCharCode(96) + "reallyme-openid4vp-dcql = ${requirement}" +
         String.fromCharCode(96),
     };
   }
@@ -550,12 +553,16 @@ test("metadata enumeration cannot change the approved publish sequence", () => {
 });
 
 test("zero-major caret requirements match Cargo compatibility boundaries", () => {
+  const [major, minor, patch] = releaseVersion.split(".").map(Number);
+  const nextPatch = `${major}.${minor}.${patch + 1}`;
   for (const [requirement, accepted] of [
     ["^0.4.0", true],
     ["^0.4.1", true],
-    ["=0.4.1", true],
-    ["0.4.1", true],
+    [`^${releaseVersion}`, true],
+    [`=${releaseVersion}`, true],
+    [releaseVersion, true],
     ["=0.4.0", false],
+    ["=0.4.1", false],
     ["^0.2.0", false],
     ["=0.2.1", false],
     ["0.2.1", false],
@@ -569,7 +576,7 @@ test("zero-major caret requirements match Cargo compatibility boundaries", () =>
     ["0.1.0", false],
     ["^0.0.1", false],
     ["^0.2.2", false],
-    ["^0.4.2", false],
+    [`^${nextPatch}`, false],
     ["^0.5.0", false],
     ["^0.1.0junk", false],
   ]) {

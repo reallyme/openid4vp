@@ -137,7 +137,8 @@ impl VerifiedAuthorizationResult {
         &self.inbound_body_sha256
     }
 
-    /// Borrow verified disclosure and trust results without reparsing input.
+    /// Borrow the verified presentations, including any authenticated SD-JWT
+    /// issuer receipts, without reparsing input.
     #[must_use]
     pub fn presentations(&self) -> &[VerifiedPresentation] {
         &self.presentations

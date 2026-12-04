@@ -4,36 +4,43 @@
 
 //! RFC 9901 SD-JWT VC verification for OpenID4VP presentations.
 
-use core::fmt;
+use core::{fmt, num::NonZeroU64};
 
 use reallyme_openid4vp_dcql::{
     credential_satisfies_query, CredentialCandidate, CredentialFormat, CredentialQuery,
     EvaluationCredential,
 };
-use reallyme_openid4vp_types::TransactionDataHashAlgorithm;
 use reallyme_sd_jwt::{
     parse_sd_jwt_issuer_x5c, verify_sd_jwt, KeyBindingVerificationOptions,
     SdJwtVerificationOptions, VerifiedSdJwt, MAX_SD_JWT_COMPACT_BYTES,
 };
 use serde_json::Map as JsonMap;
 use serde_json::Value as JsonValue;
+use sha2::{Digest, Sha256};
 use thiserror::Error;
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::Zeroizing;
 
-use crate::parse_transaction_data_binding::parse_transaction_data_binding;
 use crate::sd_jwt_error::map_sd_jwt_envelope_error;
-use crate::zeroize_json::zeroize_json_value;
 
 const DEFAULT_CLOCK_SKEW_SECONDS: u64 = 60;
 const DEFAULT_MAX_FUTURE_IAT_SKEW_SECONDS: u64 = 60;
 const DEFAULT_MAX_KB_JWT_AGE_SECONDS: u64 = 300;
 const MAX_BINDING_VALUE_BYTES: usize = 8 * 1024;
-const SHA256_DIGEST_BYTES: usize = 32;
 const SD_JWT_VC_ISSUER_TYP_VALUES: &[&str] = &["dc+sd-jwt"];
+
+#[path = "sd_jwt_binding.rs"]
+mod binding;
+pub use binding::{AuthenticatedSdJwtIssuer, VerifiedSdJwtHolderBinding};
 
 #[path = "sd_jwt_trust.rs"]
 mod trust;
 pub use trust::{SdJwtIssuerIdentity, SdJwtIssuerKeySource, SdJwtVerificationKeyMaterial};
+
+#[cfg(any(feature = "native", feature = "wasm"))]
+#[path = "sd_jwt_status_list.rs"]
+mod status_list;
+#[cfg(any(feature = "native", feature = "wasm"))]
+pub use status_list::{SdJwtStatusListVerification, TokenStatusListFreshnessPolicy};
 
 /// Deployment-owned trust and credential-status boundary.
 pub trait SdJwtTrustProvider: Send + Sync {
@@ -70,6 +77,22 @@ pub trait SdJwtTrustProvider: Send + Sync {
         issuer_payload: &JsonValue,
         resolved_payload: &JsonValue,
     ) -> Result<(), SdJwtFormatError>;
+
+    /// Check credential status and return its authenticated exclusive deadline.
+    ///
+    /// Return a deadline only when the issuer-signed reference selects an
+    /// authenticated status entry that is valid at `now_unix`. The deadline
+    /// must account for expiry, caching, and local freshness policy. Providers
+    /// that only check status still allow presentation verification.
+    fn verify_credential_status_with_freshness(
+        &self,
+        issuer_payload: &JsonValue,
+        resolved_payload: &JsonValue,
+        _now_unix: u64,
+    ) -> Result<Option<NonZeroU64>, SdJwtFormatError> {
+        self.verify_credential_status(issuer_payload, resolved_payload)?;
+        Ok(None)
+    }
 }
 
 /// OpenID4VP inputs bound into RFC 9901 key-binding verification.
@@ -100,70 +123,6 @@ impl fmt::Debug for SdJwtPresentationVerificationInput<'_> {
             .finish()
     }
 }
-
-/// Verified holder-binding claims safe to pass to the verifier engine.
-#[derive(Clone, PartialEq, Eq)]
-pub struct VerifiedSdJwtHolderBinding {
-    /// KB-JWT audience values.
-    pub audience: Vec<String>,
-    /// KB-JWT nonce.
-    pub nonce: String,
-    /// Optional KB-JWT expiration; zero when absent.
-    pub expiration_unix: u64,
-    /// Required KB-JWT issued-at time.
-    pub issued_at_unix: u64,
-    /// RFC 9901 SD hash.
-    pub sd_hash: String,
-    /// Transaction-data digests extracted from the verified KB-JWT.
-    pub transaction_data_hashes: Vec<[u8; SHA256_DIGEST_BYTES]>,
-    /// Explicit transaction-data hash algorithm when the KB-JWT supplied it.
-    pub transaction_data_hashes_alg: Option<TransactionDataHashAlgorithm>,
-    /// Disclosure-resolved claims authenticated by the issuer signature.
-    pub resolved_payload: JsonValue,
-    /// Audited provenance of the issuer verification key.
-    pub issuer_key_source: SdJwtIssuerKeySource,
-}
-
-impl fmt::Debug for VerifiedSdJwtHolderBinding {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter
-            .debug_struct("VerifiedSdJwtHolderBinding")
-            .field("audience_count", &self.audience.len())
-            .field("expiration_unix", &self.expiration_unix)
-            .field("issued_at_unix", &self.issued_at_unix)
-            .field(
-                "transaction_data_hash_count",
-                &self.transaction_data_hashes.len(),
-            )
-            .field(
-                "transaction_data_hashes_alg",
-                &self.transaction_data_hashes_alg,
-            )
-            .field("claim_values", &"<redacted>")
-            .finish()
-    }
-}
-
-impl Zeroize for VerifiedSdJwtHolderBinding {
-    fn zeroize(&mut self) {
-        self.audience.zeroize();
-        self.nonce.zeroize();
-        self.expiration_unix.zeroize();
-        self.issued_at_unix.zeroize();
-        self.sd_hash.zeroize();
-        self.transaction_data_hashes.zeroize();
-        self.transaction_data_hashes_alg = None;
-        zeroize_json_value(&mut self.resolved_payload);
-    }
-}
-
-impl Drop for VerifiedSdJwtHolderBinding {
-    fn drop(&mut self) {
-        self.zeroize();
-    }
-}
-
-impl ZeroizeOnDrop for VerifiedSdJwtHolderBinding {}
 
 /// SD-JWT VC presentation verification error.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
@@ -218,23 +177,33 @@ pub fn verify_sd_jwt_presentation(
     input: SdJwtPresentationVerificationInput<'_>,
     trust_provider: &(impl SdJwtTrustProvider + ?Sized),
 ) -> Result<VerifiedSdJwtHolderBinding, SdJwtFormatError> {
+    verify_sd_jwt_presentation_with_issuer_evidence(input, trust_provider)
+        .map(|(holder_binding, _)| holder_binding)
+}
+
+/// Verify a presentation and return its holder binding and active X.509 issuer evidence.
+///
+/// Evidence is available only for an authenticated X.509 issuer and a signed
+/// credential expiry strictly after the trusted verification time.
+pub fn verify_sd_jwt_presentation_with_issuer_evidence(
+    input: SdJwtPresentationVerificationInput<'_>,
+    trust_provider: &(impl SdJwtTrustProvider + ?Sized),
+) -> Result<(VerifiedSdJwtHolderBinding, Option<AuthenticatedSdJwtIssuer>), SdJwtFormatError> {
     validate_input(input)?;
     let keys = trust_provider.resolve_verification_keys(
         input.compact,
         input.credential_query,
         input.now_unix,
     )?;
-    let allow_authenticated_x509_header = match keys.issuer_key_source {
-        SdJwtIssuerKeySource::Resolved => false,
-        SdJwtIssuerKeySource::AuthenticatedX509Header => {
+    let certificates = match keys.issuer_key_source {
+        SdJwtIssuerKeySource::Resolved => None,
+        SdJwtIssuerKeySource::AuthenticatedX509Header => Some(Zeroizing::new(
             parse_sd_jwt_issuer_x5c(input.compact).map_err(|_| {
                 SdJwtFormatError::new(SdJwtFormatErrorReason::InvalidCredentialSignature)
-            })?;
-            true
-        }
+            })?,
+        )),
     };
-    let verification_options =
-        sd_jwt_verification_options(input, &keys, allow_authenticated_x509_header);
+    let verification_options = sd_jwt_verification_options(input, &keys, certificates.is_some());
     let verified = verify_sd_jwt(
         input.compact,
         &keys.issuer_jwk,
@@ -244,13 +213,42 @@ pub fn verify_sd_jwt_presentation(
     .map_err(map_sd_jwt_envelope_error)?;
 
     validate_issuer_identity(verified_issuer_payload(&verified), &keys.issuer_identity)?;
-    validate_issuer_temporal_claims(verified_issuer_payload(&verified), input.now_unix)?;
-    trust_provider.verify_credential_status(
-        verified_issuer_payload(&verified),
-        verified_resolved_payload(&verified),
-    )?;
+    let issuer_expiry =
+        validate_issuer_temporal_claims(verified_issuer_payload(&verified), input.now_unix)?;
+    let issuer_payload = verified_issuer_payload(&verified);
+    let resolved_payload = verified_resolved_payload(&verified);
+    let status_fresh_until_unix = trust_provider
+        .verify_credential_status_with_freshness(issuer_payload, resolved_payload, input.now_unix)?
+        .map(NonZeroU64::get);
+    if let Some(deadline) = status_fresh_until_unix {
+        let signed_status = issuer_payload.get("status");
+        if signed_status.is_none() || signed_status != resolved_payload.get("status") {
+            return Err(SdJwtFormatError::new(
+                SdJwtFormatErrorReason::InvalidCredentialStatus,
+            ));
+        }
+        if deadline <= input.now_unix {
+            return Err(SdJwtFormatError::new(
+                SdJwtFormatErrorReason::CredentialStatusUnavailable,
+            ));
+        }
+    }
     validate_credential_query(&verified, input.credential_query)?;
-    holder_binding_from_verified(&verified, keys.issuer_key_source)
+    let holder_binding = binding::holder_binding_from_verified(&verified, keys.issuer_key_source)?;
+    // Clock skew can allow presentation validation just after expiry. Such a
+    // credential cannot provide an active receipt to a downstream service.
+    let authenticated_issuer = certificates
+        .zip(issuer_expiry.filter(|expiry| *expiry > input.now_unix))
+        .map(|(mut chain, expires_at_unix)| {
+            AuthenticatedSdJwtIssuer::new(
+                core::mem::take(&mut *chain),
+                Sha256::digest(verified.issuer_signed_jwt().as_bytes()).into(),
+                input.now_unix,
+                expires_at_unix,
+                status_fresh_until_unix,
+            )
+        });
+    Ok((holder_binding, authenticated_issuer))
 }
 
 fn validate_issuer_identity(
@@ -314,7 +312,7 @@ fn validate_input(input: SdJwtPresentationVerificationInput<'_>) -> Result<(), S
 fn validate_issuer_temporal_claims(
     issuer_payload: &JsonValue,
     now_unix: u64,
-) -> Result<(), SdJwtFormatError> {
+) -> Result<Option<u64>, SdJwtFormatError> {
     let expiration = optional_numeric_date(issuer_payload, "exp")?;
     let not_before = optional_numeric_date(issuer_payload, "nbf")?;
     let issued_at = optional_numeric_date(issuer_payload, "iat")?;
@@ -335,7 +333,7 @@ fn validate_issuer_temporal_claims(
         return Err(invalid_credential_validity());
     }
 
-    Ok(())
+    Ok(expiration)
 }
 
 fn optional_numeric_date(
@@ -397,75 +395,12 @@ fn validate_credential_query(
     Ok(())
 }
 
-fn holder_binding_from_verified(
-    verified: &VerifiedSdJwt,
-    issuer_key_source: SdJwtIssuerKeySource,
-) -> Result<VerifiedSdJwtHolderBinding, SdJwtFormatError> {
-    let payload = verified_key_binding_payload(verified)
-        .ok_or_else(|| SdJwtFormatError::new(SdJwtFormatErrorReason::MissingHolderBindingClaim))?;
-    let audience = parse_audience(payload)?;
-    let nonce = required_string(payload, "nonce")?.to_owned();
-    let issued_at_unix = payload
-        .get("iat")
-        .and_then(JsonValue::as_u64)
-        .ok_or_else(|| SdJwtFormatError::new(SdJwtFormatErrorReason::MissingHolderBindingClaim))?;
-    let sd_hash = required_string(payload, "sd_hash")?.to_owned();
-    let expiration_unix = payload.get("exp").and_then(JsonValue::as_u64).unwrap_or(0);
-    let (transaction_data_hashes, transaction_data_hashes_alg) =
-        parse_transaction_data_binding(payload)?;
-
-    Ok(VerifiedSdJwtHolderBinding {
-        audience,
-        nonce,
-        expiration_unix,
-        issued_at_unix,
-        sd_hash,
-        transaction_data_hashes,
-        transaction_data_hashes_alg,
-        resolved_payload: verified_resolved_payload(verified).clone(),
-        issuer_key_source,
-    })
-}
-
 fn verified_issuer_payload(verified: &VerifiedSdJwt) -> &JsonValue {
     verified.issuer_payload()
 }
 
 fn verified_resolved_payload(verified: &VerifiedSdJwt) -> &JsonValue {
     verified.resolved_payload()
-}
-
-fn verified_key_binding_payload(verified: &VerifiedSdJwt) -> Option<&JsonValue> {
-    verified.key_binding_payload()
-}
-
-fn parse_audience(payload: &JsonValue) -> Result<Vec<String>, SdJwtFormatError> {
-    match payload.get("aud") {
-        Some(JsonValue::String(value)) if !value.is_empty() => Ok(vec![value.clone()]),
-        Some(JsonValue::Array(values)) if !values.is_empty() => values
-            .iter()
-            .map(|value| {
-                value
-                    .as_str()
-                    .filter(|item| !item.is_empty())
-                    .map(str::to_owned)
-                    .ok_or_else(|| {
-                        SdJwtFormatError::new(SdJwtFormatErrorReason::MissingHolderBindingClaim)
-                    })
-            })
-            .collect(),
-        Some(_) | None => Err(SdJwtFormatError::new(
-            SdJwtFormatErrorReason::MissingHolderBindingClaim,
-        )),
-    }
-}
-
-fn required_string<'a>(payload: &'a JsonValue, name: &str) -> Result<&'a str, SdJwtFormatError> {
-    payload
-        .get(name)
-        .and_then(JsonValue::as_str)
-        .filter(|value| !value.is_empty())
-        .ok_or_else(|| SdJwtFormatError::new(SdJwtFormatErrorReason::MissingHolderBindingClaim))
 }
 
 #[cfg(test)]

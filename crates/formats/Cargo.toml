@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-openid4vp-formats"
-version = "0.4.1"
+version = "0.4.2"
 description = "Format-specific OpenID4VP presentation glue."
 edition.workspace = true
 rust-version.workspace = true
@@ -19,18 +19,20 @@ path = "src/lib.rs"
 
 [features]
 default = ["native"]
-native = ["reallyme-mdoc/native", "reallyme-sd-jwt/native", "reallyme-crypto/native", "reallyme-jose/native", "reallyme-cose/native"]
-wasm = ["reallyme-mdoc/wasm", "reallyme-sd-jwt/wasm", "reallyme-crypto/wasm", "reallyme-jose/wasm", "reallyme-cose/wasm"]
+native = ["reallyme-credential-status/native", "reallyme-mdoc/native", "reallyme-sd-jwt/native", "reallyme-crypto/native", "reallyme-jose/native", "reallyme-cose/native"]
+wasm = ["reallyme-credential-status/wasm", "reallyme-mdoc/wasm", "reallyme-sd-jwt/wasm", "reallyme-crypto/wasm", "reallyme-jose/wasm", "reallyme-cose/wasm"]
 
 [dependencies]
 buffa = { workspace = true }
-reallyme-openid4vp-proto = { path = "../proto", version = "=0.4.1", features = ["generated"] }
+reallyme-openid4vp-proto = { path = "../proto", version = "^0.4.2", features = ["generated"] }
 reallyme-ssi-proto = { workspace = true }
-reallyme-mdoc = { version = "0.8.0", default-features = false }
-reallyme-sd-jwt = { version = "0.8.0", default-features = false }
+reallyme-credential-status = { workspace = true }
+reallyme-crypto = { workspace = true }
+reallyme-mdoc = { version = "^0.8.2", default-features = false }
+reallyme-sd-jwt = { workspace = true }
 reallyme-codec = { workspace = true, features = ["base64", "base64url", "cbor"] }
-reallyme-openid4vp-dcql = { path = "../dcql", version = "=0.4.1" }
-reallyme-openid4vp-types = { path = "../types", version = "=0.4.1", default-features = false }
+reallyme-openid4vp-dcql = { path = "../dcql", version = "^0.4.2" }
+reallyme-openid4vp-types = { path = "../types", version = "^0.4.2", default-features = false }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 sha2 = { workspace = true }

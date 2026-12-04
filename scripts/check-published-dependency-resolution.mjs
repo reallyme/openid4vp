@@ -9,47 +9,46 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const cratesIoSource = "registry+https://github.com/rust-lang/crates.io-index";
-// Release Readiness binds the Buffa runtime to the exact protobuf generator.
-// The generated types also depend on that exact runtime.
+// The lockfiles select the exact runtime and types used by the generator.
 const generatorBoundPackages = new Set(["reallyme-buffa", "reallyme-buffa-types"]);
 const manifestDependencies = [
   { manifest: "Cargo.toml", name: "buffa", package: "reallyme-buffa", version: "0.1.3" },
   { manifest: "Cargo.toml", name: "buffa-types", package: "reallyme-buffa-types", version: "0.1.3" },
-  { manifest: "Cargo.toml", name: "reallyme-crypto-proto", version: "0.5.1" },
+  { manifest: "Cargo.toml", name: "reallyme-crypto-proto", version: "0.5.2" },
   { manifest: "fuzz/Cargo.toml", name: "buffa", package: "reallyme-buffa", version: "0.1.3" },
   { manifest: "Cargo.toml", name: "reallyme-jose", version: "0.8.0" },
   { manifest: "Cargo.toml", name: "reallyme-codec", version: "0.4.7" },
   { manifest: "Cargo.toml", name: "reallyme-cose", version: "0.5.1" },
-  { manifest: "Cargo.toml", name: "reallyme-crypto", version: "0.5.1" },
+  { manifest: "Cargo.toml", name: "reallyme-crypto", version: "0.5.2" },
   {
     manifest: "Cargo.toml",
     name: "reallyme-crypto-p256",
-    version: "0.5.1",
+    version: "0.5.2",
   },
   {
     manifest: "Cargo.toml",
     name: "reallyme-openid4vc-profiles",
-    version: "0.8.0",
+    version: "0.8.2",
   },
   {
     manifest: "Cargo.toml",
     name: "reallyme-ssi-proto",
-    version: "0.8.0",
+    version: "0.8.2",
   },
   {
     manifest: "Cargo.toml",
     name: "reallyme-credential-status",
-    version: "0.8.0",
+    version: "0.8.2",
   },
   {
     manifest: "crates/formats/Cargo.toml",
     name: "reallyme-mdoc",
-    version: "0.8.0",
+    version: "0.8.2",
   },
   {
-    manifest: "crates/formats/Cargo.toml",
+    manifest: "Cargo.toml",
     name: "reallyme-sd-jwt",
-    version: "0.8.0",
+    version: "0.8.2",
   },
   {
     manifest: "crates/wallet/Cargo.toml",
@@ -62,23 +61,23 @@ const manifestDependencies = [
     version: "0.4.1",
   },
   { manifest: "fuzz/Cargo.toml", name: "reallyme-codec", version: "0.4.7" },
-  { manifest: "fuzz/Cargo.toml", name: "reallyme-crypto", version: "0.5.1" },
+  { manifest: "fuzz/Cargo.toml", name: "reallyme-crypto", version: "0.5.2" },
   { manifest: "fuzz/Cargo.toml", name: "reallyme-jose", version: "0.8.0" },
 ];
 const rootLockedDependencies = [
   { name: "reallyme-buffa", version: "0.1.3" },
   { name: "reallyme-buffa-types", version: "0.1.3" },
-  { name: "reallyme-crypto-proto", version: "0.5.1" },
+  { name: "reallyme-crypto-proto", version: "0.5.2" },
   { name: "reallyme-jose", version: "0.8.0" },
   { name: "reallyme-codec", version: "0.4.7" },
   { name: "reallyme-cose", version: "0.5.1" },
-  { name: "reallyme-crypto", version: "0.5.1" },
-  { name: "reallyme-crypto-p256", version: "0.5.1" },
-  { name: "reallyme-openid4vc-profiles", version: "0.8.0" },
-  { name: "reallyme-ssi-proto", version: "0.8.0" },
-  { name: "reallyme-credential-status", version: "0.8.0" },
-  { name: "reallyme-mdoc", version: "0.8.0" },
-  { name: "reallyme-sd-jwt", version: "0.8.0" },
+  { name: "reallyme-crypto", version: "0.5.2" },
+  { name: "reallyme-crypto-p256", version: "0.5.2" },
+  { name: "reallyme-openid4vc-profiles", version: "0.8.2" },
+  { name: "reallyme-ssi-proto", version: "0.8.2" },
+  { name: "reallyme-credential-status", version: "0.8.2" },
+  { name: "reallyme-mdoc", version: "0.8.2" },
+  { name: "reallyme-sd-jwt", version: "0.8.2" },
   { name: "reallyme-zk-api", version: "0.4.1" },
 ];
 const fuzzLockedDependencies = rootLockedDependencies.filter(
@@ -121,14 +120,12 @@ for (const { manifest, name, version, package: registryPackage } of manifestDepe
   }
 
   const declaration = matches[0][1];
-  const generatorBound = generatorBoundPackages.has(registryPackage ?? name);
   const versionPattern = new RegExp(
-    `version\\s*=\\s*"${generatorBound ? "=" : "(?:\\^)?"}${escapeRegExp(version)}"`,
+    `version\\s*=\\s*"\\^${escapeRegExp(version)}"`,
     "u",
   );
   if (!versionPattern.test(declaration)) {
-    fail(generatorBound ? `${name} must use exact generator version =${version}`
-      : `${name} must allow compatible patches from ${version}`);
+    fail(`${name} must declare ^${version}`);
   }
   if (registryPackage !== undefined) {
     const packageAlias = new RegExp(`package\\s*=\\s*"${escapeRegExp(registryPackage)}"`, "u");

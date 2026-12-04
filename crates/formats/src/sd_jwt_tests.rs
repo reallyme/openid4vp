@@ -30,6 +30,9 @@ mod issuer_identity_tests;
 mod projection_tests;
 #[path = "sd_jwt_query_tests.rs"]
 mod query_tests;
+#[cfg(any(feature = "native", feature = "wasm"))]
+#[path = "sd_jwt_status_list_tests.rs"]
+mod status_list_tests;
 #[path = "sd_jwt_x5c_tests.rs"]
 mod x5c_tests;
 

@@ -784,3 +784,7 @@ include!("verify_runtime_launch_tests.rs");
 include!("verify_runtime_request_tests.rs");
 include!("verify_runtime_jwt_tests.rs");
 include!("verify_runtime_response_mode_tests.rs");
+
+#[cfg(all(feature = "jose", feature = "native"))]
+#[path = "verify_runtime_sd_jwt_tests.rs"]
+mod sd_jwt_tests;

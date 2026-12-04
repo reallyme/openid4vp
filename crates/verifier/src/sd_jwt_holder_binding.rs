@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_openid4vp_formats::sd_jwt::{
-    verify_sd_jwt_presentation, SdJwtFormatError, SdJwtFormatErrorReason,
+    verify_sd_jwt_presentation_with_issuer_evidence, SdJwtFormatError, SdJwtFormatErrorReason,
     SdJwtPresentationVerificationInput, SdJwtTrustProvider,
 };
 use reallyme_openid4vp_types::PresentationValue;
@@ -43,7 +43,7 @@ impl HolderBindingVerifier for SdJwtHolderBindingVerifier<'_> {
             return Err(VerifierError::new(VerifierErrorReason::UnsupportedFormat));
         };
         let expected_audience = expected_holder_binding_audience(&context.session().binding);
-        let mut verified = verify_sd_jwt_presentation(
+        let (mut verified, authenticated_issuer) = verify_sd_jwt_presentation_with_issuer_evidence(
             SdJwtPresentationVerificationInput {
                 compact,
                 expected_audience: &expected_audience,
@@ -79,7 +79,8 @@ impl HolderBindingVerifier for SdJwtHolderBindingVerifier<'_> {
             claims,
             VerifiedDisclosureSet::SdJwt(resolved_payload),
             provenance,
-        ))
+        )
+        .with_sd_jwt_issuer(authenticated_issuer))
     }
 }
 

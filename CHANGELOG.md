@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.2
+
+- Retain authenticated SD-JWT X.509 issuer evidence through holder-binding
+  verification and the runtime’s committed authorization response. The receipt
+  contains the leaf-first DER chain, signed credential expiry, trusted
+  observation time, and the exclusive freshness deadline when status was
+  verified. Credentials at or past their signed expiry have no active receipt.
+- Expose the SHA-256 digest of the exact issuer-signed compact JWS. The digest
+  stays stable across different disclosures and fresh holder proofs for that
+  issuer-signed credential.
+- Allow compatible ReallyMe dependency updates from SSI 0.8.2 and Crypto 0.5.2.
+- Use Release Readiness 0.9.14 to enforce explicit caret requirements while
+  keeping the Buffa lockfiles aligned with the exact protobuf generator.
+
 ## 0.4.1
 
 - Retain the authenticated DID client identifier and the SHA-256 digest of the
