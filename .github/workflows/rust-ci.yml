@@ -76,6 +76,10 @@ jobs:
         with:
           cache-bin: false
 
+      - name: Install cargo-deny
+        # The release can reach crates.io before it reaches binary installer catalogs.
+        run: cargo +1.100.1 install cargo-deny --version '=0.22.3' --locked --force
+
       - name: Format
         run: scripts/check-openid4vp-format.sh
 
@@ -133,13 +137,6 @@ jobs:
             -r conformance/scripts/oidf-runner-requirements.lock
           "$runner_venv/bin/python" -m pip check
           "$runner_venv/bin/python" -m unittest discover -s conformance/scripts -p 'test_*.py'
-
-      - name: Install cargo-deny
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
-        with:
-          tool: cargo-deny@0.22.3
-          fallback: none
-          checksum: true
 
       - name: Install cargo-audit
         uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13

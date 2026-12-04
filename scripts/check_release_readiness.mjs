@@ -649,6 +649,15 @@ function checkRepositoryPolicy() {
   rejectText("Cargo.toml", 'path = "../crypto"', "local ReallyMe crypto path dependency");
   rejectText("Cargo.toml", 'path = "../jose"', "local ReallyMe jose path dependency");
   rejectText("fuzz/Cargo.toml", "[patch.crates-io]", "fuzz local crates.io patch bridge");
+  const rustSteps = shared.extractWorkflowSteps(".github/workflows/rust-ci.yml")
+    .filter((step) => step.job === "rust");
+  const denyInstall = rustSteps.find((step) => step.name === "Install cargo-deny");
+  const clippy = rustSteps.find((step) => step.name === "Clippy");
+  const sourceInstall = /^cargo \+1\.100\.1 install cargo-deny --version '=(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)' --locked --force$/u;
+  if (denyInstall === undefined || clippy === undefined || denyInstall.index >= clippy.index ||
+      !sourceInstall.test(denyInstall.run?.trim() ?? "")) {
+    recordFailure("rust-ci.yml: build the pinned cargo-deny release from crates.io before Clippy");
+  }
   requireText("deny.toml", 'wildcards = "deny"', "cargo-deny wildcard dependency policy");
   requireText("deny.toml", 'unknown-registry = "deny"', "cargo-deny registry policy");
   requireText("deny.toml", 'unknown-git = "deny"', "cargo-deny git policy");
