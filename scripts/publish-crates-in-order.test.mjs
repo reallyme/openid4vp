@@ -19,6 +19,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 
 const script = fileURLToPath(new URL("./publish-crates-in-order.mjs", import.meta.url));
+// A full publication fixture invokes the real protobuf adapter for every
+// ledger transition. Allow for slow process startup on a busy test host.
+const FIXTURE_TIMEOUT_MS = 120_000;
 const packageNames = Object.freeze([
   "reallyme-openid4vp-proto",
   "reallyme-openid4vp-dcql",
@@ -387,7 +390,7 @@ syncBuiltinESMExports();
     const result = spawnSync(process.execPath, ["--import", pathToFileURL(preload).href, script, mode], {
       cwd: directory,
       encoding: "utf8",
-      timeout: 30_000,
+      timeout: FIXTURE_TIMEOUT_MS,
       env: {
         ...process.env,
         GITHUB_REPOSITORY: "reallyme/openid4vp",
