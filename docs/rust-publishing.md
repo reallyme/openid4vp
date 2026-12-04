@@ -59,18 +59,19 @@ release-tooling change. Cargo metadata alone cannot expand the publish set.
 
 ## Current Gate
 
-The 0.4.1 candidate uses published SSI 0.8.0 and ZK API 0.4.1. See
-[registry dependency constraints](#registry-dependency-constraints) for the
-reviewed dependency graph.
+The manifests accept compatible patch releases from SSI 0.8.0 and ZK API
+0.4.1. The reviewed lockfile selections are listed under
+[registry dependency constraints](#registry-dependency-constraints).
 
 The approved release set is the 12 packages listed above. They must pass package-local
 inspection, generated-source freshness where applicable, and locked dry-run
 verification. Open sourcing the repository does not itself upload or release a
 crate.
 
-Every exact external dependency version in the package manifests must be
-available in the crates.io index before package preflight. Source-checkout,
-local patch, and Git substitutions are rejected by the release gate.
+Every external dependency selected by the lockfiles must be available in the
+crates.io index before package preflight. The Buffa runtime and types stay on
+the exact protobuf generator release. The release gate rejects source
+checkouts, local patches, and Git substitutions.
 
 The conformance and fuzz packages retain `publish = false`. The release inspector rejects
 an unexpected publishable package, an unapproved version, a public crate whose

@@ -9,6 +9,9 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const cratesIoSource = "registry+https://github.com/rust-lang/crates.io-index";
+// Release Readiness binds the Buffa runtime to the exact protobuf generator.
+// The generated types also depend on that exact runtime.
+const generatorBoundPackages = new Set(["reallyme-buffa", "reallyme-buffa-types"]);
 const manifestDependencies = [
   { manifest: "Cargo.toml", name: "buffa", package: "reallyme-buffa", version: "0.1.3" },
   { manifest: "Cargo.toml", name: "buffa-types", package: "reallyme-buffa-types", version: "0.1.3" },
@@ -92,22 +95,18 @@ function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 }
 
-// These 0.x contracts permit patch releases within the reviewed minor version.
-function isCompatiblePatchPackage(name) {
-  return /^reallyme-(?:codec|crypto|cose|jose)(?:-|$)/u.test(name);
-}
-
-function matchesLockedVersion(name, minimum, actual) {
-  if (!isCompatiblePatchPackage(name)) return actual === minimum;
+function matchesLockedVersion({ name, version: minimum }, actual) {
+  if (generatorBoundPackages.has(name)) return actual === minimum;
   if (typeof actual !== "string") return false;
-  const stable = /^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$/u;
+  const stable = /^0[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$/u;
   const floor = stable.exec(minimum);
   const candidate = stable.exec(actual);
-  if (floor === null || candidate === null ||
-      floor[1] !== candidate[1] || floor[2] !== candidate[2]) return false;
+  if (floor === null || candidate === null || floor[1] !== candidate[1]) return false;
+  // Cargo uses the first nonzero component as the upper compatibility bound.
+  if (floor[1] === "0") return actual === minimum;
   // Decimal comparison preserves correctness without narrowing Cargo versions.
-  return candidate[3].length > floor[3].length ||
-    (candidate[3].length === floor[3].length && candidate[3] >= floor[3]);
+  return candidate[2].length > floor[2].length ||
+    (candidate[2].length === floor[2].length && candidate[2] >= floor[2]);
 }
 
 for (const { manifest, name, version, package: registryPackage } of manifestDependencies) {
@@ -122,17 +121,14 @@ for (const { manifest, name, version, package: registryPackage } of manifestDepe
   }
 
   const declaration = matches[0][1];
-  const compatiblePatches = isCompatiblePatchPackage(registryPackage ?? name);
+  const generatorBound = generatorBoundPackages.has(registryPackage ?? name);
   const versionPattern = new RegExp(
-    compatiblePatches
-      ? `version\\s*=\\s*"(?:\\^)?${escapeRegExp(version)}"`
-      : `version\\s*=\\s*"=${escapeRegExp(version)}"`,
+    `version\\s*=\\s*"${generatorBound ? "=" : "(?:\\^)?"}${escapeRegExp(version)}"`,
     "u",
   );
   if (!versionPattern.test(declaration)) {
-    fail(compatiblePatches
-      ? `${name} must allow compatible patches from ${version}`
-      : `${name} must use exact version =${version}`);
+    fail(generatorBound ? `${name} must use exact generator version =${version}`
+      : `${name} must allow compatible patches from ${version}`);
   }
   if (registryPackage !== undefined) {
     const packageAlias = new RegExp(`package\\s*=\\s*"${escapeRegExp(registryPackage)}"`, "u");
@@ -160,21 +156,18 @@ function readLockedPackages(lockfile) {
 }
 
 function validateLockedPackage(lockfile, packages, expected) {
-  // Published consumers can retain an older transitive release. The manifest
-  // checks above pin our direct requirements, and this check verifies the
-  // matching registry artifact and its checksum.
+  // Manifests define the supported ranges. Each lockfile must identify the
+  // exact crates.io artifact selected within those ranges.
   const matches = packages.filter(
-    ({ name, version }) => name === expected.name && matchesLockedVersion(name, expected.version, version),
+    ({ name, version }) => name === expected.name && matchesLockedVersion(expected, version),
   );
   if (matches.length !== 1) {
-    fail(`${lockfile} must contain exactly one ${expected.name} ${expected.version} package`);
+    const requirement = `${generatorBoundPackages.has(expected.name) ? "=" : "^"}${expected.version}`;
+    fail(`${lockfile} must contain exactly one ${expected.name} package matching ${requirement}`);
   }
 
   const [cargoPackage] = matches;
-  if (
-    !matchesLockedVersion(expected.name, expected.version, cargoPackage.version) ||
-    cargoPackage.source !== cratesIoSource
-  ) {
+  if (cargoPackage.source !== cratesIoSource) {
     fail(
       `${lockfile} must resolve ${expected.name} ${expected.version} from crates.io`,
     );

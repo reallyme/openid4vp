@@ -7,6 +7,8 @@
   bind disclosure policy to that receipt.
 - Verify that a signed native Direct Post request produces the existing
   authorization response with the requested presentation and state.
+- Allow compatible patch releases of SSI and ZK API while retaining the
+  reviewed versions in both lockfiles.
 - Run the release privacy check after the source checkout so workspace cleanup
   cannot remove its runner.
 

@@ -26,8 +26,8 @@ wasm = ["reallyme-mdoc/wasm", "reallyme-sd-jwt/wasm", "reallyme-crypto/wasm", "r
 buffa = { workspace = true }
 reallyme-openid4vp-proto = { path = "../proto", version = "=0.4.1", features = ["generated"] }
 reallyme-ssi-proto = { workspace = true }
-reallyme-mdoc = { version = "=0.8.0", default-features = false }
-reallyme-sd-jwt = { version = "=0.8.0", default-features = false }
+reallyme-mdoc = { version = "0.8.0", default-features = false }
+reallyme-sd-jwt = { version = "0.8.0", default-features = false }
 reallyme-codec = { workspace = true, features = ["base64", "base64url", "cbor"] }
 reallyme-openid4vp-dcql = { path = "../dcql", version = "=0.4.1" }
 reallyme-openid4vp-types = { path = "../types", version = "=0.4.1", default-features = false }

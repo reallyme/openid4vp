@@ -183,8 +183,8 @@ expiry, profile, or hash lane differs.
 | Compose the complete Rust protocol surface | Use the feature-gated `reallyme-openid4vp` facade. |
 | Integrate one focused verifier, profile, transport, codec, or runtime boundary | Use its corresponding `reallyme-openid4vp-*` crate. |
 
-The workspace pins the SSI 0.8.0 cohort and `reallyme-zk-api` 0.4.1 to their
-crates.io releases. Both Cargo lockfiles record the selected releases and
+The workspace accepts compatible crates.io patch releases from SSI 0.8.0 and
+`reallyme-zk-api` 0.4.1. Both Cargo lockfiles record the selected releases and
 checksums for the protocol and cryptography dependencies.
 
 ## Repository structure

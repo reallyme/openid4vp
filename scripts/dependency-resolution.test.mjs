@@ -55,7 +55,7 @@ function check(mutate = () => {}) {
   }
 }
 
-test("synthetic registry records satisfy the direct publication pins", () => {
+test("synthetic registry records satisfy the published dependency requirements", () => {
   const result = check();
   assert.equal(result.status, 0, result.stderr);
 });
@@ -136,6 +136,12 @@ for (const [name, patch, rejectedVersions] of [
   ["reallyme-crypto", "0.5.2", ["0.5.0", "0.6.0", "0.5.2-rc.1"]],
   ["reallyme-cose", "0.5.2", ["0.5.0", "0.6.0", "0.5.2-rc.1"]],
   ["reallyme-jose", "0.8.1", ["0.7.0", "0.9.0", "0.8.1-rc.1"]],
+  ["reallyme-ssi-proto", "0.8.1", ["0.7.0", "0.9.0", "0.8.1-rc.1"]],
+  ["reallyme-mdoc", "0.8.1", ["0.9.0"]],
+  ["reallyme-sd-jwt", "0.8.1", ["0.9.0"]],
+  ["reallyme-openid4vc-profiles", "0.8.1", ["0.9.0"]],
+  ["reallyme-credential-status", "0.8.1", ["0.9.0"]],
+  ["reallyme-zk-api", "0.4.2", ["0.4.0", "0.5.0", "0.4.2-rc.1"]],
 ]) {
   test(`${name} admits later patches and rejects incompatible lock versions`, () => {
     for (const version of [patch, ...rejectedVersions]) {
@@ -152,3 +158,31 @@ for (const [name, patch, rejectedVersions] of [
     }
   });
 }
+
+test("SSI manifest requirements allow compatible patches within the reviewed minor", () => {
+  for (const [requirement, expected] of [["^0.8.0", 0], ["=0.8.0", 1], [">=0.8.0", 1]]) {
+    const result = check((fixture) => {
+      const manifest = join(fixture, "Cargo.toml");
+      const contents = readFileSync(manifest, "utf8");
+      const declaration = 'reallyme-ssi-proto = { version = "0.8.0"';
+      assert.ok(contents.includes(declaration));
+      writeFileSync(manifest, contents.replace(declaration,
+        `reallyme-ssi-proto = { version = "${requirement}"`));
+    });
+    assert.equal(result.status, expected, result.stderr);
+  }
+});
+
+test("locked Buffa runtime and types match the exact protobuf generator release", () => {
+  for (const name of ["reallyme-buffa", "reallyme-buffa-types"]) {
+    const result = check((fixture) => {
+      const lock = join(fixture, "Cargo.lock");
+      const contents = readFileSync(lock, "utf8");
+      const entry = `name = "${name}"\nversion = `;
+      assert.ok(contents.includes(`${entry}"0.1.3"`));
+      writeFileSync(lock, contents.replace(`${entry}"0.1.3"`, `${entry}"0.1.4"`));
+    });
+    assert.equal(result.status, 1);
+    assert.ok(result.stderr.includes(`${name} package matching =0.1.3`));
+  }
+});
