@@ -8,7 +8,7 @@ use reallyme_openid4vp_dcql::{validate_query_selection, CredentialFormat, QueryI
 use reallyme_openid4vp_formats::{
     build_zk_presentation_binding, parse_zk_presentation_value, validate_zk_presentation_binding,
 };
-use reallyme_openid4vp_types::AuthorizationResponse;
+use reallyme_openid4vp_types::{AuthorizationResponse, ResponseMode};
 use sha2::{Digest, Sha256};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -243,6 +243,11 @@ fn validate_presentations(
     options: ResponseValidationOptions<'_>,
 ) -> Result<Vec<VerifiedPresentation>, VerifierError> {
     let mut verified_presentations = Vec::new();
+    let mut first_discarded = None;
+    let can_discard_sd_jwt = cfg!(all(feature = "native", not(target_arch = "wasm32")))
+        && session.response_mode == ResponseMode::DirectPost
+        && session.binding.dc_api_origin.is_none()
+        && session.binding.transaction_data_bindings.is_empty();
     for (query_id, presentations) in &response.vp_token {
         let credential_query = session
             .dcql_query
@@ -278,18 +283,43 @@ fn validate_presentations(
                 validate_zk_presentation_binding(&zk_presentation.binding, &expected_binding)
                     .map_err(|_| VerifierError::new(VerifierErrorReason::InvalidZkPresentation))?;
             }
-            let holder_binding = validate_holder_bound_presentation(
+            let holder_binding = match validate_holder_bound_presentation(
                 session,
                 credential_query,
                 presentation,
                 now_unix,
                 options,
-            )?;
+            ) {
+                Ok(binding) => binding,
+                Err(error)
+                    if can_discard_sd_jwt
+                        && credential_query.format.as_str() == CredentialFormat::DC_SD_JWT
+                        && credential_query.require_cryptographic_holder_binding
+                        && error.is_sd_jwt_presentation_rejection() =>
+                {
+                    first_discarded.get_or_insert(VerifierError::new(error.reason()));
+                    continue;
+                }
+                Err(error) => return Err(error),
+            };
             verified_presentations.push(VerifiedPresentation {
                 query_id: query_id.clone(),
                 presentation_sha256: presentation_sha256(presentation)?,
                 holder_binding,
             });
+        }
+    }
+    if let Some(error) = first_discarded {
+        // OpenID4VP 1.0 Final §8.6 validates coverage after individual failures
+        // have been discarded. A response with no survivors cannot authorize.
+        let surviving_queries = verified_presentations
+            .iter()
+            .map(|presentation| presentation.query_id().clone())
+            .collect();
+        if verified_presentations.is_empty()
+            || validate_query_selection(&session.dcql_query, &surviving_queries).is_err()
+        {
+            return Err(error);
         }
     }
     Ok(verified_presentations)

@@ -77,9 +77,11 @@ fn rejects_non_compact_values_before_trust_resolution() {
 
 #[test]
 fn maps_issuer_validity_failure_to_stable_verifier_reason() {
-    let error = map_sd_jwt_error(SdJwtFormatError::new(
-        SdJwtFormatErrorReason::InvalidCredentialValidity,
-    ));
+    let error = map_sd_jwt_error(
+        SdJwtFormatError::new(SdJwtFormatErrorReason::InvalidCredentialValidity),
+        10,
+        100,
+    );
 
     assert_eq!(
         error.reason(),

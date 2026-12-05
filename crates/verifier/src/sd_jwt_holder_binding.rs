@@ -53,7 +53,13 @@ impl HolderBindingVerifier for SdJwtHolderBindingVerifier<'_> {
             },
             self.trust_provider,
         )
-        .map_err(map_sd_jwt_error)?;
+        .map_err(|error| {
+            map_sd_jwt_error(
+                error,
+                context.now_unix(),
+                context.session().binding.expiry_unix,
+            )
+        })?;
 
         let claims = HolderBindingClaims {
             audience: core::mem::take(&mut verified.audience),
@@ -84,7 +90,11 @@ impl HolderBindingVerifier for SdJwtHolderBindingVerifier<'_> {
     }
 }
 
-fn map_sd_jwt_error(error: SdJwtFormatError) -> VerifierError {
+fn map_sd_jwt_error(
+    error: SdJwtFormatError,
+    now_unix: u64,
+    session_expiry_unix: u64,
+) -> VerifierError {
     let reason = match error.reason() {
         SdJwtFormatErrorReason::MissingHolderBindingClaim => {
             VerifierErrorReason::MissingHolderBindingClaim
@@ -111,7 +121,9 @@ fn map_sd_jwt_error(error: SdJwtFormatError) -> VerifierError {
         // must fail closed until this adapter assigns them a stable mapping.
         _ => VerifierErrorReason::InvalidBinding,
     };
-    VerifierError::new(reason)
+    VerifierError::new(reason).with_sd_jwt_presentation_rejection(
+        error.is_presentation_rejection(now_unix, session_expiry_unix),
+    )
 }
 
 #[cfg(test)]

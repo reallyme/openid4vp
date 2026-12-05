@@ -5,16 +5,36 @@
 use thiserror::Error;
 
 /// Verifier boundary error.
-#[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Error, Clone, Copy, Eq)]
 #[error("OpenID4VP verifier error: {reason:?}")]
 pub struct VerifierError {
     reason: VerifierErrorReason,
+    sd_jwt_presentation_rejection: bool,
+}
+
+impl PartialEq for VerifierError {
+    fn eq(&self, other: &Self) -> bool {
+        self.reason == other.reason
+    }
 }
 
 impl VerifierError {
     /// Build a verifier error from a stable reason.
     pub const fn new(reason: VerifierErrorReason) -> Self {
-        Self { reason }
+        Self {
+            reason,
+            sd_jwt_presentation_rejection: false,
+        }
+    }
+
+    #[cfg(any(feature = "native", feature = "wasm"))]
+    pub(crate) const fn with_sd_jwt_presentation_rejection(mut self, rejected: bool) -> Self {
+        self.sd_jwt_presentation_rejection = rejected;
+        self
+    }
+
+    pub(crate) const fn is_sd_jwt_presentation_rejection(self) -> bool {
+        self.sd_jwt_presentation_rejection
     }
 
     /// Stable reason suitable for deterministic API and FFI mapping.

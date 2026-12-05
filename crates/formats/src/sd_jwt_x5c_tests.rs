@@ -315,9 +315,18 @@ fn signed_status_deadline_reaches_authenticated_issuer_evidence() {
     };
     let query = credential_query(EXAMPLE_VCT);
 
-    for (index, expected) in [
-        (0, Ok(Some(STATUS_ISSUED_AT + 50))),
-        (1, Err(SdJwtFormatErrorReason::CredentialRevoked)),
+    for (index, now, expected) in [
+        (0, STATUS_ISSUED_AT + 1, Ok(Some(STATUS_ISSUED_AT + 50))),
+        (
+            1,
+            STATUS_ISSUED_AT + 1,
+            Err(SdJwtFormatErrorReason::CredentialRevoked),
+        ),
+        (
+            0,
+            STATUS_ISSUED_AT + 50,
+            Err(SdJwtFormatErrorReason::CredentialStatusUnavailable),
+        ),
     ] {
         let compact = presentation_with_x5c(
             &issuer,
@@ -329,14 +338,20 @@ fn signed_status_deadline_reaches_authenticated_issuer_evidence() {
                 compact: &compact,
                 expected_audience: "x509_hash:verifier.example",
                 expected_nonce: "nonce-123",
-                now_unix: STATUS_ISSUED_AT + 1,
+                now_unix: now,
                 credential_query: &query,
             },
             &trust,
         );
         let deadline = result
             .map(|(_, evidence)| evidence.expect("issuer evidence").status_fresh_until_unix())
-            .map_err(SdJwtFormatError::reason);
+            .map_err(|error| {
+                assert_eq!(
+                    error.is_presentation_rejection(now, now + 100),
+                    error.reason() == SdJwtFormatErrorReason::CredentialRevoked,
+                );
+                error.reason()
+            });
         assert_eq!(deadline, expected);
     }
 }

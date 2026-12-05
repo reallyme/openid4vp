@@ -26,6 +26,10 @@ use reallyme_openid4vp_formats::{
 use reallyme_openid4vp_types::TransactionDataHashAlgorithm;
 use reallyme_openid4vp_types::{AuthorizationResponse, ClientIdentifier, PresentationValue};
 
+#[cfg(all(feature = "native", not(target_arch = "wasm32")))]
+#[path = "response_mixed_validity_tests.rs"]
+mod mixed_validity;
+
 fn session() -> SessionRecord {
     SessionRecord {
         binding: RequestBinding {

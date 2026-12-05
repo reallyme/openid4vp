@@ -125,21 +125,50 @@ impl fmt::Debug for SdJwtPresentationVerificationInput<'_> {
 }
 
 /// SD-JWT VC presentation verification error.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[derive(Clone, Copy, Eq, Error)]
 #[error("OpenID4VP SD-JWT format error: {reason:?}")]
 pub struct SdJwtFormatError {
     reason: SdJwtFormatErrorReason,
+    rejected_holder_expiry_unix: Option<u64>,
+}
+
+impl fmt::Debug for SdJwtFormatError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("SdJwtFormatError")
+            .field("reason", &self.reason)
+            .finish_non_exhaustive()
+    }
+}
+
+impl PartialEq for SdJwtFormatError {
+    fn eq(&self, other: &Self) -> bool {
+        self.reason == other.reason
+    }
 }
 
 impl SdJwtFormatError {
     /// Build an error from a stable, non-sensitive reason.
     pub const fn new(reason: SdJwtFormatErrorReason) -> Self {
-        Self { reason }
+        Self {
+            reason,
+            rejected_holder_expiry_unix: None,
+        }
     }
 
     /// Stable reason suitable for deterministic API and FFI mapping.
     pub const fn reason(self) -> SdJwtFormatErrorReason {
         self.reason
+    }
+
+    /// Whether the rejected presentation was authenticated and bound to
+    /// the expected audience and nonce within the retained session lifetime.
+    pub const fn is_presentation_rejection(self, now_unix: u64, session_expiry_unix: u64) -> bool {
+        match self.rejected_holder_expiry_unix {
+            Some(0) => now_unix < session_expiry_unix,
+            Some(expiry) => expiry > now_unix && expiry <= session_expiry_unix,
+            None => false,
+        }
     }
 }
 
@@ -190,11 +219,9 @@ pub fn verify_sd_jwt_presentation_with_issuer_evidence(
     trust_provider: &(impl SdJwtTrustProvider + ?Sized),
 ) -> Result<(VerifiedSdJwtHolderBinding, Option<AuthenticatedSdJwtIssuer>), SdJwtFormatError> {
     validate_input(input)?;
-    let keys = trust_provider.resolve_verification_keys(
-        input.compact,
-        input.credential_query,
-        input.now_unix,
-    )?;
+    let keys = trust_provider
+        .resolve_verification_keys(input.compact, input.credential_query, input.now_unix)
+        .map_err(|error| SdJwtFormatError::new(error.reason()))?;
     let certificates = match keys.issuer_key_source {
         SdJwtIssuerKeySource::Resolved => None,
         SdJwtIssuerKeySource::AuthenticatedX509Header => Some(Zeroizing::new(
@@ -217,8 +244,24 @@ pub fn verify_sd_jwt_presentation_with_issuer_evidence(
         validate_issuer_temporal_claims(verified_issuer_payload(&verified), input.now_unix)?;
     let issuer_payload = verified_issuer_payload(&verified);
     let resolved_payload = verified_resolved_payload(&verified);
+    let holder_binding = binding::holder_binding_from_verified(&verified, keys.issuer_key_source)?;
+    // Retain discard authority only after cryptographic holder verification.
+    // A present but invalid expiry must never be treated as an omitted expiry.
+    let expiry = holder_binding.expiration_unix;
+    let no_signed_expiry = verified
+        .key_binding_payload()
+        .is_some_and(|payload| payload.get("exp").is_none());
+    let rejected_holder_expiry_unix = (holder_binding.transaction_data_hashes.is_empty()
+        && holder_binding.transaction_data_hashes_alg.is_none()
+        && (expiry != 0 || no_signed_expiry))
+        .then_some(expiry);
     let status_fresh_until_unix = trust_provider
-        .verify_credential_status_with_freshness(issuer_payload, resolved_payload, input.now_unix)?
+        .verify_credential_status_with_freshness(issuer_payload, resolved_payload, input.now_unix)
+        .map_err(|error| SdJwtFormatError {
+            reason: error.reason(),
+            rejected_holder_expiry_unix: rejected_holder_expiry_unix
+                .filter(|_| error.reason() == SdJwtFormatErrorReason::CredentialRevoked),
+        })?
         .map(NonZeroU64::get);
     if let Some(deadline) = status_fresh_until_unix {
         let signed_status = issuer_payload.get("status");
@@ -233,8 +276,12 @@ pub fn verify_sd_jwt_presentation_with_issuer_evidence(
             ));
         }
     }
-    validate_credential_query(&verified, input.credential_query)?;
-    let holder_binding = binding::holder_binding_from_verified(&verified, keys.issuer_key_source)?;
+    if !credential_matches_query(&verified, input.credential_query)? {
+        return Err(SdJwtFormatError {
+            reason: SdJwtFormatErrorReason::CredentialQueryMismatch,
+            rejected_holder_expiry_unix,
+        });
+    }
     // Clock skew can allow presentation validation just after expiry. Such a
     // credential cannot provide an active receipt to a downstream service.
     let authenticated_issuer = certificates
@@ -353,10 +400,10 @@ const fn invalid_credential_validity() -> SdJwtFormatError {
     SdJwtFormatError::new(SdJwtFormatErrorReason::InvalidCredentialValidity)
 }
 
-fn validate_credential_query(
+fn credential_matches_query(
     verified: &VerifiedSdJwt,
     credential_query: &CredentialQuery,
-) -> Result<(), SdJwtFormatError> {
+) -> Result<bool, SdJwtFormatError> {
     let has_issuer_confirmation_key = verified_issuer_payload(verified)
         .get("cnf")
         .and_then(JsonValue::as_object)
@@ -385,14 +432,8 @@ fn validate_credential_query(
         // cnf.jwk binds that key to this credential.
         cryptographic_holder_binding: has_issuer_confirmation_key,
     };
-    let matches = credential_satisfies_query(credential_query, &candidate)
-        .map_err(|_| SdJwtFormatError::new(SdJwtFormatErrorReason::CredentialQueryMismatch))?;
-    if !matches {
-        return Err(SdJwtFormatError::new(
-            SdJwtFormatErrorReason::CredentialQueryMismatch,
-        ));
-    }
-    Ok(())
+    credential_satisfies_query(credential_query, &candidate)
+        .map_err(|_| SdJwtFormatError::new(SdJwtFormatErrorReason::CredentialQueryMismatch))
 }
 
 fn verified_issuer_payload(verified: &VerifiedSdJwt) -> &JsonValue {
