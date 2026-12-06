@@ -6,9 +6,9 @@ use reallyme_codec::base64url::base64url_to_bytes;
 use reallyme_openid4vp_dcql::{ClaimsPathComponent, CredentialFormat, CredentialQuery};
 use reallyme_openid4vp_formats::mdoc::{
     requests_mdl_age_claim, verify_mdoc_presentation, verify_mdoc_presentation_for_mdl_query,
-    MdocFormatError, MdocFormatErrorReason, MdocIssuerCertificateResolver,
-    MdocPresentationVerificationInput, VerifiedMdocPresentation, VerifiedMdocStatusReference,
-    MAX_MDOC_PRESENTATION_BYTES,
+    verify_mdoc_presentation_with_ml_dsa_87, MdocFormatError, MdocFormatErrorReason,
+    MdocIssuerCertificateResolver, MdocPresentationVerificationInput, VerifiedMdocPresentation,
+    VerifiedMdocStatusReference, MAX_MDOC_PRESENTATION_BYTES,
 };
 use reallyme_openid4vp_formats::sd_jwt::SdJwtTrustProvider;
 use reallyme_openid4vp_types::PresentationValue;
@@ -129,8 +129,22 @@ impl HolderBindingVerifier for MdocHolderBindingVerifier<'_> {
             now_unix: context.now_unix(),
         };
         let query = context.credential_query();
-        let evaluates_mdl_age = self.uses_mdl_age_substitution(query);
-        let verified = if evaluates_mdl_age {
+        let uses_ml_dsa_87 = query
+            .meta
+            .get("doctype_value")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|doc_type| {
+                self.issuer_certificate_resolver
+                    .uses_ml_dsa_87_issuer(doc_type)
+            });
+        let mdl_age_query = self.uses_mdl_age_substitution(query).then_some(query);
+        let verified = if uses_ml_dsa_87 {
+            verify_mdoc_presentation_with_ml_dsa_87(
+                input,
+                self.issuer_certificate_resolver,
+                mdl_age_query,
+            )
+        } else if let Some(query) = mdl_age_query {
             verify_mdoc_presentation_for_mdl_query(input, self.issuer_certificate_resolver, query)
         } else {
             verify_mdoc_presentation(input, self.issuer_certificate_resolver)
@@ -138,7 +152,7 @@ impl HolderBindingVerifier for MdocHolderBindingVerifier<'_> {
         .map_err(map_mdoc_error)?;
         validate_mdoc_status(&verified, self.status_verifier, context.now_unix())?;
         validate_document_type(context, &verified.document_types)?;
-        if !evaluates_mdl_age {
+        if mdl_age_query.is_none() {
             validate_supported_mdoc_query(context, &verified)?;
         }
 

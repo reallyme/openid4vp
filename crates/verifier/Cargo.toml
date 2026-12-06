@@ -47,8 +47,10 @@ url = { workspace = true }
 zeroize = { workspace = true }
 
 [dev-dependencies]
-reallyme-crypto = { workspace = true, features = ["p256", "native"] }
+reallyme-cose = { workspace = true }
+reallyme-crypto = { workspace = true, features = ["ml-dsa-87", "p256", "native"] }
 reallyme-crypto-p256 = { workspace = true, features = ["native"] }
+reallyme-mdoc = { version = "^0.8.4", default-features = false }
 
 [lints]
 workspace = true

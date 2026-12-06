@@ -72,6 +72,9 @@ pub(super) fn test_source_for_module(module: &str) -> Option<&'static str> {
         "reallyme_openid4vp_conformance::claims_path_tests" => {
             Some(include_str!("../claims_path_tests.rs"))
         }
+        "reallyme_openid4vp_conformance::eudi_dcql_corpus_tests" => {
+            Some(include_str!("../eudi_dcql_corpus_tests.rs"))
+        }
         "reallyme_openid4vp_conformance::manifest_tests" => {
             Some(include_str!("../manifest_tests.rs"))
         }
@@ -158,9 +161,10 @@ pub(super) fn test_source_for_module(module: &str) -> Option<&'static str> {
                 "../../../crates/wallet/src/encrypt_authorization_response_with_jose_tests.rs"
             ))
         }
-        "reallyme_openid4vp_wallet::jar::tests" => {
-            Some(include_str!("../../../crates/wallet/src/jar_tests.rs"))
-        }
+        "reallyme_openid4vp_wallet::jar::tests" => Some(concat!(
+            include_str!("../../../crates/wallet/src/jar_tests.rs"),
+            include_str!("../../../crates/wallet/src/jar_x509_binding_tests.rs")
+        )),
         "reallyme_openid4vp_wallet::transaction_data_policy::tests" => Some(include_str!(
             "../../../crates/wallet/src/transaction_data_policy_tests.rs"
         )),

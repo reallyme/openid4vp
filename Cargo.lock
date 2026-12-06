@@ -2908,9 +2908,11 @@ name = "reallyme-openid4vp-verifier"
 version = "0.4.2"
 dependencies = [
  "reallyme-codec",
+ "reallyme-cose",
  "reallyme-credential-status",
  "reallyme-crypto",
  "reallyme-crypto-p256",
+ "reallyme-mdoc",
  "reallyme-openid4vp-dc-api",
  "reallyme-openid4vp-dcql",
  "reallyme-openid4vp-formats",

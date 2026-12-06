@@ -4,13 +4,15 @@
 
 #![allow(clippy::expect_used)]
 
-use reallyme_openid4vp_dcql::{CredentialFormat, CredentialQuery, DcqlQuery, QueryId};
+use reallyme_openid4vp_dcql::{
+    CredentialCandidate, CredentialFormat, CredentialQuery, DcqlErrorReason, DcqlQuery,
+    EvaluationCredential, QueryId, SelectedClaims,
+};
 use reallyme_openid4vp_types::{
-    AuthorizationRequestObject, ClientIdentifier, ClientMetadata, ResponseMode, ResponseType,
-    TransactionData,
+    canonical_authorization_response_bytes, AuthorizationRequestObject, ClientIdentifier,
+    ClientMetadata, PresentationValue, ResponseMode, ResponseType, TransactionData,
 };
 use serde_json::{json, Map as JsonMap};
-use sha2::{Digest, Sha256};
 
 use crate::jar::{
     validate_wallet_request_object, validate_wallet_request_object_with_evidence,
@@ -19,16 +21,19 @@ use crate::jar::{
     RequestObjectSignatureVerifier, WalletRequestTrustEvidence,
 };
 use crate::{
+    build_authorization_response, prepare_consent_data,
+    TransactionDataPresentationVerificationContext, TransactionDataPresentationVerifier,
+    WalletSelectedPresentation, WalletSelectedPresentationSet,
+};
+use crate::{
     parse_authorization_request_transport, verify_signed_request_object, RequestTransportPolicy,
     VerifiedClientIdentifierBinding, VerifiedClientMetadataReference, VerifiedRequestObject,
-    VerifiedVerifierAttestation, VerifiedX509CertificateBinding, WalletAuthorizationRequest,
+    VerifiedVerifierAttestation, WalletAuthorizationRequest,
 };
 use crate::{
     AuthorizationRequestTransport, VerifiedPlatformOrigin, VerifiedWalletRequest, WalletError,
     WalletErrorReason, WalletInvocationContext, WalletTransactionDataPolicy,
 };
-
-const TEST_LEAF_CERTIFICATE_DER: &[u8] = b"test leaf certificate DER";
 
 impl VerifiedWalletRequest {
     pub(crate) const fn for_test(request: AuthorizationRequestObject) -> Self {
@@ -151,6 +156,125 @@ impl RequestObjectSignatureVerifier for FixtureVerifier {
             },
         ))
     }
+}
+
+struct RejectUnexpectedTransactionData;
+
+impl TransactionDataPresentationVerifier for RejectUnexpectedTransactionData {
+    fn verify_transaction_data_presentation(
+        &self,
+        _context: TransactionDataPresentationVerificationContext<'_>,
+    ) -> Result<(), WalletError> {
+        Err(WalletError::new(
+            WalletErrorReason::InvalidTransactionDataResponse,
+        ))
+    }
+}
+
+#[test]
+fn ewc_rfc002_selects_dcql_disclosure_and_builds_direct_post_response() {
+    // Exercise the final OpenID4VP DCQL branch of RFC002. The fixture verifier
+    // supplies host trust evidence so this test can exercise wallet policy and
+    // response construction without external federation or a credential signer.
+    let request = serde_json::from_str(
+        r#"{
+        "client_id": "openid_federation:https://verifier.example",
+        "response_type": "vp_token",
+        "response_mode": "direct_post",
+        "response_uri": "https://verifier.example/direct_post/session-2",
+        "nonce": "ewc-rfc002-nonce-1",
+        "state": "ewc-rfc002-state-1",
+        "dcql_query": {"credentials": [{
+            "id": "pid",
+            "format": "dc+sd-jwt",
+            "meta": {"vct_values": ["urn:eudi:pid:1"]},
+            "claims": [
+                {"id": "given_name", "path": ["given_name"]},
+                {"id": "birth_date", "path": ["birth_date"]}
+            ],
+            "claim_sets": [["given_name"], ["birth_date"]]
+        }]}
+    }"#,
+    )
+    .expect("RFC002 test request has final DCQL wire shape");
+    let verified = verify_signed_request_object(
+        &FixtureVerifier::with_matching_trust(request),
+        "header.payload.signature",
+        &WalletInvocationContext::ProtocolTransport,
+        11,
+    )
+    .expect("the trusted request is valid for direct_post");
+    assert_eq!(
+        verified.request().response_mode,
+        Some(ResponseMode::DirectPost)
+    );
+    assert_eq!(
+        verified.request().response_uri.as_deref(),
+        Some("https://verifier.example/direct_post/session-2"),
+    );
+
+    let pid = CredentialCandidate {
+        id: EvaluationCredential::new("wallet-pid".to_owned()).expect("synthetic credential id"),
+        format: CredentialFormat::new(CredentialFormat::DC_SD_JWT.to_owned())
+            .expect("SD-JWT format"),
+        meta: JsonMap::from_iter([("vct".to_owned(), json!("urn:eudi:pid:1"))]),
+        claims: json!({"birth_date": "2000-01-01"}),
+        cryptographic_holder_binding: true,
+    };
+    let mut other_type = pid.clone();
+    other_type
+        .meta
+        .insert("vct".to_owned(), json!("urn:example:other-type"));
+    let rejected = prepare_consent_data(&verified, std::slice::from_ref(&other_type))
+        .expect_err("a matching claim from the wrong credential type is insufficient");
+    assert_eq!(
+        rejected.reason(),
+        DcqlErrorReason::UnsatisfiedRequiredCredential
+    );
+
+    let pid_id = pid.id.clone();
+    let consent = prepare_consent_data(&verified, &[other_type, pid])
+        .expect("the second claim-set option satisfies the request");
+    assert_eq!(consent.matches.len(), 1);
+    let matched = consent
+        .matches
+        .first()
+        .expect("the single PID query matches");
+    assert_eq!(matched.credentials.len(), 1);
+    let selected = matched
+        .credentials
+        .first()
+        .expect("only the matching PID is eligible");
+    assert_eq!(matched.query_id.as_str(), "pid");
+    assert_eq!(selected.credential_id, pid_id);
+    assert_eq!(
+        selected.claims,
+        SelectedClaims::ClaimSet(vec![
+            QueryId::parse("birth_date").expect("synthetic claim id"),
+        ])
+    );
+
+    // The compact value stands in for the host's presentation. Production
+    // response construction must associate it with the query and echo state.
+    let response = build_authorization_response(
+        &verified,
+        WalletSelectedPresentationSet::new(vec![WalletSelectedPresentation::new(
+            matched.query_id.clone(),
+            PresentationValue::Compact("synthetic.ewc.pid.presentation".to_owned()),
+        )]),
+        &RejectUnexpectedTransactionData,
+    )
+    .expect("the selected PID is valid for the requested response");
+    let encoded = canonical_authorization_response_bytes(&response).expect("bounded response JSON");
+    let wire: serde_json::Value =
+        serde_json::from_slice(&encoded).expect("serialized response JSON");
+    assert_eq!(
+        wire,
+        json!({
+            "vp_token": {"pid": ["synthetic.ewc.pid.presentation"]},
+            "state": "ewc-rfc002-state-1"
+        })
+    );
 }
 
 #[test]
@@ -504,147 +628,7 @@ fn signed_request_entry_points_require_trust_for_the_exact_client_identifier() {
     }
 }
 
-#[test]
-fn accepts_x509_san_dns_response_uri_host_binding() {
-    let mut request = signed_dc_api_request();
-    request.response_mode = Some(ResponseMode::DirectPostJwt);
-    request.client_id = Some(
-        ClientIdentifier::parse("x509_san_dns:verifier.example").expect("test client id is valid"),
-    );
-    request.response_uri = Some("https://verifier.example:8443/response".to_owned());
-    let evidence = x509_evidence(vec!["verifier.example".to_owned()]);
-
-    validate_wallet_request_object_with_evidence(&request, None, 11, &evidence)
-        .expect("x509_san_dns endpoint host binding is accepted");
-}
-
-#[test]
-fn rejects_x509_san_dns_response_uri_host_mismatch() {
-    let mut request = signed_dc_api_request();
-    request.response_mode = Some(ResponseMode::DirectPostJwt);
-    request.client_id = Some(
-        ClientIdentifier::parse("x509_san_dns:verifier.example").expect("test client id is valid"),
-    );
-    request.response_uri = Some("https://attacker.example/response".to_owned());
-    let evidence = x509_evidence(vec!["verifier.example".to_owned()]);
-
-    let err = validate_wallet_request_object_with_evidence(
-        &request,
-        Some("https://rp.example"),
-        11,
-        &evidence,
-    )
-    .expect_err("wallet rejects response endpoint not bound to client_id DNS name");
-
-    assert_eq!(
-        err.reason(),
-        WalletErrorReason::ResponseEndpointClientIdentifierMismatch
-    );
-}
-
-#[test]
-fn rejects_x509_san_dns_without_certificate_binding() {
-    let mut request = signed_dc_api_request();
-    request.client_id = Some(
-        ClientIdentifier::parse("x509_san_dns:verifier.example").expect("test client id is valid"),
-    );
-
-    let err = validate_wallet_request_object(&request, Some("https://rp.example"), 11)
-        .expect_err("x509_san_dns requires leaf certificate SAN evidence");
-
-    assert_eq!(err.reason(), WalletErrorReason::MissingX509CertificateChain);
-}
-
-#[test]
-fn rejects_x509_san_dns_client_identifier_missing_from_leaf_certificate() {
-    let mut request = signed_dc_api_request();
-    request.client_id = Some(
-        ClientIdentifier::parse("x509_san_dns:verifier.example").expect("test client id is valid"),
-    );
-    let evidence = x509_evidence(vec!["other.example".to_owned()]);
-
-    let err = validate_wallet_request_object_with_evidence(
-        &request,
-        Some("https://rp.example"),
-        11,
-        &evidence,
-    )
-    .expect_err("client identifier must occur in the leaf certificate DNS SAN");
-
-    assert_eq!(err.reason(), WalletErrorReason::X509CertificateSanMismatch);
-}
-
-#[test]
-fn rejects_x509_hash_without_certificate_binding() {
-    let mut request = signed_dc_api_request();
-    request.client_id = Some(
-        ClientIdentifier::parse(&x509_hash_client_id(TEST_LEAF_CERTIFICATE_DER))
-            .expect("test client id is valid"),
-    );
-
-    let err = validate_wallet_request_object(&request, Some("https://rp.example"), 11)
-        .expect_err("x509_hash requires leaf certificate digest evidence");
-
-    assert_eq!(err.reason(), WalletErrorReason::MissingX509CertificateChain);
-}
-
-#[test]
-fn rejects_x509_hash_that_does_not_match_leaf_certificate() {
-    let mut request = signed_dc_api_request();
-    request.client_id = Some(
-        ClientIdentifier::parse(&x509_hash_client_id(b"different certificate"))
-            .expect("test client id is valid"),
-    );
-    let evidence = x509_evidence(vec!["verifier.example".to_owned()]);
-
-    let err = validate_wallet_request_object_with_evidence(
-        &request,
-        Some("https://rp.example"),
-        11,
-        &evidence,
-    )
-    .expect_err("x509_hash must equal the leaf certificate DER SHA-256 digest");
-
-    assert_eq!(err.reason(), WalletErrorReason::X509CertificateHashMismatch);
-}
-
-#[test]
-fn accepts_x509_hash_matching_leaf_certificate() {
-    let mut request = signed_dc_api_request();
-    request.response_mode = Some(ResponseMode::DirectPostJwt);
-    request.client_id = Some(
-        ClientIdentifier::parse(&x509_hash_client_id(TEST_LEAF_CERTIFICATE_DER))
-            .expect("test client id is valid"),
-    );
-    request.response_uri = Some("https://verifier.example/response".to_owned());
-    let evidence = x509_evidence(vec!["verifier.example".to_owned()]);
-
-    validate_wallet_request_object_with_evidence(&request, None, 11, &evidence)
-        .expect("x509_hash matches the verified leaf certificate and endpoint SAN");
-}
-
-fn x509_evidence(dns_names: Vec<String>) -> WalletRequestTrustEvidence {
-    WalletRequestTrustEvidence {
-        client_identifier_binding: None,
-        verifier_attestation: None,
-        client_metadata_reference: None,
-        x509_certificate_binding: Some(
-            VerifiedX509CertificateBinding::from_leaf_certificate_der(
-                dns_names,
-                TEST_LEAF_CERTIFICATE_DER,
-            )
-            .expect("test certificate binding is valid"),
-        ),
-    }
-}
-
-fn x509_hash_client_id(leaf_certificate_der: &[u8]) -> String {
-    let digest = Sha256::digest(leaf_certificate_der);
-    let encoded = reallyme_codec::base64url::bytes_to_base64url(&digest);
-    let mut client_id = "x509_hash:".to_owned();
-    client_id.push_str(&encoded);
-    client_id
-}
+include!("jar_x509_binding_tests.rs");
 
 #[test]
 fn rejects_redirect_uri_prefix_for_signed_request_object() {

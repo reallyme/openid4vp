@@ -12,7 +12,8 @@
 use core::fmt;
 
 use reallyme_mdoc::{
-    decode_issuer_signed_item, verify_mdoc_device_response_with_x5chain, IssuerNameSpaces,
+    decode_issuer_signed_item, verify_mdoc_device_response_with_ml_dsa_87,
+    verify_mdoc_device_response_with_x5chain, IssuerNameSpaces,
     MdocCertificatePathValidation as SsiMdocCertificatePathValidation, MdocEnvelopeError,
     MdocInvalidInputReason, VerifiedMdocDeviceResponse,
 };
@@ -30,7 +31,9 @@ pub use mdl::{
     matches_mdoc_claim_values, requests_mdl_age_claim, select_mdl_disclosures,
     SelectedMdlDisclosures,
 };
-pub use reallyme_mdoc::{IssuerNamespaceSelection, VerifiedMdoc};
+pub use reallyme_mdoc::{
+    IssuerNamespaceSelection, MdocMlDsa87IssuerCertificatePathValidation, VerifiedMdoc,
+};
 pub use resolve_mdl_age::MdlAgeEvidence;
 
 /// Maximum decoded mdoc DeviceResponse size accepted by the SSI envelope.
@@ -110,6 +113,26 @@ pub trait MdocIssuerCertificateResolver: Send + Sync {
         certificate_path_der: &[Vec<u8>],
         mso_signing_time_unix: u64,
     ) -> Option<MdocCertificatePathValidation>;
+
+    /// Whether deployment policy requires ML-DSA-87 for this retained DCQL document type.
+    /// The verifier uses only the selected suite for the presentation.
+    fn uses_ml_dsa_87_issuer(&self, _document_type: &str) -> bool {
+        false
+    }
+
+    /// Authenticate the leaf-first certificate path against the configured issuer
+    /// profile and trust anchors. Check revocation with evidence current at
+    /// presentation time. The signing time is a candidate read from the MSO
+    /// before IssuerAuth verification. SSI authenticates it and checks the returned
+    /// validity intervals before accepting the presentation.
+    fn validate_ml_dsa_87_issuer_path(
+        &self,
+        _chain: &[Vec<u8>],
+        _signing_time_unix: u64,
+        _now_unix: u64,
+    ) -> Option<MdocMlDsa87IssuerCertificatePathValidation> {
+        None
+    }
 }
 
 /// OpenID4VP-owned result of successful mdoc presentation verification.
@@ -257,12 +280,7 @@ pub fn verify_mdoc_presentation_for_mdl_query(
     query: &CredentialQuery,
 ) -> Result<VerifiedMdocPresentation, MdocFormatError> {
     let verified = authenticate_mdoc_presentation(input, resolver)?;
-    let [document] = verified.verified_documents() else {
-        return Err(mdl::query_mismatch());
-    };
-    if !mdl::matches_mdl_query(document, query)? {
-        return Err(mdl::query_mismatch());
-    }
+    validate_mdl_query(&verified, query)?;
     project_verified_presentation(&verified)
 }
 
@@ -270,16 +288,7 @@ fn authenticate_mdoc_presentation(
     input: MdocPresentationVerificationInput<'_>,
     resolver: &(impl MdocIssuerCertificateResolver + ?Sized),
 ) -> Result<VerifiedMdocDeviceResponse, MdocFormatError> {
-    if input.device_response_cbor.is_empty() {
-        return Err(MdocFormatError::new(
-            MdocFormatErrorReason::InvalidDeviceResponse,
-        ));
-    }
-    if input.session_transcript_cbor.is_empty() {
-        return Err(MdocFormatError::new(
-            MdocFormatErrorReason::SessionTranscriptMismatch,
-        ));
-    }
+    validate_verification_input(input)?;
 
     verify_mdoc_device_response_with_x5chain(
         input.device_response_cbor,
@@ -298,6 +307,58 @@ fn authenticate_mdoc_presentation(
         input.now_unix,
     )
     .map_err(map_mdoc_envelope_error)
+}
+
+/// Verify a presentation with the deployment-selected ML-DSA-87 issuer profile.
+/// Select this profile from the retained DCQL document type. Supply `mdl_age_query`
+/// only when both parties use a profile that permits alternate signed age elements.
+pub fn verify_mdoc_presentation_with_ml_dsa_87(
+    input: MdocPresentationVerificationInput<'_>,
+    resolver: &(impl MdocIssuerCertificateResolver + ?Sized),
+    mdl_age_query: Option<&CredentialQuery>,
+) -> Result<VerifiedMdocPresentation, MdocFormatError> {
+    validate_verification_input(input)?;
+    let verified = verify_mdoc_device_response_with_ml_dsa_87(
+        input.device_response_cbor,
+        |chain, signed| resolver.validate_ml_dsa_87_issuer_path(chain, signed, input.now_unix),
+        input.session_transcript_cbor,
+        input.now_unix,
+    )
+    .map_err(map_mdoc_envelope_error)?;
+    if let Some(query) = mdl_age_query {
+        validate_mdl_query(&verified, query)?;
+    }
+    project_verified_presentation(&verified)
+}
+
+fn validate_mdl_query(
+    verified: &VerifiedMdocDeviceResponse,
+    query: &CredentialQuery,
+) -> Result<(), MdocFormatError> {
+    let [document] = verified.verified_documents() else {
+        return Err(mdl::query_mismatch());
+    };
+    if !mdl::matches_mdl_query(document, query)? {
+        return Err(mdl::query_mismatch());
+    }
+    Ok(())
+}
+
+fn validate_verification_input(
+    input: MdocPresentationVerificationInput<'_>,
+) -> Result<(), MdocFormatError> {
+    if input.device_response_cbor.is_empty() {
+        return Err(MdocFormatError::new(
+            MdocFormatErrorReason::InvalidDeviceResponse,
+        ));
+    }
+    if input.session_transcript_cbor.is_empty() {
+        return Err(MdocFormatError::new(
+            MdocFormatErrorReason::SessionTranscriptMismatch,
+        ));
+    }
+
+    Ok(())
 }
 
 fn project_verified_presentation(

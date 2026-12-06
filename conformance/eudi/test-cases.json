@@ -45,7 +45,7 @@
       "status": "covered-locally",
       "local_fixture": "conformance/fixtures/eudi/cross-device-presentation.json",
       "local_evidence": [
-        "reallyme_openid4vp_wallet::transport::tests::classifies_post_request_uri_with_wallet_nonce",
+        "reallyme_openid4vp_http::resolve_request_uri::tests::resolves_request_uri_transport_to_request_jwt",
         "reallyme_openid4vp_runtime::verify_runtime::jose_decryptor_handles_valid_ecdh_es_direct_post_jwt"
       ]
     },
@@ -69,7 +69,8 @@
       "status": "covered-locally",
       "local_fixture": "conformance/fixtures/ewc/dc-api-wallet-flow.json",
       "local_evidence": [
-        "reallyme_openid4vp_dc_api::request::tests::accepts_signed_dc_api_jwt_request_with_origin_binding",
+        "reallyme_openid4vp_wallet::verify_signed_request_object_with_jose::tests::verifies_signed_request_object_with_jose",
+        "reallyme_openid4vp_wallet::jar::tests::rejects_unbound_origin",
         "reallyme_openid4vp_runtime::verify_runtime::decodes_encrypted_dc_api_authorization_response_with_ecdh_es_jose"
       ]
     }

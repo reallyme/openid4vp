@@ -347,12 +347,12 @@
       "source_commit": "13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
       "source_release": null,
       "source_path": "src/test/resources/dcql",
-      "source_test": "basic, complex, eudi_msomdoc_pid, and mDL DCQL fixture corpus",
+      "source_test": "basic_example.json, eudi_msomdoc_pid_dcql_query.json, and mDL-example.json: credential matching by format metadata and required claim paths",
       "role": "wallet",
       "topic": "dcql_fixture_corpus",
       "profile": "eudi",
       "status": "covered-locally",
-      "local_test": "reallyme_openid4vp_conformance::manifest_tests::conformance_manifests_are_valid_json",
+      "local_test": "reallyme_openid4vp_conformance::eudi_dcql_corpus_tests::eudi_dcql_corpus_selects_sd_jwt_pid_and_mdl",
       "normative_basis": [
         "OID4VP-1FINAL-6",
         "DCQL-1FINAL"
@@ -360,6 +360,25 @@
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": null
+    },
+    {
+      "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt",
+      "source_commit": "13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
+      "source_release": null,
+      "source_path": "src/test/resources/dcql/complex_example.json",
+      "source_test": "mixed SD-JWT and mdoc query",
+      "role": "wallet",
+      "topic": "dcql_fixture_corpus_complex",
+      "profile": "eudi",
+      "status": "excluded",
+      "local_test": "reallyme_openid4vp_conformance::eudi_dcql_corpus_tests::eudi_dcql_rejects_vct_metadata_on_mdoc_query",
+      "normative_basis": [
+        "OID4VP-1FINAL-6",
+        "OID4VP-1FINAL-B.3.1"
+      ],
+      "license_checked": false,
+      "superseded": false,
+      "exclusion_reason": "The pinned mdoc query supplies SD-JWT vct_values and omits required doctype_value. The local negative test pins rejection; acceptance is excluded until upstream corrects the fixture."
     },
     {
       "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt",
@@ -805,12 +824,12 @@
       "source_commit": "26028b7adc7345a660f3883d1ac70dbc11f031c9",
       "source_release": null,
       "source_path": "ewc-rfc002-present-verifiable-credentials.md",
-      "source_test": "EWC present verifiable credentials flow",
+      "source_test": "RFC002 wallet DCQL direct_post branch: validate a trusted request, select an eligible disclosure, and produce a query-keyed VP Token with the request state",
       "role": "wallet",
       "topic": "ewc_presentation_flow",
       "profile": "ewc-eudi",
       "status": "covered-locally",
-      "local_test": "reallyme_openid4vp_conformance::manifest_tests::conformance_manifests_are_valid_json",
+      "local_test": "reallyme_openid4vp_wallet::jar::tests::ewc_rfc002_selects_dcql_disclosure_and_builds_direct_post_response",
       "normative_basis": [
         "OID4VP-1FINAL",
         "EWC-RFC002"
@@ -818,6 +837,44 @@
       "license_checked": false,
       "superseded": false,
       "exclusion_reason": null
+    },
+    {
+      "source_repository": "https://github.com/EWC-consortium/eudi-wallet-rfcs",
+      "source_commit": "26028b7adc7345a660f3883d1ac70dbc11f031c9",
+      "source_release": null,
+      "source_path": "ewc-rfc002-present-verifiable-credentials.md",
+      "source_test": "RFC002 host and end-to-end presentation behavior",
+      "role": "platform",
+      "topic": "ewc_presentation_flow_host",
+      "profile": "ewc-eudi",
+      "status": "delegated",
+      "local_test": null,
+      "normative_basis": [
+        "OID4VP-1FINAL",
+        "EWC-RFC002"
+      ],
+      "license_checked": false,
+      "superseded": false,
+      "exclusion_reason": "Host evidence is required for UI consent, federation discovery and trust, credential signing and verification, HTTP submission, and the verifier follow-back session. The wallet test injects trust evidence and uses a synthetic compact presentation."
+    },
+    {
+      "source_repository": "https://github.com/EWC-consortium/eudi-wallet-rfcs",
+      "source_commit": "26028b7adc7345a660f3883d1ac70dbc11f031c9",
+      "source_release": null,
+      "source_path": "ewc-rfc002-present-verifiable-credentials.md",
+      "source_test": "RFC002 request and response variants outside the wallet DCQL direct_post test",
+      "role": "wallet",
+      "topic": "ewc_presentation_flow_other_variants",
+      "profile": "ewc-eudi",
+      "status": "excluded",
+      "local_test": null,
+      "normative_basis": [
+        "OID4VP-1FINAL",
+        "EWC-RFC002"
+      ],
+      "license_checked": false,
+      "superseded": false,
+      "exclusion_reason": "This evidence covers the final-spec DCQL wallet path only. Presentation Exchange and scope or SIOPv2 variants are outside the case. Encrypted direct_post and DC API have separate inventory entries."
     },
     {
       "source_repository": "https://github.com/EWC-consortium/eudi-wallet-rfcs",

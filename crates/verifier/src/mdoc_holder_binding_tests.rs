@@ -29,6 +29,9 @@ use super::{
 };
 use crate::{RequestBinding, RetainedMdocSessionTranscript, SessionRecord};
 
+#[path = "mdoc_issuer_profile_tests.rs"]
+mod issuer_profile;
+
 struct MissingIssuerKey;
 
 impl MdocIssuerCertificateResolver for MissingIssuerKey {

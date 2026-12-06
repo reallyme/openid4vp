@@ -116,6 +116,9 @@ jobs:
       - name: Test on the release toolchain
         run: cargo +1.100.1 test --locked --workspace --all-features
 
+      - name: Verify executable EUDI coverage evidence
+        run: python3 conformance/scripts/check_eudi_evidence.py
+
       - name: Build documentation
         env:
           RUSTDOCFLAGS: -Dwarnings
