@@ -237,18 +237,16 @@ function runFixture({
           workspaceDependency(name, `crates/${name.replace("reallyme-openid4vp-", "")}`)
         ),
       },
-    ];
-    if (reorderIndependent) {
-      metadataPackages.push(metadataPackages.shift());
-    }
-    if (extraPublishable) {
-      metadataPackages.push({
+      {
         name: "reallyme-openid4vp-conformance",
         version,
         rust_version: rustVersion,
-        publish: null,
+        publish: extraPublishable ? null : [],
         dependencies: [],
-      });
+      },
+    ];
+    if (reorderIndependent) {
+      metadataPackages.push(metadataPackages.shift());
     }
     const callsPath = join(directory, "calls.json");
     const attestationPath = join(directory, "attestation.json");
@@ -291,6 +289,7 @@ const calls = [];
 const releaseAdapter = ${JSON.stringify(fileURLToPath(new URL("../conformance/scripts/release_evidence_proto.py", import.meta.url)))};
 const realSpawn = childProcess.spawnSync;
 const scenario = ${JSON.stringify(scenario)};
+const packageNames = ${JSON.stringify(packageNames)};
 let attempts = 0;
 let delayedIndexChecks = scenario === "index-lag" ? 1 : 0;
 let delayedPublishIndexChecks = scenario === "publish-index-lag" ? 1 : 0;
@@ -321,12 +320,25 @@ childProcess.spawnSync = (command, args, options) => {
     writeFileSync(outputPath, "archive-" + packageName);
     return ok;
   }
+  if (command === "tar") return ok;
   if (command !== "cargo") return { ...ok, status: 99 };
   if (args[0] === "metadata") return { ...ok, stdout: JSON.stringify({
     target_directory: ${JSON.stringify(directory)},
     packages: ${JSON.stringify(metadataPackages)},
   }) };
+  if (args[0] === "publish" && args.includes("--dry-run")) {
+    if (!args.includes("--workspace") || scenario === "failed-workspace-dry-run") {
+      return { ...ok, status: 101 };
+    }
+    const packageDirectory = join(${JSON.stringify(directory)}, "package");
+    mkdirSync(packageDirectory, { recursive: true });
+    for (const name of packageNames) {
+      writeFileSync(join(packageDirectory, name + "-${version}.crate"), "archive-" + name);
+    }
+    return ok;
+  }
   if (args[0] === "package") {
+    if (args.includes("--list")) return ok;
     const packageName = args[args.indexOf("-p") + 1];
     if (
       packageName === "reallyme-openid4vp-types" &&
@@ -349,6 +361,14 @@ childProcess.spawnSync = (command, args, options) => {
       join(${JSON.stringify(directory)}, "package", packageName + "-${version}.crate"),
       "archive-" + packageName,
     );
+    return ok;
+  }
+  if (["fetch", "check", "test"].includes(args[0])) {
+    const manifest = args[args.indexOf("--manifest-path") + 1];
+    const verifierManifest = join("reallyme-openid4vp-verifier-${version}", "Cargo.toml");
+    if (args[0] === "test" && scenario === "failed-archive-tests" && manifest.endsWith(verifierManifest)) {
+      return { ...ok, status: 101 };
+    }
     return ok;
   }
   if (args[0] !== "publish") return { ...ok, status: 99 };
@@ -415,6 +435,42 @@ syncBuiltinESMExports();
     rmSync(directory, { recursive: true, force: true });
   }
 }
+
+test("inspection verifies the approved cohort with one locked workspace dry run", () => {
+  const result = runFixture({ mode: "inspect", registryToken: "" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.calls.filter((call) => call[1] === "publish"), [[
+    "cargo", "publish", "--workspace", "--dry-run", "--locked",
+    "--exclude", "reallyme-openid4vp-conformance",
+  ]]);
+  assert.equal(result.calls.filter((call) => call[0] === "tar").length, packageNames.length);
+  const testCalls = result.calls.filter((call) => call[1] === "test");
+  assert.equal(testCalls.length, packageNames.length);
+  for (const call of testCalls) {
+    assert.ok(["--all-features", "--offline", "--locked", "--no-run"].every((flag) => call.includes(flag)));
+  }
+  const verifier = testCalls.find((call) =>
+    call[3].endsWith(join(`reallyme-openid4vp-verifier-${releaseVersion}`, "Cargo.toml"))
+  );
+  assert.ok(verifier?.some((arg) =>
+    arg.startsWith("patch.crates-io.'reallyme-openid4vp-formats'.path=") &&
+    arg.includes(join("release-preflight", `reallyme-openid4vp-formats-${releaseVersion}`))
+  ));
+});
+
+test("inspection stops before extraction when the workspace dry run fails", () => {
+  const result = runFixture({ mode: "inspect", scenario: "failed-workspace-dry-run" });
+  assert.equal(result.status, 101);
+  assert.deepEqual(result.calls.map((call) => call[1]), ["metadata", "publish"]);
+});
+
+test("inspection still requires tests to compile from the normalized archives", () => {
+  const result = runFixture({ mode: "inspect", scenario: "failed-archive-tests" });
+  assert.equal(result.status, 101);
+  const failedCommand = result.calls.at(-1);
+  assert.equal(failedCommand[1], "test");
+  assert.ok(failedCommand[3].endsWith(join(`reallyme-openid4vp-verifier-${releaseVersion}`, "Cargo.toml")));
+});
 
 test("successful publication respects dependency order", () => {
   const result = runFixture();

@@ -92,10 +92,12 @@ RELEASE_READINESS_PUBLIC_REPO=true \
 RELEASE_VERSION=0.4.2 node scripts/publish-crates-in-order.mjs inspect --allow-dirty
 ```
 
-The inspector derives dependency order from Cargo metadata, constructs the
-normalized archives, checks each extracted package against the locked graph,
-lists its packaged files, and performs a locked crates.io dry run without
-uploading. CI runs the same command without `--allow-dirty`.
+The inspector derives dependency order from Cargo metadata and runs a locked
+crates.io dry run for the approved workspace crates. Cargo builds the archives
+against candidate workspace dependencies in its temporary registry overlay.
+The inspector then lists package files and checks each extracted package with
+all features, including compilation of its test targets. CI and release
+preflight run the same command without `--allow-dirty`.
 
 ## Publication
 

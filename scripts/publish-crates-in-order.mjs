@@ -72,7 +72,7 @@ if (
   unknownArgs.length !== 0
 ) {
   console.error(
-    `usage: node scripts/publish_crates_in_order.mjs ${MODE_INSPECT}|${MODE_ORDER}|${MODE_PUBLISH} [--allow-dirty]`,
+    `usage: node scripts/publish-crates-in-order.mjs ${MODE_INSPECT}|${MODE_ORDER}|${MODE_PUBLISH} [--allow-dirty]`,
   );
   process.exit(2);
 }
@@ -443,20 +443,21 @@ if (mode === MODE_ORDER) {
 const unpackDirectory = path.join(packageDirectory, "release-preflight");
 
 if (mode === MODE_INSPECT) {
-  // Package the reviewed release set as one workspace operation so Cargo can
-  // normalize dependencies whose earlier versions are not in the registry yet.
-  const packageArgs = ["package", "--workspace", "--no-verify", "--locked"];
+  // Cargo verifies a workspace dry run with a registry overlay containing the
+  // candidate crates. Individual dry runs can resolve an older published crate
+  // with the same version, or fail to find an unpublished sibling.
+  const dryRunArgs = ["publish", "--workspace", "--dry-run", "--locked"];
   for (const pkg of metadata.packages) {
     if (!publishable.has(pkg.name)) {
-      packageArgs.push("--exclude", pkg.name);
+      dryRunArgs.push("--exclude", pkg.name);
     }
   }
   if (allowDirty) {
-    packageArgs.push("--allow-dirty");
+    dryRunArgs.push("--allow-dirty");
   }
-  const packageResult = run("cargo", packageArgs);
-  if (packageResult.status !== 0) {
-    process.exit(packageResult.status ?? 1);
+  const dryRunResult = run("cargo", dryRunArgs);
+  if (dryRunResult.status !== 0) {
+    process.exit(dryRunResult.status ?? 1);
   }
 
   fs.rmSync(unpackDirectory, { force: true, recursive: true });
@@ -561,31 +562,6 @@ function inspectPackage(pkg) {
   if (testResult.status !== 0) {
     process.exit(testResult.status ?? 1);
   }
-
-  const dryRunArgs = ["publish", "-p", pkg.name, "--dry-run", "--locked"];
-  if (allowDirty) {
-    dryRunArgs.push("--allow-dirty");
-  }
-  const dryRunResult = run("cargo", dryRunArgs, { capture: true });
-  process.stdout.write(dryRunResult.stdout);
-  process.stderr.write(dryRunResult.stderr);
-  if (dryRunResult.status === 0) {
-    return;
-  }
-
-  const combined = `${dryRunResult.stdout}\n${dryRunResult.stderr}`;
-  const missing = unresolvedRegistryPackages(combined);
-  if (
-    missing.length !== 0 &&
-    missing.every((depName) => isEarlierWorkspaceDependency(pkg, depName))
-  ) {
-    console.log(
-      `${pkg.name} dry-run reached unpublished ordered workspace dependencies: ${missing.join(", ")}`,
-    );
-    return;
-  }
-
-  process.exit(dryRunResult.status ?? 1);
 }
 
 function localArchiveMetadata(pkg) {
