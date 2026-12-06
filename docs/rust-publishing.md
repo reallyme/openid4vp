@@ -41,18 +41,18 @@ fields or JSON representation.
 
 The exact release order is enforced by release tooling:
 
-1. `reallyme-openid4vp-proto` 0.4.2
-2. `reallyme-openid4vp-dcql` 0.4.2
-3. `reallyme-openid4vp-types` 0.4.2
-4. `reallyme-openid4vp-dc-api` 0.4.2
-5. `reallyme-openid4vp-formats` 0.4.2
-6. `reallyme-openid4vp-wallet` 0.4.2
-7. `reallyme-openid4vp-profiles` 0.4.2
-8. `reallyme-openid4vp-verifier` 0.4.2
-9. `reallyme-openid4vp-http` 0.4.2
-10. `reallyme-openid4vp-proto-codec` 0.4.2
-11. `reallyme-openid4vp-runtime` 0.4.2
-12. `reallyme-openid4vp` 0.4.2
+1. `reallyme-openid4vp-proto` 0.4.3
+2. `reallyme-openid4vp-dcql` 0.4.3
+3. `reallyme-openid4vp-types` 0.4.3
+4. `reallyme-openid4vp-dc-api` 0.4.3
+5. `reallyme-openid4vp-formats` 0.4.3
+6. `reallyme-openid4vp-wallet` 0.4.3
+7. `reallyme-openid4vp-profiles` 0.4.3
+8. `reallyme-openid4vp-verifier` 0.4.3
+9. `reallyme-openid4vp-http` 0.4.3
+10. `reallyme-openid4vp-proto-codec` 0.4.3
+11. `reallyme-openid4vp-runtime` 0.4.3
+12. `reallyme-openid4vp` 0.4.3
 
 Adding or publishing any other crate requires a separately reviewed policy and
 release-tooling change. Cargo metadata alone cannot expand the publish set.
@@ -89,15 +89,15 @@ cargo fetch --locked
 RELEASE_READINESS_PUBLIC_REPO=true \
   npm exec --yes --package=github:reallyme/release-readiness#a7af720ced150139e99c8655d160c89c25ee6fdc -- \
   reallyme-release-readiness
-RELEASE_VERSION=0.4.2 node scripts/publish-crates-in-order.mjs inspect --allow-dirty
+RELEASE_VERSION=0.4.3 node scripts/publish-crates-in-order.mjs inspect --allow-dirty
 ```
 
 The inspector derives dependency order from Cargo metadata and runs a locked
-crates.io dry run for the approved workspace crates. Cargo builds the archives
-against candidate workspace dependencies in its temporary registry overlay.
-The inspector then lists package files and checks each extracted package with
-all features, including compilation of its test targets. CI and release
-preflight run the same command without `--allow-dirty`.
+crates.io dry run for the approved workspace crates. Cargo builds them against
+candidate workspace dependencies in its temporary registry overlay. The
+inspector then materializes the archives, lists their files, and checks each
+extracted package with all features, including compilation of its test
+targets. CI and release preflight run the same command without `--allow-dirty`.
 
 ## Publication
 
@@ -140,8 +140,8 @@ release artifacts.
 For local review only:
 
 ```sh
-RELEASE_VERSION=0.4.2 node scripts/publish-crates-in-order.mjs order
-RELEASE_VERSION=0.4.2 node scripts/publish-crates-in-order.mjs inspect --allow-dirty
+RELEASE_VERSION=0.4.3 node scripts/publish-crates-in-order.mjs order
+RELEASE_VERSION=0.4.3 node scripts/publish-crates-in-order.mjs inspect --allow-dirty
 review_tools=$(mktemp -d)
 python3 -m venv "$review_tools"
 "$review_tools/bin/python" -m pip install --only-binary=:all: --require-hashes \
@@ -161,7 +161,7 @@ release can be recovered without accepting different source bytes.
 
 ## Registry dependency constraints
 
-The 0.4.2 lockfiles resolve SSI 0.8.4, JOSE 0.8.3, COSE 0.5.2, Codec 0.4.7,
+The 0.4.3 lockfiles resolve SSI 0.8.4, JOSE 0.8.3, COSE 0.5.2, Codec 0.4.7,
 Crypto 0.5.3, ReallyMe Buffa 0.1.3, and ZK API 0.4.2.
 The public crates support Rust 1.100. Release tooling uses Rust 1.100.1.
 

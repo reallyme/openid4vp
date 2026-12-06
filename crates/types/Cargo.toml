@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-openid4vp-types"
-version = "0.4.2"
+version = "0.4.3"
 description = "OpenID4VP authorization request, response, metadata, and transaction data types."
 edition.workspace = true
 rust-version.workspace = true
@@ -36,8 +36,8 @@ wasm = []
 
 [dependencies]
 idna = { workspace = true }
-reallyme-openid4vp-dcql = { path = "../dcql", version = "^0.4.2" }
-reallyme-openid4vp-proto = { path = "../proto", version = "^0.4.2", features = ["generated"] }
+reallyme-openid4vp-dcql = { path = "../dcql", version = "^0.4.3" }
+reallyme-openid4vp-proto = { path = "../proto", version = "^0.4.3", features = ["generated"] }
 reallyme-codec = { workspace = true, features = ["base64url", "jcs"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }

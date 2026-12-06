@@ -283,7 +283,7 @@ function runFixture({
     writeFileSync(preload, `
 import childProcess from "node:child_process";
 import { syncBuiltinESMExports } from "node:module";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 const calls = [];
 const releaseAdapter = ${JSON.stringify(fileURLToPath(new URL("../conformance/scripts/release_evidence_proto.py", import.meta.url)))};
@@ -320,7 +320,7 @@ childProcess.spawnSync = (command, args, options) => {
     writeFileSync(outputPath, "archive-" + packageName);
     return ok;
   }
-  if (command === "tar") return ok;
+  if (command === "tar") return existsSync(args[1]) ? ok : { ...ok, status: 2 };
   if (command !== "cargo") return { ...ok, status: 99 };
   if (args[0] === "metadata") return { ...ok, stdout: JSON.stringify({
     target_directory: ${JSON.stringify(directory)},
@@ -330,14 +330,17 @@ childProcess.spawnSync = (command, args, options) => {
     if (!args.includes("--workspace") || scenario === "failed-workspace-dry-run") {
       return { ...ok, status: 101 };
     }
-    const packageDirectory = join(${JSON.stringify(directory)}, "package");
-    mkdirSync(packageDirectory, { recursive: true });
-    for (const name of packageNames) {
-      writeFileSync(join(packageDirectory, name + "-${version}.crate"), "archive-" + name);
-    }
     return ok;
   }
   if (args[0] === "package") {
+    if (args.includes("--workspace")) {
+      const packageDirectory = join(${JSON.stringify(directory)}, "package");
+      mkdirSync(packageDirectory, { recursive: true });
+      for (const name of packageNames) {
+        writeFileSync(join(packageDirectory, name + "-${version}.crate"), "archive-" + name);
+      }
+      return ok;
+    }
     if (args.includes("--list")) return ok;
     const packageName = args[args.indexOf("-p") + 1];
     if (
@@ -441,6 +444,10 @@ test("inspection verifies the approved cohort with one locked workspace dry run"
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(result.calls.filter((call) => call[1] === "publish"), [[
     "cargo", "publish", "--workspace", "--dry-run", "--locked",
+    "--exclude", "reallyme-openid4vp-conformance",
+  ]]);
+  assert.deepEqual(result.calls.slice(2, 3), [[
+    "cargo", "package", "--workspace", "--no-verify", "--locked",
     "--exclude", "reallyme-openid4vp-conformance",
   ]]);
   assert.equal(result.calls.filter((call) => call[0] === "tar").length, packageNames.length);

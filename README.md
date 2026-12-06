@@ -264,7 +264,7 @@ for replay prevention and browser follow-back.
 
 ## Development
 
-The release dependency baseline for 0.4.2 is recorded in
+The release dependency baseline for 0.4.3 is recorded in
 [registry dependency constraints](docs/rust-publishing.md#registry-dependency-constraints).
 
 Development, release packaging, and primary CI use the pinned Rust 1.100.1

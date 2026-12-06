@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.3
+
+- Support deployment-selected ML-DSA-87 issuer authentication for mdoc.
+  Use the retained DCQL document type to select the issuer profile and
+  preserve the independent opt-in for mDL age matching.
+- Verify EUDI coverage against compiled test harnesses. Exercise final-spec
+  DCQL selection and the wallet's EWC Direct Post response construction.
+- Verify normalized workspace crates together in a locked Cargo dry run.
+
 ## 0.4.2
 
 - Retain authenticated SD-JWT X.509 issuer evidence through holder-binding

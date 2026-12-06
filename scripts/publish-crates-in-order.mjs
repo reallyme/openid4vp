@@ -24,18 +24,18 @@ const CRATES_IO_ARCHIVE_VERIFY_RETRIES = "12";
 const CRATES_IO_ARCHIVE_VERIFY_RETRY_DELAY_SECONDS = "10";
 const CRATES_IO_ARCHIVE_VERIFY_MAX_SECONDS = "180";
 const APPROVED_PUBLISH_SEQUENCE = [
-  { name: "reallyme-openid4vp-proto", version: "0.4.2" },
-  { name: "reallyme-openid4vp-dcql", version: "0.4.2" },
-  { name: "reallyme-openid4vp-types", version: "0.4.2" },
-  { name: "reallyme-openid4vp-dc-api", version: "0.4.2" },
-  { name: "reallyme-openid4vp-formats", version: "0.4.2" },
-  { name: "reallyme-openid4vp-wallet", version: "0.4.2" },
-  { name: "reallyme-openid4vp-profiles", version: "0.4.2" },
-  { name: "reallyme-openid4vp-verifier", version: "0.4.2" },
-  { name: "reallyme-openid4vp-http", version: "0.4.2" },
-  { name: "reallyme-openid4vp-proto-codec", version: "0.4.2" },
-  { name: "reallyme-openid4vp-runtime", version: "0.4.2" },
-  { name: "reallyme-openid4vp", version: "0.4.2" },
+  { name: "reallyme-openid4vp-proto", version: "0.4.3" },
+  { name: "reallyme-openid4vp-dcql", version: "0.4.3" },
+  { name: "reallyme-openid4vp-types", version: "0.4.3" },
+  { name: "reallyme-openid4vp-dc-api", version: "0.4.3" },
+  { name: "reallyme-openid4vp-formats", version: "0.4.3" },
+  { name: "reallyme-openid4vp-wallet", version: "0.4.3" },
+  { name: "reallyme-openid4vp-profiles", version: "0.4.3" },
+  { name: "reallyme-openid4vp-verifier", version: "0.4.3" },
+  { name: "reallyme-openid4vp-http", version: "0.4.3" },
+  { name: "reallyme-openid4vp-proto-codec", version: "0.4.3" },
+  { name: "reallyme-openid4vp-runtime", version: "0.4.3" },
+  { name: "reallyme-openid4vp", version: "0.4.3" },
 ];
 const APPROVED_MSRV = "1.100";
 const REQUIRED_PUBLISH_ORDER_EDGES = [
@@ -446,18 +446,25 @@ if (mode === MODE_INSPECT) {
   // Cargo verifies a workspace dry run with a registry overlay containing the
   // candidate crates. Individual dry runs can resolve an older published crate
   // with the same version, or fail to find an unpublished sibling.
-  const dryRunArgs = ["publish", "--workspace", "--dry-run", "--locked"];
+  const workspaceOptions = [];
   for (const pkg of metadata.packages) {
     if (!publishable.has(pkg.name)) {
-      dryRunArgs.push("--exclude", pkg.name);
+      workspaceOptions.push("--exclude", pkg.name);
     }
   }
   if (allowDirty) {
-    dryRunArgs.push("--allow-dirty");
+    workspaceOptions.push("--allow-dirty");
   }
-  const dryRunResult = run("cargo", dryRunArgs);
+  const dryRunResult = run("cargo", ["publish", "--workspace", "--dry-run", "--locked", ...workspaceOptions]);
   if (dryRunResult.status !== 0) {
     process.exit(dryRunResult.status ?? 1);
+  }
+
+  // A dry run keeps its archives in Cargo's temporary registry. Materialize
+  // the archives in target/package for the per-crate checks and attestation.
+  const packageResult = run("cargo", ["package", "--workspace", "--no-verify", "--locked", ...workspaceOptions]);
+  if (packageResult.status !== 0) {
+    process.exit(packageResult.status ?? 1);
   }
 
   fs.rmSync(unpackDirectory, { force: true, recursive: true });
