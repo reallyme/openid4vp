@@ -17,12 +17,16 @@ const inputs = [script, "Cargo.toml", "Cargo.lock", "crates/formats/Cargo.toml",
 
 const fixturePackages = [
   ["reallyme-buffa", "0.1.3"], ["reallyme-buffa-types", "0.1.3"],
-  ["reallyme-crypto-proto", "0.5.2"], ["reallyme-crypto-p256", "0.5.2"],
-  ["reallyme-crypto", "0.5.2"], ["reallyme-codec", "0.4.7"],
-  ["reallyme-cose", "0.5.1"], ["reallyme-jose", "0.8.0"],
-  ["reallyme-openid4vc-profiles", "0.8.2"], ["reallyme-ssi-proto", "0.8.2"],
-  ["reallyme-credential-status", "0.8.2"], ["reallyme-mdoc", "0.8.2"],
-  ["reallyme-sd-jwt", "0.8.2"], ["reallyme-zk-api", "0.4.1"],
+  ["reallyme-crypto-proto", "0.5.3"], ["reallyme-crypto-p256", "0.5.3"],
+  ["reallyme-crypto", "0.5.3"], ["reallyme-codec", "0.4.7"],
+  ["reallyme-cose", "0.5.2"], ["reallyme-jose", "0.8.3"],
+  ["reallyme-openid4vc-profiles", "0.8.4"], ["reallyme-ssi-proto", "0.8.4"],
+  ["reallyme-credential-status", "0.8.4"], ["reallyme-mdoc", "0.8.4"],
+  ["reallyme-sd-jwt", "0.8.4"], ["reallyme-zk-api", "0.4.2"],
+  ["reallyme-cose-proto", "0.5.2"],
+  ["reallyme-jose-proto", "0.8.3"],
+  ["reallyme-ssi-core", "0.8.4"],
+  ["reallyme-trust-x509", "0.8.4"],
 ];
 const fixtureLock = fixturePackages.map(([name, version]) =>
   `[[package]]\nname = "${name}"\nversion = "${version}"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\nchecksum = "${"0".repeat(64)}"\n`,
@@ -103,7 +107,7 @@ test("both lockfiles reject local SSI even when an unused patch has registry met
       ].join("\n"));
     });
     assert.equal(result.status, 1);
-    assert.ok(result.stderr.includes(`${lockfile} must resolve reallyme-ssi-proto 0.8.2 from crates.io`));
+    assert.ok(result.stderr.includes(`${lockfile} must resolve reallyme-ssi-proto 0.8.4 from crates.io`));
   }
 });
 
@@ -133,17 +137,17 @@ test("both workspaces require the ReallyMe runtime alias", () => {
 
 for (const [name, patch, rejectedVersions] of [
   ["reallyme-codec", "0.4.8", ["0.4.6", "0.5.0", "0.4.8-rc.1"]],
-  ["reallyme-crypto", "0.5.3", ["0.5.1", "0.6.0", "0.5.3-rc.1"]],
-  ["reallyme-crypto-p256", "0.5.3", ["0.5.1", "0.6.0"]],
-  ["reallyme-crypto-proto", "0.5.3", ["0.5.1", "0.6.0"]],
-  ["reallyme-cose", "0.5.2", ["0.5.0", "0.6.0", "0.5.2-rc.1"]],
-  ["reallyme-jose", "0.8.1", ["0.7.0", "0.9.0", "0.8.1-rc.1"]],
-  ["reallyme-ssi-proto", "0.8.3", ["0.8.1", "0.9.0", "0.8.3-rc.1"]],
-  ["reallyme-mdoc", "0.8.3", ["0.9.0"]],
-  ["reallyme-sd-jwt", "0.8.3", ["0.9.0"]],
-  ["reallyme-openid4vc-profiles", "0.8.3", ["0.9.0"]],
-  ["reallyme-credential-status", "0.8.3", ["0.9.0"]],
-  ["reallyme-zk-api", "0.4.2", ["0.4.0", "0.5.0", "0.4.2-rc.1"]],
+  ["reallyme-crypto", "0.5.4", ["0.5.2", "0.6.0", "0.5.4-rc.1"]],
+  ["reallyme-crypto-p256", "0.5.4", ["0.5.2", "0.6.0", "0.5.4-rc.1"]],
+  ["reallyme-crypto-proto", "0.5.4", ["0.5.2", "0.6.0", "0.5.4-rc.1"]],
+  ["reallyme-cose", "0.5.3", ["0.5.1", "0.6.0", "0.5.3-rc.1"]],
+  ["reallyme-jose", "0.8.4", ["0.8.1", "0.9.0", "0.8.4-rc.1"]],
+  ["reallyme-ssi-proto", "0.8.5", ["0.8.3", "0.9.0", "0.8.5-rc.1"]],
+  ["reallyme-mdoc", "0.8.5", ["0.8.3", "0.9.0", "0.8.5-rc.1"]],
+  ["reallyme-sd-jwt", "0.8.5", ["0.8.3", "0.9.0", "0.8.5-rc.1"]],
+  ["reallyme-openid4vc-profiles", "0.8.5", ["0.8.3", "0.9.0", "0.8.5-rc.1"]],
+  ["reallyme-credential-status", "0.8.5", ["0.8.3", "0.9.0", "0.8.5-rc.1"]],
+  ["reallyme-zk-api", "0.4.3", ["0.4.1", "0.5.0", "0.4.3-rc.1"]],
 ]) {
   test(`${name} admits later patches and rejects incompatible lock versions`, () => {
     for (const version of [patch, ...rejectedVersions]) {
@@ -162,11 +166,11 @@ for (const [name, patch, rejectedVersions] of [
 }
 
 test("SSI manifest requirements allow compatible patches within the reviewed minor", () => {
-  for (const [requirement, expected] of [["^0.8.2", 0], ["0.8.2", 1], ["^0.8.1", 1], ["=0.8.2", 1], [">=0.8.2", 1]]) {
+  for (const [requirement, expected] of [["^0.8.4", 0], ["0.8.4", 1], ["^0.8.3", 1], ["=0.8.4", 1], [">=0.8.4", 1]]) {
     const result = check((fixture) => {
       const manifest = join(fixture, "Cargo.toml");
       const contents = readFileSync(manifest, "utf8");
-      const declaration = 'reallyme-ssi-proto = { version = "^0.8.2"';
+      const declaration = 'reallyme-ssi-proto = { version = "^0.8.4"';
       assert.ok(contents.includes(declaration));
       writeFileSync(manifest, contents.replace(declaration,
         `reallyme-ssi-proto = { version = "${requirement}"`));

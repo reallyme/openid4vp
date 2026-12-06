@@ -59,8 +59,8 @@ release-tooling change. Cargo metadata alone cannot expand the publish set.
 
 ## Current Gate
 
-The manifests accept compatible patch releases from SSI 0.8.2, Crypto 0.5.2,
-and ZK API 0.4.1. The reviewed lockfile selections are listed under
+The manifests accept compatible patch releases from SSI 0.8.4, JOSE 0.8.3, COSE 0.5.2,
+Codec 0.4.7, Crypto 0.5.3, and ZK API 0.4.2. The reviewed lockfile selections are listed under
 [registry dependency constraints](#registry-dependency-constraints).
 
 The approved release set is the 12 packages listed above. They must pass package-local
@@ -85,9 +85,9 @@ cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace --all-features
 node scripts/check-proto-first-boundaries.mjs
 cargo fetch --locked
-# v0.9.14: https://github.com/reallyme/release-readiness/releases/tag/v0.9.14
+# v0.9.17: https://github.com/reallyme/release-readiness/releases/tag/v0.9.17
 RELEASE_READINESS_PUBLIC_REPO=true \
-  npm exec --yes --package=github:reallyme/release-readiness#79dd0b7bb73eecaa654648434b39d74eb6f150fd -- \
+  npm exec --yes --package=github:reallyme/release-readiness#a7af720ced150139e99c8655d160c89c25ee6fdc -- \
   reallyme-release-readiness
 RELEASE_VERSION=0.4.2 node scripts/publish-crates-in-order.mjs inspect --allow-dirty
 ```
@@ -159,8 +159,8 @@ release can be recovered without accepting different source bytes.
 
 ## Registry dependency constraints
 
-The 0.4.2 lockfiles resolve SSI 0.8.3, JOSE 0.8.0, COSE 0.5.1, Codec 0.4.7,
-Crypto 0.5.2, ReallyMe Buffa 0.1.3, and ZK API 0.4.1.
+The 0.4.2 lockfiles resolve SSI 0.8.4, JOSE 0.8.3, COSE 0.5.2, Codec 0.4.7,
+Crypto 0.5.3, ReallyMe Buffa 0.1.3, and ZK API 0.4.2.
 The public crates support Rust 1.100. Release tooling uses Rust 1.100.1.
 
 The table records upstream constraints on the reviewed dependency graph.

@@ -1,4 +1,23 @@
 {
   "schema": 1,
-  "exceptions": []
+  "exceptions": [
+    {
+      "kind": "crate",
+      "path": "Cargo.lock",
+      "name": "generic-array",
+      "current": "0.14.7",
+      "latest": "0.14.9",
+      "reason": "crypto-common 0.1.7 requires exactly generic-array 0.14.7 through digest 0.10.7. Recheck when the upstream dependency admits the newer patch.",
+      "expires": "2027-01-04"
+    },
+    {
+      "kind": "crate",
+      "path": "fuzz/Cargo.lock",
+      "name": "generic-array",
+      "current": "0.14.7",
+      "latest": "0.14.9",
+      "reason": "crypto-common 0.1.7 requires exactly generic-array 0.14.7 through digest 0.10.7. Recheck when the upstream dependency admits the newer patch.",
+      "expires": "2027-01-04"
+    }
+  ]
 }

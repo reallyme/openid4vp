@@ -28,7 +28,7 @@ reallyme-openid4vp-proto = { path = "../proto", version = "^0.4.2", features = [
 reallyme-ssi-proto = { workspace = true }
 reallyme-credential-status = { workspace = true }
 reallyme-crypto = { workspace = true }
-reallyme-mdoc = { version = "^0.8.2", default-features = false }
+reallyme-mdoc = { version = "^0.8.4", default-features = false }
 reallyme-sd-jwt = { workspace = true }
 reallyme-codec = { workspace = true, features = ["base64", "base64url", "cbor"] }
 reallyme-openid4vp-dcql = { path = "../dcql", version = "^0.4.2" }

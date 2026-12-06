@@ -10,8 +10,9 @@
 - Expose the SHA-256 digest of the exact issuer-signed compact JWS. The digest
   stays stable across different disclosures and fresh holder proofs for that
   issuer-signed credential.
-- Allow compatible ReallyMe dependency updates from SSI 0.8.2 and Crypto 0.5.2.
-- Use Release Readiness 0.9.14 to enforce explicit caret requirements while
+- Use SSI 0.8.4, JOSE 0.8.3, COSE 0.5.2, Codec 0.4.7, Crypto 0.5.3,
+  and ZK API 0.4.2 as the dependency minimums.
+- Use Release Readiness 0.9.17 to enforce explicit caret requirements while
   keeping the Buffa lockfiles aligned with the exact protobuf generator.
 
 ## 0.4.1

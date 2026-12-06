@@ -44,7 +44,7 @@ const shared = createReleaseReadinessContext({
 
 shared.assertReallyMeReleasePackagePolicy({
   scriptPath: "scripts/check_release_readiness.mjs",
-  version: "0.9.14",
+  version: "0.9.17",
 });
 const releaseReadinessConfig = JSON.parse(shared.readText(".github/release-readiness.json"));
 shared.assertWorkflowActionsPinned({
@@ -381,13 +381,13 @@ function checkRepositoryPolicy() {
   );
   requireText(
     ".github/workflows/release-readiness.yml",
-    "79dd0b7bb73eecaa654648434b39d74eb6f150fd",
-    "release-readiness v0.9.14 commit pin",
+    "a7af720ced150139e99c8655d160c89c25ee6fdc",
+    "release-readiness v0.9.17 commit pin",
   );
   requireText(
     ".github/workflows/protobuf-ci.yml",
-    "79dd0b7bb73eecaa654648434b39d74eb6f150fd",
-    "protobuf release-readiness v0.9.14 commit pin",
+    "a7af720ced150139e99c8655d160c89c25ee6fdc",
+    "protobuf release-readiness v0.9.17 commit pin",
   );
   requireText(
     "formal/README.md",
@@ -466,13 +466,13 @@ function checkRepositoryPolicy() {
     "ConnectServer",
     "Connect-owned runtime error",
   );
-  requireText("Cargo.toml", 'reallyme-jose = { version = "^0.8.0", default-features = false }', "registry ReallyMe jose dependency");
+  requireText("Cargo.toml", 'reallyme-jose = { version = "^0.8.3", default-features = false }', "registry ReallyMe jose dependency");
   requireText("Cargo.toml", 'reallyme-codec = { version = "^0.4.7", default-features = false }', "registry ReallyMe codec dependency");
-  requireText("Cargo.toml", 'reallyme-cose = { version = "^0.5.1", default-features = false }', "registry ReallyMe cose dependency");
-  requireText("Cargo.toml", 'reallyme-crypto = { version = "^0.5.2", default-features = false }', "registry ReallyMe crypto dependency");
+  requireText("Cargo.toml", 'reallyme-cose = { version = "^0.5.2", default-features = false }', "registry ReallyMe cose dependency");
+  requireText("Cargo.toml", 'reallyme-crypto = { version = "^0.5.3", default-features = false }', "registry ReallyMe crypto dependency");
   requireText(
     "Cargo.toml",
-    'reallyme-ssi-proto = { version = "^0.8.2", default-features = false }',
+    'reallyme-ssi-proto = { version = "^0.8.4", default-features = false }',
     "registry SSI canonical proto dependency",
   );
   rejectText(
@@ -487,12 +487,12 @@ function checkRepositoryPolicy() {
   );
   requireText(
     "Cargo.toml",
-    'reallyme-openid4vc-profiles = { version = "^0.8.2", default-features = false }',
+    'reallyme-openid4vc-profiles = { version = "^0.8.4", default-features = false }',
     "registry shared OpenID4VC profiles dependency",
   );
   requireText(
     "Cargo.toml",
-    'reallyme-credential-status = { version = "^0.8.2", default-features = false }',
+    'reallyme-credential-status = { version = "^0.8.4", default-features = false }',
     "registry SSI credential-status dependency",
   );
   rejectText("Cargo.toml", 'path = "../ssi/', "SSI sibling dependency path");
@@ -509,12 +509,12 @@ function checkRepositoryPolicy() {
   );
   requireText(
     "crates/formats/Cargo.toml",
-    'reallyme-mdoc = { version = "^0.8.2", default-features = false }',
+    'reallyme-mdoc = { version = "^0.8.4", default-features = false }',
     "formats registry SSI mdoc dependency",
   );
   requireText(
     "Cargo.toml",
-    'reallyme-sd-jwt = { version = "^0.8.2", default-features = false }',
+    'reallyme-sd-jwt = { version = "^0.8.4", default-features = false }',
     "formats registry SSI SD-JWT dependency",
   );
   rejectText(
@@ -538,7 +538,7 @@ function checkRepositoryPolicy() {
   ]) {
     requireText(
       manifest,
-      'reallyme-zk-api = { version = "^0.4.1", default-features = false }',
+      'reallyme-zk-api = { version = "^0.4.2", default-features = false }',
       "registry ZK API dependency",
     );
   }
@@ -631,7 +631,7 @@ function checkRepositoryPolicy() {
   );
   requireText(
     "README.md",
-    "reallyme/release-readiness#79dd0b7bb73eecaa654648434b39d74eb6f150fd",
+    "reallyme/release-readiness#a7af720ced150139e99c8655d160c89c25ee6fdc",
     "pinned release-readiness validation command",
   );
   requireText("README.md", "docs/rust-publishing.md", "Rust publishing ownership documentation");

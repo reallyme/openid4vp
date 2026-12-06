@@ -277,9 +277,9 @@ Run the repository gate and core workspace checks before submitting changes:
 ```sh
 scripts/check-openid4vp-format.sh
 cargo fetch --locked
-# v0.9.14: https://github.com/reallyme/release-readiness/releases/tag/v0.9.14
+# v0.9.17: https://github.com/reallyme/release-readiness/tree/v0.9.17
 RELEASE_READINESS_PUBLIC_REPO=true \
-  npm exec --yes --package=github:reallyme/release-readiness#79dd0b7bb73eecaa654648434b39d74eb6f150fd -- \
+  npm exec --yes --package=github:reallyme/release-readiness#a7af720ced150139e99c8655d160c89c25ee6fdc -- \
   reallyme-release-readiness
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace --all-features

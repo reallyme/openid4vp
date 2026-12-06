@@ -15,7 +15,6 @@ use reallyme_sd_jwt::{
     MAX_SD_JWT_COMPACT_BYTES,
 };
 use serde_json::{json, Map as JsonMap, Value as JsonValue};
-use sha2::{Digest, Sha256};
 
 use super::{
     verify_sd_jwt_presentation, SdJwtFormatError, SdJwtFormatErrorReason, SdJwtIssuerIdentity,
@@ -34,6 +33,8 @@ mod query_tests;
 #[cfg(any(feature = "native", feature = "wasm"))]
 #[path = "sd_jwt_status_list_tests.rs"]
 mod status_list_tests;
+#[path = "sd_jwt_status_rejection_tests.rs"]
+mod status_rejection_tests;
 #[path = "sd_jwt_x5c_tests.rs"]
 mod x5c_tests;
 
@@ -572,60 +573,6 @@ fn rejects_status_failure_after_cryptographic_verification() {
     );
     assert!(error.is_presentation_rejection(NOW, SESSION_EXPIRY));
     assert!(!error.is_presentation_rejection(SESSION_EXPIRY, SESSION_EXPIRY));
-}
-
-#[test]
-fn revoked_presentation_keeps_its_authenticated_holder_expiry() {
-    const NOW: u64 = 1_700_000_001;
-    const HOLDER_EXPIRY: u64 = NOW + 30;
-    const AUDIENCE: &str = "x509_hash:verifier.example";
-    const NONCE: &str = "nonce-123";
-
-    let issuer = test_key();
-    let holder = test_key();
-    let presented = presentation(&issuer, &holder, NONCE);
-    let (issuer_jwt, _) = presented
-        .rsplit_once('~')
-        .expect("fixture has a holder proof");
-    let unsecured = serialize_sd_jwt_compact(issuer_jwt, &[]).expect("fixture serializes");
-    let holder_jwt = encode_signed_jwt_with_header_options(
-        &json!({
-            "aud": AUDIENCE,
-            "nonce": NONCE,
-            "iat": NOW - 1,
-            "exp": HOLDER_EXPIRY,
-            "sd_hash": bytes_to_base64url(&Sha256::digest(unsecured.as_bytes())),
-        }),
-        &current_signing_jwk(&holder.jwk),
-        &holder.private,
-        &JwtHeaderEncodeOptions::new(Some("kb+jwt".to_owned())),
-    )
-    .expect("fixture holder proof signs");
-    let compact = format!("{unsecured}{holder_jwt}");
-    let trust = provider(
-        &issuer,
-        &holder,
-        Err(SdJwtFormatError::new(
-            SdJwtFormatErrorReason::CredentialRevoked,
-        )),
-    );
-    let query = credential_query(EXAMPLE_VCT);
-    let error = verify_sd_jwt_presentation(
-        SdJwtPresentationVerificationInput {
-            compact: &compact,
-            expected_audience: AUDIENCE,
-            expected_nonce: NONCE,
-            now_unix: NOW,
-            credential_query: &query,
-        },
-        &trust,
-    )
-    .expect_err("revoked credential must fail");
-
-    assert_eq!(error.reason(), SdJwtFormatErrorReason::CredentialRevoked);
-    assert!(error.is_presentation_rejection(NOW, HOLDER_EXPIRY));
-    assert!(!error.is_presentation_rejection(NOW, HOLDER_EXPIRY - 1));
-    assert!(!error.is_presentation_rejection(HOLDER_EXPIRY, HOLDER_EXPIRY));
 }
 
 #[test]

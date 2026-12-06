@@ -37,7 +37,7 @@ reallyme-openid4vp-dcql = { path = "../dcql", version = "^0.4.2" }
 reallyme-openid4vp-formats = { path = "../formats", version = "^0.4.2", default-features = false }
 reallyme-openid4vp-proto = { path = "../proto", version = "^0.4.2", default-features = false, features = ["generated"] }
 reallyme-openid4vp-types = { path = "../types", version = "^0.4.2", default-features = false }
-reallyme-zk-api = { version = "^0.4.1", default-features = false }
+reallyme-zk-api = { version = "^0.4.2", default-features = false }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 sha2 = { workspace = true }

@@ -35,8 +35,7 @@
       "tagJob": "prepare-source-release",
       "finalizeJob": "finalize",
       "artifacts": [
-        "reallyme-openid4vp-crate-archives-{version}-{sha}",
-        "reallyme-openid4vp-crates-preflight-{version}-{sha}"
+        "reallyme-openid4vp-crate-archives-{version}-{sha}"
       ]
     }
   }
