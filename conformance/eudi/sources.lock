@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "refreshed_at": "2026-11-17",
+  "sources": [
+    {
+      "id": "eudi-lib-jvm-openid4vp-kt",
+      "repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt",
+      "pinned_commit": "13378eb607b0c181e04dc02bd3f3734eaf9bc9c9",
+      "status": "pinned_inventory_refreshed",
+      "inventory_paths": [
+        "src/test/kotlin/eu/europa/ec/eudi/openid4vp",
+        "src/test/resources/dcql",
+        "src/test/resources/example"
+      ]
+    },
+    {
+      "id": "eudi-srv-verifier-endpoint",
+      "repository": "https://github.com/eu-digital-identity-wallet/eudi-srv-verifier-endpoint",
+      "pinned_commit": "492b1555b64493aa2cd602a66b307abb40bb30fc",
+      "status": "pinned_inventory_refreshed",
+      "inventory_paths": [
+        "src/test/kotlin/eu/europa/ec/eudi/verifier/endpoint",
+        "src/test/resources"
+      ]
+    },
+    {
+      "id": "eudi-web-verifier",
+      "repository": "https://github.com/eu-digital-identity-wallet/eudi-web-verifier",
+      "pinned_commit": "b29584d14ee87fbc3478294ea5ecc415c5991166",
+      "status": "pinned_inventory_refreshed",
+      "inventory_paths": [
+        "src/app/core/models",
+        "src/app/core/services",
+        "src/app/features/invoke-wallet",
+        "src/app/features/presentation-request-preparation",
+        "Wallet.postman_collection.json"
+      ]
+    },
+    {
+      "id": "eudi-itb",
+      "repository": "https://github.com/eu-digital-identity-wallet/eudi-itb",
+      "pinned_commit": "b0e222435401242e2a2a62181500bc2403e6e0dd",
+      "status": "pinned_inventory_refreshed",
+      "inventory_paths": [
+        "tests/verifier-test-suite/tests"
+      ]
+    },
+    {
+      "id": "ewc-eudi-wallet-rfcs",
+      "repository": "https://github.com/EWC-consortium/eudi-wallet-rfcs",
+      "pinned_commit": "26028b7adc7345a660f3883d1ac70dbc11f031c9",
+      "status": "pinned_inventory_refreshed",
+      "inventory_paths": [
+        "ewc-rfc002-present-verifiable-credentials.md",
+        "ewc-rfc012-trust-mechanism.md",
+        "openapi-spec/bundled.yaml"
+      ]
+    }
+  ]
+}

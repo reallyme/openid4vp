@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "reallyme-openid4vp-formats"
+version = "0.5.0"
+description = "Format-specific OpenID4VP presentation glue."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/reallyme-openid4vp-formats"
+publish = true
+include = [
+    "/src/**/*.rs",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE-MIT",
+    "/LICENSE-APACHE",
+]
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+default = ["native"]
+native = ["reallyme-credential-status/native", "reallyme-mdoc/native", "reallyme-sd-jwt/native", "reallyme-crypto/native", "reallyme-jose/native", "reallyme-cose/native"]
+wasm = ["reallyme-credential-status/wasm", "reallyme-mdoc/wasm", "reallyme-sd-jwt/wasm", "reallyme-crypto/wasm", "reallyme-jose/wasm", "reallyme-cose/wasm"]
+
+[dependencies]
+buffa = { workspace = true }
+reallyme-openid4vp-proto = { path = "../proto", version = "^0.5.0", features = ["generated"] }
+reallyme-ssi-proto = { workspace = true }
+reallyme-credential-status = { workspace = true }
+reallyme-crypto = { workspace = true }
+reallyme-mdoc = { version = "^0.9.0", default-features = false }
+reallyme-sd-jwt = { workspace = true }
+reallyme-codec = { workspace = true, features = ["base64", "base64url", "cbor"] }
+reallyme-openid4vp-dcql = { path = "../dcql", version = "^0.5.0" }
+reallyme-openid4vp-types = { path = "../types", version = "^0.5.0", default-features = false }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+subtle = { workspace = true }
+thiserror = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]
+reallyme-jose = { workspace = true }
+reallyme-cose = { workspace = true }
+reallyme-crypto = { workspace = true, features = ["dispatch", "p256"] }
+
+[lints]
+workspace = true

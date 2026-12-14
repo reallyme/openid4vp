@@ -1,0 +1,22 @@
+{
+  "requests": [
+    {
+      "protocol": "openid4vp-v1-unsigned",
+      "unsignedRequest": {
+        "dcqlQuery": {
+          "credentials": [
+            {
+              "format": "dc+sd-jwt",
+              "formatMetadataJson": "eyJ2Y3RfdmFsdWVzIjpbImh0dHBzOi8vY3JlZGVudGlhbHMuZXhhbXBsZS5jb20vaWRlbnRpdHlfY3JlZGVudGlhbCJdfQ==",
+              "id": "pid",
+              "requireCryptographicHolderBinding": true
+            }
+          ]
+        },
+        "nonce": "fixture-nonce-0001",
+        "responseMode": "RESPONSE_MODE_DC_API",
+        "responseType": "RESPONSE_TYPE_VP_TOKEN"
+      }
+    }
+  ]
+}

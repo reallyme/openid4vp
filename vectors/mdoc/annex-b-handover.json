@@ -1,0 +1,26 @@
+{
+  "authorization_response": {
+    "state": "mdoc-state-1",
+    "vp_token": {
+      "mdl": [
+        "o2d2ZXJzaW9uYzEuMGlkb2N1bWVudHOBo2dkb2NUeXBldW9yZy5pc28uMTgwMTMuNS4xLm1ETGxpc3N1ZXJTaWduZWSiam5hbWVTcGFjZXOhcW9yZy5pc28uMTgwMTMuNS4xgdgYWFOkaGRpZ2VzdElEGkJCQkJmcmFuZG9tUEJCQkJCQkJCQkJCQkJCQkJxZWxlbWVudElkZW50aWZpZXJrYWdlX292ZXJfMThsZWxlbWVudFZhbHVl9Wppc3N1ZXJBdXRohFOiASgETmZpeHR1cmUtaXNzdWVyoFkBQdgYWQE8pmd2ZXJzaW9uYzEuMG9kaWdlc3RBbGdvcml0aG1nU0hBLTI1Nmx2YWx1ZURpZ2VzdHOhcW9yZy5pc28uMTgwMTMuNS4xoRpCQkJCWCCijyVm1Vb1hyqnOjMo_l0dJ52nH1FgaTzIkOveN6iyMW1kZXZpY2VLZXlJbmZvoWlkZXZpY2VLZXmlAQIDJiABIVggPvfjK6wbUafcy6w0Ix4vBHVw7qaq-LKS58fjTS09F_Ui9Wdkb2NUeXBldW9yZy5pc28uMTgwMTMuNS4xLm1ETGx2YWxpZGl0eUluZm-jZnNpZ25lZMB0MjAyMy0xMS0xNFQyMjoxMzoyMFppdmFsaWRGcm9twHQyMDIzLTExLTE0VDIyOjEzOjIwWmp2YWxpZFVudGlswHQyMDIzLTExLTE0VDIyOjE1OjIwWlhAtRRUM5V1JVL8pkgdTqCoK3JdPNYKsYWOit9X96wWry5_Pwu8LTDndgxSECULvhNA4krH_IyxvrG1ki8Xn9YFf2xkZXZpY2VTaWduZWSiam5hbWVTcGFjZXPYGEGgamRldmljZUF1dGihb2RldmljZVNpZ25hdHVyZYRDoQEmoPZYQO3c0G19fSyCVvzGHen89rWMeTXLfBRGApKoPqfS0oJHEfyq7xBGZT5aKK9b8O_Lw9gmb7zr64UfFFVFcY0HpL9mc3RhdHVzAA"
+      ]
+    }
+  },
+  "fixture_id": "iso-18013-7-annex-b-openid4vp-handover",
+  "format_boundary": "ReallyMe SSI produces the ISO 18013-5 DeviceResponse CBOR.",
+  "handover": {
+    "handover_digest_sha256_b64url": "twN1kHv_l0aeVoGIc1oXmVJ_37HwhDd3q3lG_PBnUQE",
+    "session_transcript_cbor_b64url": "g_b2gnFPcGVuSUQ0VlBIYW5kb3ZlclggtwN1kHv_l0aeVoGIc1oXmVJ_37HwhDd3q3lG_PBnUQE"
+  },
+  "openid4vp_inputs": {
+    "client_id": "x509_san_dns:verifier.example",
+    "dcql_query_id": "mdl",
+    "nonce": "mdoc-nonce-0001",
+    "response_uri": "https://verifier.example/direct_post/session-3"
+  },
+  "schema_version": 1,
+  "spdx_file_copyright_text": "2026 ReallyMe Technologies Limited",
+  "spdx_license_identifier": "MIT OR Apache-2.0",
+  "synthetic": true
+}

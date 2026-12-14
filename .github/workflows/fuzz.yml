@@ -1,0 +1,70 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+name: Fuzz
+
+env:
+  CARGO_FUZZ_VERSION: 0.13.2
+  FUZZ_TOOLCHAIN: nightly-2026-11-16
+
+on:
+  schedule:
+    - cron: "29 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scheduled:
+    name: scheduled fuzz corpus
+    runs-on: ubuntu-24.04
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Checkout OpenID4VP
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: openid4vp
+          persist-credentials: false
+
+      - name: Install pinned Rust nightly
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: ${{ env.FUZZ_TOOLCHAIN }}
+
+      - name: Cache fuzz build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: openid4vp/fuzz
+          cache-bin: false
+
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --version "$CARGO_FUZZ_VERSION" --locked
+
+      - name: Verify fuzz lockfile is current
+        working-directory: openid4vp
+        run: cargo metadata --manifest-path fuzz/Cargo.toml --locked --format-version 1 > /dev/null
+
+      - name: Run each time-boxed fuzz target without rebuilding the workspace
+        env:
+          OPENID4VP_FUZZ_MAX_TOTAL_TIME: "300"
+          OPENID4VP_FUZZ_RSS_LIMIT_MB: "4096"
+        working-directory: openid4vp
+        run: scripts/run-fuzz-smoke.sh
+
+      - name: Upload crash artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-artifacts-${{ github.run_id }}
+          path: |
+            openid4vp/fuzz/artifacts/*/crash-*
+            openid4vp/fuzz/artifacts/*/leak-*
+            openid4vp/fuzz/artifacts/*/timeout-*
+            openid4vp/fuzz/artifacts/*/oom-*
+          if-no-files-found: ignore

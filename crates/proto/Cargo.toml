@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "reallyme-openid4vp-proto"
+version = "0.5.0"
+description = "ReallyMe OpenID4VP protobuf bindings generated with ReallyMe Buffa."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/reallyme-openid4vp-proto"
+keywords = ["openid4vp", "protobuf", "identity", "credentials"]
+categories = ["authentication", "encoding"]
+publish = true
+include = [
+    "/src/**/*.rs",
+    "/proto/**/*.proto",
+    "/tests/**/*",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE-APACHE",
+    "/LICENSE-MIT",
+]
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+default = ["generated"]
+generated = [
+    "dep:buffa",
+    "dep:buffa-types",
+    "dep:reallyme-crypto-proto",
+    "dep:serde",
+    "dep:zeroize",
+]
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[dependencies]
+buffa = { workspace = true, optional = true }
+buffa-types = { workspace = true, optional = true }
+reallyme-crypto-proto = { workspace = true, optional = true }
+serde = { workspace = true, optional = true }
+zeroize = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

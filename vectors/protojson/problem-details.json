@@ -1,0 +1,7 @@
+{
+  "instance": "urn:reallyme:request:fixture",
+  "kind": "PROBLEM_KIND_INVALID_REQUEST",
+  "status": 400,
+  "title": "Invalid OpenID4VP request",
+  "type": "urn:reallyme:openid4vp:error:invalid_request"
+}

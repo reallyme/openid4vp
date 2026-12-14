@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "documents": [
+    {
+      "path": "contracts/compliance-map.md",
+      "kind": "contract",
+      "purpose": "Define openID4VP Compliance Map for protocol implementers and maintainers."
+    },
+    {
+      "path": "docs/platform-binding-contract.md",
+      "kind": "contract",
+      "purpose": "Define platform Binding Contract for protocol implementers and maintainers."
+    },
+    {
+      "path": "docs/threat-model.md",
+      "kind": "reference",
+      "purpose": "Define openID4VP Threat Model for protocol implementers and maintainers."
+    }
+  ]
+}

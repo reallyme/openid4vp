@@ -1,0 +1,13 @@
+{
+  "state": "fixture-state-0001",
+  "vpToken": [
+    {
+      "presentations": [
+        {
+          "compact": "eyJhbGciOiJFZERTQSIsInR5cCI6ImRjK3NkLWp3dCJ9.eyJfc2RfYWxnIjoic2hhLTI1NiIsImFnZV9vdmVyXzE4Ijp0cnVlLCJiaXJ0aF9kYXRlIjoiMTk5MC0wNS0yMCIsImNuZiI6eyJqd2siOnsiYWxnIjoiRWREU0EiLCJjcnYiOiJFZDI1NTE5Iiwia3R5IjoiT0tQIiwidXNlIjoic2lnIiwieCI6ImRQaGMyalRSd254R0lVaEhNZWtWZWNQWnhzX0EyVXNvR3FFZWtXSUZpcWsifX0sImV4cCI6MTcwMDAwMDEyMCwiZmFtaWx5X25hbWUiOiJIb2xkZXIiLCJnaXZlbl9uYW1lIjoiRml4dHVyZSIsImlhdCI6MTcwMDAwMDAwMCwiaXNzIjoiaHR0cHM6Ly9pc3N1ZXIuZXhhbXBsZSIsInZjdCI6Imh0dHBzOi8vY3JlZGVudGlhbHMuZXhhbXBsZS5jb20vaWRlbnRpdHlfY3JlZGVudGlhbCJ9.Ir4eQxhhU-_PZ7lzTBmDN6wI7bjlxsLzCrSR9vQZZhEgoT7vyjh5cVIR67ebW1gHqB_KV2O8M7Mx7RZM0EPXCg~eyJhbGciOiJFZERTQSIsInR5cCI6ImtiK2p3dCJ9.eyJhdWQiOiJ4NTA5X3Nhbl9kbnM6dmVyaWZpZXIuZXhhbXBsZSIsImlhdCI6MTcwMDAwMDAwMCwibm9uY2UiOiJmaXh0dXJlLW5vbmNlLTAwMDEiLCJzZF9oYXNoIjoiLW8xUUlzQVYyYWtwWVdVdk1lbUV0MHFHRXg2VUkxNDFWLUNSUEtPTUJaWSJ9.Wz8dmtsJoteNdzcSy-o7GF42NGW8gjqqm07_oHBx4eIQnK_0358zWQ4XWX0AnzbCPlnkU8cTXXen5vt2L8DMBw"
+        }
+      ],
+      "queryId": "pid"
+    }
+  ]
+}

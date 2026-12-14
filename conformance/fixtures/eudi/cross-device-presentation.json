@@ -1,0 +1,112 @@
+{
+  "authorization_request": {
+    "aud": [
+      "openid4vp://"
+    ],
+    "client_id": "x509_san_dns:verifier.eudi.example",
+    "client_metadata": {
+      "encrypted_response_enc_values_supported": [
+        "A128GCM"
+      ],
+      "jwks": {
+        "keys": [
+          {
+            "alg": "ECDH-ES",
+            "crv": "P-256",
+            "kid": "fixture-response-key",
+            "kty": "EC",
+            "use": "enc",
+            "x": "TdT01kyAO7rL64LbSukyPkUWiVMh_aGGKQzrKZth8cg",
+            "y": "oflyHz1uzsiw_uyyiEI_4MhYjm0pgqztI_2lWnV1n5A"
+          }
+        ]
+      },
+      "vp_formats_supported": {
+        "dc+sd-jwt": {
+          "kb-jwt_alg_values": [
+            "EdDSA"
+          ],
+          "sd-jwt_alg_values": [
+            "EdDSA"
+          ]
+        }
+      }
+    },
+    "dcql_query": {
+      "credentials": [
+        {
+          "claim_sets": [
+            [
+              "age_over_18"
+            ]
+          ],
+          "claims": [
+            {
+              "id": "age_over_18",
+              "path": [
+                "age_over_18"
+              ],
+              "values": [
+                true
+              ]
+            }
+          ],
+          "format": "dc+sd-jwt",
+          "id": "pid",
+          "meta": {
+            "vct_values": [
+              "https://credentials.example.com/identity_credential"
+            ]
+          },
+          "multiple": false,
+          "require_cryptographic_holder_binding": true
+        }
+      ]
+    },
+    "exp": 1700000120,
+    "iat": 1700000000,
+    "iss": "x509_san_dns:verifier.eudi.example",
+    "nonce": "eudi-cross-device-nonce",
+    "response_mode": "direct_post.jwt",
+    "response_type": "vp_token",
+    "response_uri": "https://verifier.eudi.example/direct_post.jwt",
+    "state": "eudi-cross-device-state",
+    "transaction_data": [
+      "eyJjcmVkZW50aWFsX2lkcyI6WyJwaWQiXSwicHVycG9zZSI6ImFnZV9vdmVyXzE4IiwidHlwZSI6ImV1ZGlfcGlkX2FnZV9jaGVjayJ9"
+    ],
+    "wallet_nonce": "wallet-nonce-cross-device"
+  },
+  "authorization_request_transport": {
+    "requestUri": {
+      "expectedClientId": "x509_san_dns:verifier.eudi.example",
+      "method": "REQUEST_URI_METHOD_POST",
+      "uri": "https://verifier.eudi.example/request/eudi-cross-device.jwt",
+      "walletNonce": "wallet-nonce-cross-device"
+    }
+  },
+  "authorization_response_jwt": {
+    "alg": "ECDH-ES",
+    "enc": "A128GCM",
+    "payload_shape": {
+      "state": "eudi-cross-device-state",
+      "vp_token": {
+        "pid": [
+          "eyJhbGciOiJFZERTQSIsInR5cCI6ImRjK3NkLWp3dCJ9.eyJfc2RfYWxnIjoic2hhLTI1NiIsImFnZV9vdmVyXzE4Ijp0cnVlLCJiaXJ0aF9kYXRlIjoiMTk5MC0wNS0yMCIsImNuZiI6eyJqd2siOnsiYWxnIjoiRWREU0EiLCJjcnYiOiJFZDI1NTE5Iiwia3R5IjoiT0tQIiwidXNlIjoic2lnIiwieCI6ImRQaGMyalRSd254R0lVaEhNZWtWZWNQWnhzX0EyVXNvR3FFZWtXSUZpcWsifX0sImV4cCI6MTcwMDAwMDEyMCwiZmFtaWx5X25hbWUiOiJIb2xkZXIiLCJnaXZlbl9uYW1lIjoiRml4dHVyZSIsImlhdCI6MTcwMDAwMDAwMCwiaXNzIjoiaHR0cHM6Ly9pc3N1ZXIuZXhhbXBsZSIsInZjdCI6Imh0dHBzOi8vY3JlZGVudGlhbHMuZXhhbXBsZS5jb20vaWRlbnRpdHlfY3JlZGVudGlhbCJ9.Ir4eQxhhU-_PZ7lzTBmDN6wI7bjlxsLzCrSR9vQZZhEgoT7vyjh5cVIR67ebW1gHqB_KV2O8M7Mx7RZM0EPXCg~eyJhbGciOiJFZERTQSIsInR5cCI6ImtiK2p3dCJ9.eyJhdWQiOiJ4NTA5X3Nhbl9kbnM6dmVyaWZpZXIuZXVkaS5leGFtcGxlIiwiaWF0IjoxNzAwMDAwMDAwLCJub25jZSI6ImV1ZGktY3Jvc3MtZGV2aWNlLW5vbmNlIiwic2RfaGFzaCI6Ii1vMVFJc0FWMmFrcFlXVXZNZW1FdDBxR0V4NlVJMTQxVi1DUlBLT01CWlkiLCJ0cmFuc2FjdGlvbl9kYXRhX2hhc2hlcyI6WyJVT1d2T0l4ODVVLUVBUFV2NkRjaFBOalRwQThLNGR0N2YxQWJ4em5tbFZRIl0sInRyYW5zYWN0aW9uX2RhdGFfaGFzaGVzX2FsZyI6InNoYS0yNTYifQ.UFH8lz7AM-Hcm4yu04NaJUqQhRXWY_Cq3m2400fuTmFhMja4-BkB767ahk9mg8xdPINxaoeXgNa5bNhuqKsqCQ"
+        ]
+      }
+    },
+    "response": "eyJhbGciOiJFQ0RILUVTIiwiZW5jIjoiQTEyOEdDTSIsImtpZCI6ImZpeHR1cmUtcmVzcG9uc2Uta2V5IiwiZXBrIjp7ImNydiI6IlAtMjU2Iiwia3R5IjoiRUMiLCJ4IjoiajJmbWdQYWU0RTBpTW5GT0pLTEx1X1hDdU5zaXBoYmJjV1FiV0dYVHJ1TSIsInkiOiJSOXlwY3J1YkpqMTg2TUtDV3BoQkZmTW4yRkVhQ3h5X0drSXRLRzQteVJzIn0sImN0eSI6Impzb24ifQ..YeFOT0lrt4zJvihB.OwT1NWVScayo777IEPA6FZld9ccz00K4tPJ2wVGeNuB0msqBJbRQdLXV0o7_SZNosZ4ObWfIBP2voGh4jYNzJnPv0PvOrJzo6b-Pm8uZ3zbhDh7U--0YkEidQ470EMYX3wVNCTQL0r1iMn8SQ4RUQ54_NozinUp12CZjRdJT5ja1i4NkGoGM1SWnHa1YkazJKpoKtGsrFT4rw7RSn5jGZbQnT32g00c_H1B3zY9C8FOOEY20r0rIyaB52_5PPc0N5hlBS4zlS3V8DA6pLOIYBgMJ7WryhEtAc17GHoP6lZiyu3KuX58iOD3BL7RzIdKlEUeNtDXgYpUBL7HfpW2GwwhQ-Z8BBmSKXLvLekUixPopYfEf8IvpLQt34z5nqN6Unei_-3WdqDs8bbZ7_v2zBVr54-TDi5GVAVNAmNPjIqdXvzU9_baludmEkfi6Xfz6dRH1rdktcepbfLGvbjAJMtpvtRohMjU-RC-JFyoIgHbYBbOKIbeBcrESYBPUJsdAvRK7CrRk7jfGGIOPR0Nj0uiWJKA0oEhuPF_42VchxSM8Y5nRj_R8qbnj9bqrxcwpzW9V_R1DwRgEZARazwsHUo1NSUSxhLoOkkVXrTIhE_JCcnHDr4H7Z26KzIqAcGJuYo6Q4j58HGQzecmAT12NMdOQfo2iyd3-sMyUM_B1zDilnirqig6niKZ1Q3C3b_updGTx0XeU0BPEKNAlNn_NEb5h7IReUOOjBpCJJqSA35Uqjv0rDzsAU7_vRr-7Rayd520LyQbgcu4k5VmYRv-hCLTE387AU9AgJVPlil-BcUrGHLx1WUmV0gyZbv1XF2680x1NmLeIEPefxDkw3-aRKdhvAktCGy9PdpaJ-HWw8YmmOsB7-LnEoq3haHfhIstn0UfvqUBrTqeOcMrXfNhffIl4bej-q1D_PnCjtuVwiNFnywYNH2sGsiffV0HjzWA3AJ-S4uqUMj8zMmVjFryOZVTNVhQiNznYyJ1DwkxSsAlm9_15WI2v6MD2mTBq6L1L027hrREI57z2y2faozAsVm9dUQTp0yn_nKkdDvJasZaDxSfm8RuaRC8juvRwJjP6QSwGbHUC5U7Jp5G8OdB19U7sXuMyBAE9QHzQr0hWN6y-MlYYDBCjQChmF42DRKT8SI_Cl3LpmFio_reidridlM8VeqacPOxeSkPFGMBhAre5BKOSiyZQqXu2IsUPJc-ZHYwghyHXv44T2JXxAsGwIyK2PLxzRHmgLY4r5yJsLv74s0A9C54sIgCfAhnq6QjghUyqSPJFEfdDNqOEYlFVcXLPfAB3yYkJE7zEks0_4U_HKkNvXY_-QZx_03YAup_IdLM3qmMxn5y4McqHMWlZroIgj6MzYinNUIRhUCivSukH8f2OC_u_V4GrbSVIxDjyrINzRIEOcUc0ULGa2D9LeScmdpiDj6_MoCt_uRvACRvBLxFPJBjnRWQitN2pyQX31EsrELfGguSwyPZml8taUgK3rySvbFSmTnxxtIb-utsyW8pahYtYVoTc6I82yQ.AWvrqLwopNEzFNDC-4ZRIA"
+  },
+  "expected_checks": [
+    "post_request_uri_wallet_nonce",
+    "transaction_data_hash_binding",
+    "encrypted_direct_post_jwt",
+    "dcql_keyed_vp_token_response"
+  ],
+  "fixture_id": "eudi-openid4vp-cross-device-presentation",
+  "flow": "cross_device",
+  "profile": "eudi",
+  "role_under_test": "wallet",
+  "schema_version": 1,
+  "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt"
+}

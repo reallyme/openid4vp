@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "plan_id": "oid4vp-1final-verifier-haip-test-plan",
+  "profile_id": "verifier-sd-jwt-vc-direct-post-jwt",
+  "module_id": "module-1",
+  "module_name": "oid4vp-1final-verifier-invalid-kb-jwt-signature",
+  "decision": "VERIFIER_EVIDENCE_OUTCOME_REJECTED",
+  "reason_code": "VERIFIER_EVIDENCE_REASON_RUNTIME_REJECTED",
+  "observations": [
+    {
+      "kind": "VERIFIER_EVIDENCE_EXPORT_KIND_REQUEST_OBJECT_RETRIEVAL",
+      "outcome": "VERIFIER_EVIDENCE_OUTCOME_ACCEPTED",
+      "reason_code": "VERIFIER_EVIDENCE_REASON_RUNTIME_ACCEPTED"
+    },
+    {
+      "kind": "VERIFIER_EVIDENCE_EXPORT_KIND_AUTHORIZATION_RESPONSE_VALIDATION",
+      "outcome": "VERIFIER_EVIDENCE_OUTCOME_REJECTED",
+      "reason_code": "VERIFIER_EVIDENCE_REASON_RUNTIME_REJECTED"
+    },
+    {
+      "kind": "VERIFIER_EVIDENCE_EXPORT_KIND_FOLLOW_BACK_REDEMPTION",
+      "outcome": "VERIFIER_EVIDENCE_OUTCOME_ACCEPTED",
+      "reason_code": "VERIFIER_EVIDENCE_REASON_RUNTIME_ACCEPTED"
+    }
+  ]
+}

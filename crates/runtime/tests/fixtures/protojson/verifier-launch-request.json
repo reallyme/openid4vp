@@ -1,0 +1,7 @@
+{
+  "authorization_endpoint": "https://suite.example/authorize",
+  "module_id": "module-1",
+  "plan_id": "verifier-plan",
+  "profile_id": "haip",
+  "module_name": "request-object"
+}

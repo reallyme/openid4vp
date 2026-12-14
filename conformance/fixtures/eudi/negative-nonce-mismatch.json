@@ -1,0 +1,90 @@
+{
+  "authorization_response": {
+    "state": "binding-state",
+    "vp_token": {
+      "pid": [
+        {
+          "binding": {
+            "audienceHash": "GcuKGSfMq40uAr+L4y/tPeXljI/tZd7eswptJd4er00=",
+            "nonceHash": "JgxYg5W1Ru9mQzt4CmA3LaM7PqTlD6JJ6wTuE9KENk8="
+          },
+          "profile": "ZK_PRESENTATION_PROFILE_CREDENTIAL_SUBJECT_CLAIM_V1",
+          "proofSuite": "ZK_PRESENTATION_PROOF_SUITE_BARRETENBERG_ULTRA_HONK_KECCAK_ZK_NO_IPA",
+          "stages": [
+            {
+              "artifactManifestSha256": "KSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSk=",
+              "circuitRef": {
+                "family": "credential_subject_claim_v1",
+                "hashStrategy": "sha256",
+                "stage": "session",
+                "version": 1
+              },
+              "proof": "AQ==",
+              "publicInputs": "CQgH",
+              "stage": "ZK_PRESENTATION_STAGE_KIND_SESSION"
+            },
+            {
+              "artifactManifestSha256": "KSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSk=",
+              "circuitRef": {
+                "family": "credential_subject_claim_v1",
+                "hashStrategy": "sha256",
+                "stage": "credential_envelope",
+                "version": 1
+              },
+              "proof": "AQ==",
+              "publicInputs": "CQgH",
+              "stage": "ZK_PRESENTATION_STAGE_KIND_CREDENTIAL_ENVELOPE"
+            },
+            {
+              "artifactManifestSha256": "KSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSk=",
+              "circuitRef": {
+                "family": "credential_subject_claim_v1",
+                "hashStrategy": "sha256",
+                "stage": "credential_root",
+                "version": 1
+              },
+              "proof": "AQ==",
+              "publicInputs": "CQgH",
+              "stage": "ZK_PRESENTATION_STAGE_KIND_CREDENTIAL_ROOT"
+            },
+            {
+              "artifactManifestSha256": "KSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSk=",
+              "circuitRef": {
+                "family": "credential_subject_claim_v1",
+                "hashStrategy": "sha256",
+                "stage": "claim",
+                "version": 1
+              },
+              "proof": "AQ==",
+              "publicInputs": "CQgH",
+              "stage": "ZK_PRESENTATION_STAGE_KIND_CLAIM"
+            }
+          ],
+          "type": "reallyme.openid4vp.zk_presentation.v1"
+        }
+      ]
+    }
+  },
+  "expected_checks": [
+    "nonce_public_input_binding",
+    "audience_public_input_binding",
+    "fail_closed_before_backend_acceptance"
+  ],
+  "expected_result": "reject_binding_mismatch",
+  "fixture_id": "eudi-openid4vp-negative-nonce-mismatch",
+  "flow": "negative_binding",
+  "profile": "eudi",
+  "request_binding": {
+    "clientId": {
+      "identifier": "verifier.eudi.example",
+      "prefix": "CLIENT_IDENTIFIER_PREFIX_X509_SAN_DNS",
+      "wireValue": "x509_san_dns:verifier.eudi.example"
+    },
+    "expiryUnix": "1700000120",
+    "nonce": "expected-nonce",
+    "responseUri": "https://verifier.eudi.example/direct_post"
+  },
+  "role_under_test": "verifier",
+  "schema_version": 1,
+  "source_repository": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt"
+}

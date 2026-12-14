@@ -1,0 +1,107 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[extend]
+useDefault = true
+
+# Match the exact public fixture bytes at their intended paths. Changes to
+# a token or its location must be reviewed as a new finding.
+
+[[allowlists]]
+description = "Holder-binding JWT signed with the local synthetic test key."
+targetRules = ["jwt"]
+condition = "AND"
+paths = [
+    '''^conformance/fixtures/eudi/cross-device-presentation[.]json$''',
+]
+regexes = [
+    '''^eyJhbGciOiJFZERTQSIsInR5cCI6ImtiK2p3dCJ9[.]eyJhdWQiOiJ4NTA5X3Nhbl9kbnM6dmVyaWZpZXIuZXVkaS5leGFtcGxlIiwiaWF0IjoxNzAwMDAwMDAwLCJub25jZSI6ImV1ZGktY3Jvc3MtZGV2aWNlLW5vbmNlIiwic2RfaGFzaCI6Ii1vMVFJc0FWMmFrcFlXVXZNZW1FdDBxR0V4NlVJMTQxVi1DUlBLT01CWlkiLCJ0cmFuc2FjdGlvbl9kYXRhX2hhc2hlcyI6WyJVT1d2T0l4ODVVLUVBUFV2NkRjaFBOalRwQThLNGR0N2YxQWJ4em5tbFZRIl0sInRyYW5zYWN0aW9uX2RhdGFfaGFzaGVzX2FsZyI6InNoYS0yNTYifQ[.]UFH8lz7AM-Hcm4yu04NaJUqQhRXWY_Cq3m2400fuTmFhMja4-BkB767ahk9mg8xdPINxaoeXgNa5bNhuqKsqCQ$''',
+]
+
+[[allowlists]]
+description = "Holder-binding JWT signed with the local synthetic test key."
+targetRules = ["jwt"]
+condition = "AND"
+paths = [
+    '''^conformance/fixtures/eudi/reference-verifier-wallet[.]json$''',
+]
+regexes = [
+    '''^eyJhbGciOiJFZERTQSIsInR5cCI6ImtiK2p3dCJ9[.]eyJhdWQiOiJ4NTA5X3Nhbl9kbnM6dmVyaWZpZXIuZXhhbXBsZSIsImlhdCI6MTcwMDAwMDAwMCwibm9uY2UiOiJuLTBTNl9XekEyTWoiLCJzZF9oYXNoIjoiLW8xUUlzQVYyYWtwWVdVdk1lbUV0MHFHRXg2VUkxNDFWLUNSUEtPTUJaWSJ9[.]tW88PWCRkxtJvK17ZaMH0-NH8UK27IuenPIVUBiyLdlvR2dGeRPIxGOG49ldbiLfUQi0zfSndFH7HRYXCE93Bg$''',
+]
+
+[[allowlists]]
+description = "Holder-binding JWT signed with the local synthetic test key."
+targetRules = ["jwt"]
+condition = "AND"
+paths = [
+    '''^conformance/fixtures/eudi/same-device-presentation[.]json$''',
+]
+regexes = [
+    '''^eyJhbGciOiJFZERTQSIsInR5cCI6ImtiK2p3dCJ9[.]eyJhdWQiOiJ4NTA5X3Nhbl9kbnM6dmVyaWZpZXIuZXVkaS5leGFtcGxlIiwiaWF0IjoxNzAwMDAwMDAwLCJub25jZSI6ImV1ZGktc2FtZS1kZXZpY2Utbm9uY2UiLCJzZF9oYXNoIjoiLW8xUUlzQVYyYWtwWVdVdk1lbUV0MHFHRXg2VUkxNDFWLUNSUEtPTUJaWSJ9[.]yhgl1IyFaers5CiG83mgHS5019M8BZ5kkuw1q29oM1uVqXRxcvjvterU9kr6izON-BLp8JEZOZU0BOMjfFfeBQ$''',
+]
+
+[[allowlists]]
+description = "Synthetic signed Browser API request from the fixture generator."
+targetRules = ["jwt"]
+condition = "AND"
+paths = [
+    '''^conformance/fixtures/ewc/dc-api-wallet-flow[.]json$''',
+]
+regexes = [
+    '''^eyJhbGciOiJFZERTQSIsInR5cCI6Im9hdXRoLWF1dGh6LXJlcStqd3QifQ[.]eyJjbGllbnRfaWQiOiJkZWNlbnRyYWxpemVkX2lkZW50aWZpZXI6ZGlkOmV4YW1wbGU6Zml4dHVyZS12ZXJpZmllciIsInJlc3BvbnNlX3R5cGUiOiJ2cF90b2tlbiIsInJlc3BvbnNlX21vZGUiOiJkY19hcGkuand0Iiwibm9uY2UiOiJld2MtZGMtYXBpLW5vbmNlIiwiZGNxbF9xdWVyeSI6eyJjcmVkZW50aWFscyI6W3siaWQiOiJwaWQiLCJmb3JtYXQiOiJkYytzZC1qd3QiLCJtdWx0aXBsZSI6ZmFsc2UsIm1ldGEiOnsidmN0X3ZhbHVlcyI6WyJodHRwczovL2NyZWRlbnRpYWxzLmV4YW1wbGUuY29tL2lkZW50aXR5X2NyZWRlbnRpYWwiXX0sInJlcXVpcmVfY3J5cHRvZ3JhcGhpY19ob2xkZXJfYmluZGluZyI6dHJ1ZSwiY2xhaW1zIjpbeyJpZCI6ImFnZV9vdmVyXzE4IiwicGF0aCI6WyJhZ2Vfb3Zlcl8xOCJdLCJ2YWx1ZXMiOlt0cnVlXX1dfV19LCJjbGllbnRfbWV0YWRhdGEiOnsiZW5jcnlwdGVkX3Jlc3BvbnNlX2VuY192YWx1ZXNfc3VwcG9ydGVkIjpbIkExMjhHQ00iXSwiandrcyI6eyJrZXlzIjpbeyJhbGciOiJFQ0RILUVTIiwiY3J2IjoiUC0yNTYiLCJraWQiOiJmaXh0dXJlLXJlc3BvbnNlLWtleSIsImt0eSI6IkVDIiwidXNlIjoiZW5jIiwieCI6IlRkVDAxa3lBTzdyTDY0TGJTdWt5UGtVV2lWTWhfYUdHS1F6cktadGg4Y2ciLCJ5Ijoib2ZseUh6MXV6c2l3X3V5eWlFSV80TWhZam0wcGdxenRJXzJsV25WMW41QSJ9XX0sInZwX2Zvcm1hdHNfc3VwcG9ydGVkIjp7ImRjK3NkLWp3dCI6eyJrYi1qd3RfYWxnX3ZhbHVlcyI6WyJFZERTQSJdLCJzZC1qd3RfYWxnX3ZhbHVlcyI6WyJFZERTQSJdfX19LCJleHBlY3RlZF9vcmlnaW5zIjpbImh0dHBzOi8vdmVyaWZpZXIuZXdjLmV4YW1wbGUiXSwiaXNzIjoiZGVjZW50cmFsaXplZF9pZGVudGlmaWVyOmRpZDpleGFtcGxlOmZpeHR1cmUtdmVyaWZpZXIiLCJhdWQiOlsib3BlbmlkNHZwOi8vIl0sImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwMDAwMTIwfQ[.]AXVVYg6huc1JgMr5OISIs2tsYiwFtRPy0IvZch0QijvfuDfAsQtNdSsxHbT76MBIA5HfII1gL9X8-iIufthtCw$''',
+]
+
+[[allowlists]]
+description = "Holder-binding JWT signed with the local synthetic test key."
+targetRules = ["jwt"]
+condition = "AND"
+paths = [
+    '''^conformance/fixtures/ewc/eudi-wallet-rfcs-presentation[.]json$''',
+]
+regexes = [
+    '''^eyJhbGciOiJFZERTQSIsInR5cCI6ImtiK2p3dCJ9[.]eyJhdWQiOiJvcGVuaWRfZmVkZXJhdGlvbjpodHRwczovL3ZlcmlmaWVyLmV4YW1wbGUiLCJpYXQiOjE3MDAwMDAwMDAsIm5vbmNlIjoiZXdjLW5vbmNlLTEiLCJzZF9oYXNoIjoiLW8xUUlzQVYyYWtwWVdVdk1lbUV0MHFHRXg2VUkxNDFWLUNSUEtPTUJaWSJ9[.]y04sQVZMfeMxVFmFObgup1sxW1F1hDd64QT_mRVn17Y68ptj9aMWAx_GSGPmTvaq-MVC8vPabKkd6zbRaXUXBg$''',
+]
+
+[[allowlists]]
+description = "OIDF mock wallet registration JWT with a deliberately invalid signature."
+targetRules = ["jwt"]
+condition = "AND"
+paths = [
+    '''^conformance/oidf/configs/vp-wallet-test-config-dcql-sdjwt-haip[.]json$''',
+]
+regexes = [
+    '''^eyJhbGciOiJFUzI1NiJ9[.]eyJzdWIiOiJ0ZXN0LXJlZ2lzdHJhdGlvbiJ9[.]synthetic-not-validated-by-mock-wallet$''',
+]
+
+[[allowlists]]
+description = "Synthetic signed Browser API request from the fixture generator."
+targetRules = ["jwt"]
+condition = "AND"
+paths = [
+    '''^vectors/dc-api/openid4vp-browser-request[.]json$''',
+]
+regexes = [
+    '''^eyJhbGciOiJFZERTQSIsInR5cCI6Im9hdXRoLWF1dGh6LXJlcStqd3QifQ[.]eyJjbGllbnRfaWQiOiJkZWNlbnRyYWxpemVkX2lkZW50aWZpZXI6ZGlkOmV4YW1wbGU6Zml4dHVyZS12ZXJpZmllciIsInJlc3BvbnNlX3R5cGUiOiJ2cF90b2tlbiIsInJlc3BvbnNlX21vZGUiOiJkY19hcGkuand0Iiwibm9uY2UiOiJkYy1hcGktbm9uY2UtMSIsImRjcWxfcXVlcnkiOnsiY3JlZGVudGlhbHMiOlt7ImlkIjoicGlkIiwiZm9ybWF0IjoiZGMrc2Qtand0IiwibXVsdGlwbGUiOmZhbHNlLCJtZXRhIjp7InZjdF92YWx1ZXMiOlsiaHR0cHM6Ly9jcmVkZW50aWFscy5leGFtcGxlLmNvbS9pZGVudGl0eV9jcmVkZW50aWFsIl19LCJyZXF1aXJlX2NyeXB0b2dyYXBoaWNfaG9sZGVyX2JpbmRpbmciOnRydWV9XX0sImNsaWVudF9tZXRhZGF0YSI6eyJlbmNyeXB0ZWRfcmVzcG9uc2VfZW5jX3ZhbHVlc19zdXBwb3J0ZWQiOlsiQTEyOEdDTSJdLCJqd2tzIjp7ImtleXMiOlt7ImFsZyI6IkVDREgtRVMiLCJjcnYiOiJQLTI1NiIsImtpZCI6ImZpeHR1cmUtcmVzcG9uc2Uta2V5Iiwia3R5IjoiRUMiLCJ1c2UiOiJlbmMiLCJ4IjoiVGRUMDFreUFPN3JMNjRMYlN1a3lQa1VXaVZNaF9hR0dLUXpyS1p0aDhjZyIsInkiOiJvZmx5SHoxdXpzaXdfdXl5aUVJXzRNaFlqbTBwZ3F6dElfMmxXblYxbjVBIn1dfSwidnBfZm9ybWF0c19zdXBwb3J0ZWQiOnsiZGMrc2Qtand0Ijp7ImtiLWp3dF9hbGdfdmFsdWVzIjpbIkVkRFNBIl0sInNkLWp3dF9hbGdfdmFsdWVzIjpbIkVkRFNBIl19fX0sImV4cGVjdGVkX29yaWdpbnMiOlsiaHR0cHM6Ly9ycC5leGFtcGxlIl0sImlzcyI6ImRlY2VudHJhbGl6ZWRfaWRlbnRpZmllcjpkaWQ6ZXhhbXBsZTpmaXh0dXJlLXZlcmlmaWVyIiwiYXVkIjpbIm9wZW5pZDR2cDovLyJdLCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MTcwMDAwMDEyMH0[.]HLWe14pZeMDti-Ez7b6YzoPw5ZyyrWZ0z7QYOCBF9uVhloeDWC9nnL29U98E5p3LMZBFOIhZUI188w8wSBXEBQ$''',
+]
+
+[[allowlists]]
+description = "Holder-binding JWT signed with the local synthetic test key."
+targetRules = ["jwt"]
+condition = "AND"
+paths = [
+    '''^vectors/openid4vp-malicious-json[.]json$''',
+]
+regexes = [
+    '''^eyJhbGciOiJFZERTQSIsInR5cCI6ImtiK2p3dCJ9[.]eyJhdWQiOiJ4NTA5X3Nhbl9kbnM6dmVyaWZpZXIuZXhhbXBsZSIsImlhdCI6MTcwMDAwMDAwMCwibm9uY2UiOiIwMTIzNDU2Nzg5YWJjZGVmIiwic2RfaGFzaCI6Ii1vMVFJc0FWMmFrcFlXVXZNZW1FdDBxR0V4NlVJMTQxVi1DUlBLT01CWlkifQ[.]JyVPnwbRj0vn2gM3qapWSV-5ojxr30J46UzApA6jLvJS92jfWyt9Aolh5JpUInHZuykFsUty66r0DBxSeGbBCg\\$''',
+]
+
+[[allowlists]]
+description = "Holder-binding JWT signed with the local synthetic test key."
+targetRules = ["jwt"]
+condition = "AND"
+paths = [
+    '''^vectors/protojson/authorization-response[.]json$''',
+]
+regexes = [
+    '''^eyJhbGciOiJFZERTQSIsInR5cCI6ImtiK2p3dCJ9[.]eyJhdWQiOiJ4NTA5X3Nhbl9kbnM6dmVyaWZpZXIuZXhhbXBsZSIsImlhdCI6MTcwMDAwMDAwMCwibm9uY2UiOiJmaXh0dXJlLW5vbmNlLTAwMDEiLCJzZF9oYXNoIjoiLW8xUUlzQVYyYWtwWVdVdk1lbUV0MHFHRXg2VUkxNDFWLUNSUEtPTUJaWSJ9[.]Wz8dmtsJoteNdzcSy-o7GF42NGW8gjqqm07_oHBx4eIQnK_0358zWQ4XWX0AnzbCPlnkU8cTXXen5vt2L8DMBw$''',
+]

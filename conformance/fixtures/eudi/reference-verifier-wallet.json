@@ -1,0 +1,114 @@
+{
+  "authorization_request": {
+    "aud": [
+      "openid4vp://"
+    ],
+    "client_id": "x509_san_dns:verifier.example",
+    "client_metadata": {
+      "encrypted_response_enc_values_supported": [
+        "A128GCM"
+      ],
+      "jwks": {
+        "keys": [
+          {
+            "alg": "ECDH-ES",
+            "crv": "P-256",
+            "kid": "fixture-response-key",
+            "kty": "EC",
+            "use": "enc",
+            "x": "TdT01kyAO7rL64LbSukyPkUWiVMh_aGGKQzrKZth8cg",
+            "y": "oflyHz1uzsiw_uyyiEI_4MhYjm0pgqztI_2lWnV1n5A"
+          }
+        ]
+      },
+      "vp_formats_supported": {
+        "dc+sd-jwt": {
+          "kb-jwt_alg_values": [
+            "EdDSA"
+          ],
+          "sd-jwt_alg_values": [
+            "EdDSA"
+          ]
+        }
+      }
+    },
+    "dcql_query": {
+      "credentials": [
+        {
+          "claim_sets": [
+            [
+              "age_over_18"
+            ]
+          ],
+          "claims": [
+            {
+              "id": "age_over_18",
+              "path": [
+                "age_over_18"
+              ],
+              "values": [
+                true
+              ]
+            },
+            {
+              "id": "family_name",
+              "path": [
+                "family_name"
+              ]
+            }
+          ],
+          "format": "dc+sd-jwt",
+          "id": "pid",
+          "meta": {
+            "vct_values": [
+              "https://credentials.example.com/identity_credential"
+            ]
+          },
+          "multiple": false,
+          "require_cryptographic_holder_binding": true
+        }
+      ]
+    },
+    "exp": 1700000120,
+    "iat": 1700000000,
+    "iss": "x509_san_dns:verifier.example",
+    "nonce": "n-0S6_WzA2Mj",
+    "response_mode": "direct_post.jwt",
+    "response_type": "vp_token",
+    "response_uri": "https://verifier.example/direct_post.jwt/session-1",
+    "state": "state-1"
+  },
+  "authorization_response": {
+    "state": "state-1",
+    "vp_token": {
+      "pid": [
+        "eyJhbGciOiJFZERTQSIsInR5cCI6ImRjK3NkLWp3dCJ9.eyJfc2RfYWxnIjoic2hhLTI1NiIsImFnZV9vdmVyXzE4Ijp0cnVlLCJiaXJ0aF9kYXRlIjoiMTk5MC0wNS0yMCIsImNuZiI6eyJqd2siOnsiYWxnIjoiRWREU0EiLCJjcnYiOiJFZDI1NTE5Iiwia3R5IjoiT0tQIiwidXNlIjoic2lnIiwieCI6ImRQaGMyalRSd254R0lVaEhNZWtWZWNQWnhzX0EyVXNvR3FFZWtXSUZpcWsifX0sImV4cCI6MTcwMDAwMDEyMCwiZmFtaWx5X25hbWUiOiJIb2xkZXIiLCJnaXZlbl9uYW1lIjoiRml4dHVyZSIsImlhdCI6MTcwMDAwMDAwMCwiaXNzIjoiaHR0cHM6Ly9pc3N1ZXIuZXhhbXBsZSIsInZjdCI6Imh0dHBzOi8vY3JlZGVudGlhbHMuZXhhbXBsZS5jb20vaWRlbnRpdHlfY3JlZGVudGlhbCJ9.Ir4eQxhhU-_PZ7lzTBmDN6wI7bjlxsLzCrSR9vQZZhEgoT7vyjh5cVIR67ebW1gHqB_KV2O8M7Mx7RZM0EPXCg~eyJhbGciOiJFZERTQSIsInR5cCI6ImtiK2p3dCJ9.eyJhdWQiOiJ4NTA5X3Nhbl9kbnM6dmVyaWZpZXIuZXhhbXBsZSIsImlhdCI6MTcwMDAwMDAwMCwibm9uY2UiOiJuLTBTNl9XekEyTWoiLCJzZF9oYXNoIjoiLW8xUUlzQVYyYWtwWVdVdk1lbUV0MHFHRXg2VUkxNDFWLUNSUEtPTUJaWSJ9.tW88PWCRkxtJvK17ZaMH0-NH8UK27IuenPIVUBiyLdlvR2dGeRPIxGOG49ldbiLfUQi0zfSndFH7HRYXCE93Bg"
+      ]
+    }
+  },
+  "authorization_response_jwt": {
+    "response": "eyJhbGciOiJFQ0RILUVTIiwiZW5jIjoiQTEyOEdDTSIsImtpZCI6ImZpeHR1cmUtcmVzcG9uc2Uta2V5IiwiZXBrIjp7ImNydiI6IlAtMjU2Iiwia3R5IjoiRUMiLCJ4IjoiQVRhbkx0TmE2VVpiOXZSSlN2Nk5yMHU3cWctVk0yNXNycjh6dE9mMzY5WSIsInkiOiI0aUdaaEtUeUo0VzBBdnJhWnNsbm03eDdVd1BXSGZsRUlkSzE5VGxzbVZRIn0sImN0eSI6Impzb24ifQ..3oR3vlVrAylQP7W7.2AdJYg9yCqjJmrTnjxF1VfWVZ4CcFrBJSvjM3BtfappIqvo3Szo-cVzKa9foj8ip-4p7RAX_17uPj0ZiQIvbh_-YQKixgujSPXEhzD2UCLWI5osyN-F7onqDVgM4Dj_H_uYT1MP1TZK7AQbbaZl3zbqb0yzFhsP251C2DTpBrQyQVTqic9jgtVmdK5RjnJpSnAcsFedAqd79rGd1T8v6WozpMWMY3WrKKZdtCumw7qgZhuu75XrlvptWrR1PnspVyGlyfIhV27e5-4Drz0YTIKF5LN-E2u4WlCyC4j9j3YCAd6QZCq_He_yYY0yxsp_KbAUTD9ZwXt3LtSUQ2x_-assmHvrbug7wpL7K8ofV8J22ecIb_UIbj-IROH01PsyHAXtr1X6_pEnhl4EJa53zOZhEGJLiiZu79Rkbb8UfSJFMTBx5K91FWKkUuYWkS5WABM17i62X9OHZJzoiHQcQ1B4EjJrlL-Nca6bUnHn_U6fDrl9DgKDlmFCPoYX_9CLe_Y2c0_cE8Goj0OF_SuAPYL-sXi0eioF3JhOmeKLBPbSwiTDdXTbC426ww3KzTIs_TbPVjY_PnmKsIfuiaJ-Cw2RH8GieLYuVS9w5_aufls6Qw1ECuSGfJI2TAHg0SvHX_rqObUtoiSlDqRTgOeW104fWEYojlSif1EfoCpxZdPk2-b6RsrVL8NrNl_e2xGqpRIlT8cwggJIPj0gFYqJ4KgmhyOx1qb20AUSR-MxGKZ7jz2VpjPqJFdIJt9kPD90Ncr49zkA9T6Cn7d5ZLIz9ntqQ2CN_U_ml_19CCO-bWUsCjM4XKpTPqyEoFZf1CGshXbqaV9LLfXNliPuUxf8SWiBt8scuW5VVwbpszYyVIU-sGr1a6cv0HAsnc8Xy5m93OOblETkyz9B6ziD0ODkFzJpMXuTGnNfajwsmTvDTHk70eg_X-AA2bHq5lU3-60dRn9RYuVQfzj1dL1EudyCq-xyhBNf0uGTEsG32VrjFd79mzX-ZgO1crrxE3KBTo3tZSBhOKFpkKnI3HOubtwlZ8eq7M2b76eztp68gqUYuKAleGK0cGgVZ8-0TelLA-o4QGrGMaZ3l1NYFm8bLPYDT0uxxTBAb8_sgirYQkKCcblj6tBqQB7hK2vMkc30lQ1ZB0IhPLR0k8Vi-gXTrHRPmU9_tlqLkyM5R_jAmaAUyX637_n_G1v0kltqZ7w6DkdhWpejUQ1HFQR83aZjsi2cUp4tOaCsyAdJb9Sbv3WMLXrIc_oUUe0_pynMKGAUiGOdT.MpggM5Y8LLumDl7t07byDg"
+  },
+  "coverage": [
+    "request_object_signature",
+    "dcql_vp_token_object",
+    "direct_post_jwt",
+    "dc_api_origin_binding"
+  ],
+  "fixture_id": "eudi-reference-verifier-wallet-openid4vp",
+  "profile": "eudi-openid4vp-pid",
+  "schema_version": 1,
+  "source_repositories": [
+    {
+      "id": "eudi-lib-jvm-openid4vp-kt",
+      "pinned_commit": "f07f06834264313e53fa4852fc824fd2d7e5f5d4",
+      "url": "https://github.com/eu-digital-identity-wallet/eudi-lib-jvm-openid4vp-kt"
+    },
+    {
+      "id": "eudi-srv-verifier-endpoint",
+      "pinned_commit": "de66a3e311ed413838de240affef4511072b8687",
+      "url": "https://github.com/eu-digital-identity-wallet/eudi-srv-verifier-endpoint"
+    }
+  ],
+  "synthetic": true
+}
