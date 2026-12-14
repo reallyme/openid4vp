@@ -266,11 +266,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # iOS requires Apple's SDK, while cargo check for Android does not.
-          # Keeping Android off the capacity-constrained macOS arm64 pool also
-          # prevents a runner-allocation outage from failing both mobile gates.
+          # The iPhoneOS SDK supports the arm64 target from an Intel host.
+          # Use the Intel pool because GitHub canceled this required check
+          # repeatedly while it waited for a macOS arm64 runner.
           - target: aarch64-apple-ios
-            runner: macos-15
+            runner: macos-15-intel
           - target: aarch64-linux-android
             runner: ubuntu-24.04
     steps:
