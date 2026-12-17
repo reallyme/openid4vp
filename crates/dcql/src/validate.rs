@@ -225,7 +225,7 @@ fn validate_meta(
                 || values.len() > MAX_VCT_VALUES
                 || values
                     .iter()
-                    .any(|value| value.as_str().is_none_or(str::is_empty))
+                    .any(|value| !value.as_str().is_some_and(crate::evaluate::valid_type))
             {
                 return Err(DcqlError::new(DcqlErrorReason::InvalidCredentialMetadata));
             }

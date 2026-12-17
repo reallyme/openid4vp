@@ -9752,6 +9752,482 @@ pub const __DCQL_CREDENTIAL_QUERY_JSON_ANY: ::buffa::type_registry::JsonAnyEntry
         from_json: ::buffa::type_registry::any_from_json::<DcqlCredentialQuery>,
         is_wkt: false,
     };
+/// The verifier requests allowed types. Additional types are issuer claims,
+/// never instructions supplied in the request.
+#[derive(Clone, PartialEq, Default, ::serde::Serialize)]
+pub struct DcqlSdJwtMetadata {
+    /// Field 1: `vct_values`
+    #[serde(
+        rename = "vct_values",
+        with = "::buffa::json_helpers::list_string_policy",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec"
+    )]
+    #[serde(default)]
+    pub vct_values: ::buffa::sensitive::List<crate::SecretString>,
+}
+impl ::core::fmt::Debug for DcqlSdJwtMetadata {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("DcqlSdJwtMetadata")
+            .field("vct_values", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl DcqlSdJwtMetadata {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str =
+        "type.googleapis.com/reallyme.openid4vp.v1.DcqlSdJwtMetadata";
+}
+impl DcqlSdJwtMetadata {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::vct_values`] to `value`, consuming and returning `self`.
+    pub fn with_vct_values(
+        mut self,
+        value: impl ::core::convert::Into<::buffa::sensitive::List<crate::SecretString>>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.vct_values);
+        self.vct_values = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop>() {
+    }
+    __requires_wipe_owner::<crate::SecretString>();
+    __requires_wipe_owner::<::buffa::sensitive::List<crate::SecretString>>();
+};
+impl ::buffa::sensitive::Zeroize for DcqlSdJwtMetadata {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.vct_values);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for DcqlSdJwtMetadata {}
+impl ::core::ops::Drop for DcqlSdJwtMetadata {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(DcqlSdJwtMetadata);
+impl ::buffa::MessageName for DcqlSdJwtMetadata {
+    const PACKAGE: &'static str = "reallyme.openid4vp.v1";
+    const NAME: &'static str = "DcqlSdJwtMetadata";
+    const FULL_NAME: &'static str = "reallyme.openid4vp.v1.DcqlSdJwtMetadata";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.openid4vp.v1.DcqlSdJwtMetadata";
+}
+impl ::buffa::Message for DcqlSdJwtMetadata {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        for v in self.vct_values.iter() {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(&self, _cache: &mut ::buffa::SizeCache, buf: &mut impl ::buffa::EncodeSink) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        for v in self.vct_values.iter() {
+            ::buffa::types::put_string_field(1u32, v, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                #[allow(unused_imports)]
+                use ::buffa::ProtoList as _;
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+                ctx.register_element_memory(::buffa::__private::element_footprint(&__elem))?;
+                self.vct_values.push(__elem);
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        ::buffa::ProtoList::clear(&mut self.vct_values);
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for DcqlSdJwtMetadata {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = DcqlSdJwtMetadata;
+            fn expecting(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                f.write_str("struct DcqlSdJwtMetadata")
+            }
+            fn visit_none<__E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<DcqlSdJwtMetadata, __E> {
+                ::serde::de::Visitor::visit_map(
+                    self,
+                    ::serde::de::value::MapDeserializer::<_, __E>::new(::core::iter::empty::<(
+                        ::core::primitive::u8,
+                        ::core::primitive::u8,
+                    )>()),
+                )
+            }
+            fn visit_enum<__A: ::serde::de::EnumAccess<'de>>(
+                self,
+                tagged: __A,
+            ) -> ::core::result::Result<Self::Value, __A::Error> {
+                ::buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<DcqlSdJwtMetadata, __A::Error> {
+                #[allow(unused_mut)]
+                let mut __r = <DcqlSdJwtMetadata as ::core::default::Default>::default();
+                let mut __f_vct_values = false;
+                #[allow(clippy::never_loop)]
+                while let ::core::option::Option::Some(key) =
+                    map.next_key::<::buffa::alloc::string::String>()?
+                {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return ::core::result::Result::Err(
+                            <__A::Error as ::serde::de::Error>::invalid_type(
+                                ::serde::de::Unexpected::Other("number"),
+                                &self,
+                            ),
+                        );
+                    }
+                    match key.as_str() {
+                        "vct_values" => {
+                            if __f_vct_values {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "vct_values",
+                                    ),
+                                );
+                            }
+                            __f_vct_values = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::sensitive::List<crate::SecretString>;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::sensitive::List<crate::SecretString>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::list_string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.vct_values);
+                            __r.vct_values = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                ::core::result::Result::Ok(__r)
+            }
+            ::buffa::json_helpers::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+            );
+        }
+        if d.is_human_readable() {
+            d.deserialize_any(_V)
+        } else {
+            d.deserialize_map(_V)
+        }
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for DcqlSdJwtMetadata {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __DCQL_SD_JWT_METADATA_JSON_ANY: ::buffa::type_registry::JsonAnyEntry =
+    ::buffa::type_registry::JsonAnyEntry {
+        type_url: "type.googleapis.com/reallyme.openid4vp.v1.DcqlSdJwtMetadata",
+        to_json: ::buffa::type_registry::any_to_json::<DcqlSdJwtMetadata>,
+        from_json: ::buffa::type_registry::any_from_json::<DcqlSdJwtMetadata>,
+        is_wkt: false,
+    };
+#[derive(Clone, PartialEq, Default, ::serde::Serialize)]
+pub struct DcqlMdocMetadata {
+    /// Field 1: `doctype_value`
+    #[serde(
+        rename = "doctype_value",
+        with = "::buffa::json_helpers::string_policy",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    #[serde(default)]
+    pub doctype_value: crate::SecretString,
+}
+impl ::core::fmt::Debug for DcqlMdocMetadata {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("DcqlMdocMetadata")
+            .field("doctype_value", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl DcqlMdocMetadata {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/reallyme.openid4vp.v1.DcqlMdocMetadata";
+}
+impl DcqlMdocMetadata {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::doctype_value`] to `value`, consuming and returning `self`.
+    pub fn with_doctype_value(
+        mut self,
+        value: impl ::core::convert::Into<crate::SecretString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.doctype_value);
+        self.doctype_value = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop>() {
+    }
+    __requires_wipe_owner::<crate::SecretString>();
+};
+impl ::buffa::sensitive::Zeroize for DcqlMdocMetadata {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.doctype_value);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for DcqlMdocMetadata {}
+impl ::core::ops::Drop for DcqlMdocMetadata {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(DcqlMdocMetadata);
+impl ::buffa::MessageName for DcqlMdocMetadata {
+    const PACKAGE: &'static str = "reallyme.openid4vp.v1";
+    const NAME: &'static str = "DcqlMdocMetadata";
+    const FULL_NAME: &'static str = "reallyme.openid4vp.v1.DcqlMdocMetadata";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.openid4vp.v1.DcqlMdocMetadata";
+}
+impl ::buffa::Message for DcqlMdocMetadata {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.doctype_value.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.doctype_value) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(&self, _cache: &mut ::buffa::SizeCache, buf: &mut impl ::buffa::EncodeSink) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.doctype_value.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.doctype_value, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.doctype_value = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.doctype_value = ::core::default::Default::default();
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for DcqlMdocMetadata {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = DcqlMdocMetadata;
+            fn expecting(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                f.write_str("struct DcqlMdocMetadata")
+            }
+            fn visit_none<__E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<DcqlMdocMetadata, __E> {
+                ::serde::de::Visitor::visit_map(
+                    self,
+                    ::serde::de::value::MapDeserializer::<_, __E>::new(::core::iter::empty::<(
+                        ::core::primitive::u8,
+                        ::core::primitive::u8,
+                    )>()),
+                )
+            }
+            fn visit_enum<__A: ::serde::de::EnumAccess<'de>>(
+                self,
+                tagged: __A,
+            ) -> ::core::result::Result<Self::Value, __A::Error> {
+                ::buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<DcqlMdocMetadata, __A::Error> {
+                #[allow(unused_mut)]
+                let mut __r = <DcqlMdocMetadata as ::core::default::Default>::default();
+                let mut __f_doctype_value = false;
+                #[allow(clippy::never_loop)]
+                while let ::core::option::Option::Some(key) =
+                    map.next_key::<::buffa::alloc::string::String>()?
+                {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return ::core::result::Result::Err(
+                            <__A::Error as ::serde::de::Error>::invalid_type(
+                                ::serde::de::Unexpected::Other("number"),
+                                &self,
+                            ),
+                        );
+                    }
+                    match key.as_str() {
+                        "doctype_value" => {
+                            if __f_doctype_value {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "doctype_value",
+                                    ),
+                                );
+                            }
+                            __f_doctype_value = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::SecretString;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<crate::SecretString, __D::Error>
+                                    {
+                                        ::buffa::json_helpers::string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.doctype_value);
+                            __r.doctype_value = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                ::core::result::Result::Ok(__r)
+            }
+            ::buffa::json_helpers::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+            );
+        }
+        if d.is_human_readable() {
+            d.deserialize_any(_V)
+        } else {
+            d.deserialize_map(_V)
+        }
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for DcqlMdocMetadata {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __DCQL_MDOC_METADATA_JSON_ANY: ::buffa::type_registry::JsonAnyEntry =
+    ::buffa::type_registry::JsonAnyEntry {
+        type_url: "type.googleapis.com/reallyme.openid4vp.v1.DcqlMdocMetadata",
+        to_json: ::buffa::type_registry::any_to_json::<DcqlMdocMetadata>,
+        from_json: ::buffa::type_registry::any_from_json::<DcqlMdocMetadata>,
+        is_wkt: false,
+    };
 #[derive(Clone, PartialEq, Default, ::serde::Serialize)]
 pub struct DcqlTrustedAuthorities {
     /// Field 1: `entries`

@@ -7,7 +7,7 @@
 use core::{fmt, num::NonZeroU64};
 
 use reallyme_openid4vp_dcql::{
-    credential_satisfies_query, CredentialCandidate, CredentialFormat, CredentialQuery,
+    sd_jwt_satisfies_query, CredentialCandidate, CredentialFormat, CredentialQuery,
     EvaluationCredential,
 };
 use reallyme_sd_jwt::{
@@ -456,25 +456,21 @@ fn credential_matches_query(
             SdJwtFormatErrorReason::CredentialQueryMismatch,
         ));
     }
-    let mut meta = JsonMap::new();
-    if let Some(vct) = verified_resolved_payload(verified)
-        .get("vct")
-        .and_then(JsonValue::as_str)
-    {
-        meta.insert("vct".to_owned(), JsonValue::String(vct.to_owned()));
-    }
+    let types = verified
+        .credential_types()
+        .map_err(|_| SdJwtFormatError::new(SdJwtFormatErrorReason::CredentialQueryMismatch))?;
     let candidate = CredentialCandidate {
         id: EvaluationCredential::new("verified-presentation".to_owned())
             .map_err(|_| SdJwtFormatError::new(SdJwtFormatErrorReason::CredentialQueryMismatch))?,
         format: CredentialFormat::new(CredentialFormat::DC_SD_JWT.to_owned())
             .map_err(|_| SdJwtFormatError::new(SdJwtFormatErrorReason::CredentialQueryMismatch))?,
-        meta,
+        meta: JsonMap::new(),
         claims: verified_resolved_payload(verified).clone(),
         // A KB-JWT proves control of its signing key, but only issuer-signed
         // cnf.jwk binds that key to this credential.
         cryptographic_holder_binding: has_issuer_confirmation_key,
     };
-    credential_satisfies_query(credential_query, &candidate)
+    sd_jwt_satisfies_query(credential_query, &candidate, &types)
         .map_err(|_| SdJwtFormatError::new(SdJwtFormatErrorReason::CredentialQueryMismatch))
 }
 

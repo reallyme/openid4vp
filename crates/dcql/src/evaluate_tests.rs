@@ -39,6 +39,9 @@ fn candidate() -> CredentialCandidate {
     }
 }
 
+#[path = "evaluate_type_tests.rs"]
+mod type_tests;
+
 #[test]
 fn evaluates_required_query_with_selected_claims() {
     let query = DcqlQuery::from_json_slice(
@@ -119,32 +122,6 @@ fn query_without_claims_still_enforces_credential_metadata() {
 
     let error = evaluate_query(&query, &[non_matching])
         .expect_err("omitting claims must not bypass credential metadata matching");
-
-    assert_eq!(
-        error.reason(),
-        DcqlErrorReason::UnsatisfiedRequiredCredential
-    );
-}
-
-#[test]
-fn malformed_candidate_metadata_fails_closed_before_matching() {
-    let query = DcqlQuery::from_json_slice(
-        br#"{
-          "credentials": [{
-            "id": "pid",
-            "format": "dc+sd-jwt",
-            "meta": {"vct_values": ["urn:example:allowed"]}
-          }]
-        }"#,
-    )
-    .expect("test query is valid");
-    let mut malformed = candidate();
-    malformed
-        .meta
-        .insert("vct_values".to_owned(), json!(["urn:example:allowed", 7]));
-
-    let error = evaluate_query(&query, &[malformed])
-        .expect_err("a later malformed metadata item must invalidate the whole candidate array");
 
     assert_eq!(
         error.reason(),

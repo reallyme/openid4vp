@@ -83,6 +83,12 @@ pub fn explain_presentation_request(
     dcql_query_to_proto(&request.request().dcql_query)
 }
 
+/// Validate a generated DCQL request with the same bounds and metadata
+/// rules as an embedded authorization request.
+pub fn proto_to_dcql_query(query: &pb::DcqlQuery) -> Result<DcqlQuery, OpenId4VpProtoError> {
+    decode_dcql_query(Some(query), &[])
+}
+
 pub(crate) fn decode_dcql_query(
     typed: Option<&pb::DcqlQuery>,
     legacy_json: &[u8],
@@ -177,7 +183,7 @@ fn credential_to_proto(
     })
 }
 
-fn credential_from_proto(
+pub(super) fn credential_from_proto(
     query: &pb::DcqlCredentialQuery,
 ) -> Result<CredentialQuery, OpenId4VpProtoError> {
     Ok(CredentialQuery {

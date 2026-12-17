@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use reallyme_ssi_proto::generated::proto::identity::credential::disclosure::v1::SdJwtVcTypeClaims;
+use serde::Deserialize;
 use serde_json::{Map as JsonMap, Value as JsonValue};
 
 use super::consume_evaluation_work;
@@ -27,16 +29,15 @@ pub(super) fn meta_matches(
     }
 }
 
-fn vct_values_match(
-    expected: &JsonMap<String, JsonValue>,
-    actual: &JsonMap<String, JsonValue>,
+fn allowed_types<'a>(
+    expected: &'a JsonMap<String, JsonValue>,
     remaining_work: &mut usize,
-) -> Result<bool, DcqlError> {
+) -> Result<Option<&'a [JsonValue]>, DcqlError> {
     let Some(allowed) = expected.get("vct_values").and_then(JsonValue::as_array) else {
-        return Ok(false);
+        return Ok(None);
     };
-    if allowed.is_empty() {
-        return Ok(false);
+    if allowed.is_empty() || allowed.len() > crate::validate::MAX_VCT_VALUES {
+        return Ok(None);
     }
 
     // Validate the complete arrays before matching. This preserves fail-closed
@@ -44,17 +45,72 @@ fn vct_values_match(
     // otherwise match, while charging attacker-controlled traversal.
     for value in allowed {
         consume_evaluation_work(remaining_work, 1)?;
-        if value.as_str().is_none() {
-            return Ok(false);
+        if !value.as_str().is_some_and(valid_type) {
+            return Ok(None);
         }
     }
 
-    if let Some(candidate_vct) = actual.get("vct").and_then(JsonValue::as_str) {
-        return matches_vct(
-            candidate_vct,
-            allowed.iter().map(JsonValue::as_str),
-            remaining_work,
+    Ok(Some(allowed))
+}
+
+pub(super) fn typed_vct_matches(
+    expected: &JsonMap<String, JsonValue>,
+    types: &SdJwtVcTypeClaims,
+    remaining_work: &mut usize,
+) -> Result<bool, DcqlError> {
+    let Some(allowed) = allowed_types(expected, remaining_work)? else {
+        return Ok(false);
+    };
+    consume_evaluation_work(remaining_work, types.aka_vcts.len())?;
+    signed_types_match(types, allowed, remaining_work)
+}
+
+fn vct_values_match(
+    expected: &JsonMap<String, JsonValue>,
+    actual: &JsonMap<String, JsonValue>,
+    remaining_work: &mut usize,
+) -> Result<bool, DcqlError> {
+    let Some(allowed) = allowed_types(expected, remaining_work)? else {
+        return Ok(false);
+    };
+
+    if actual.contains_key("vct") || actual.contains_key("aka_vcts") {
+        // The compatibility inventory array is not an issuer assertion.
+        // Never fall back to it after malformed or mismatched signed types.
+        // Bound each string before the generated deserializer copies it
+        // into its wiping owner. Local inventories may bypass wire limits.
+        if actual.contains_key("vct_values")
+            || !actual
+                .get("vct")
+                .and_then(JsonValue::as_str)
+                .is_some_and(valid_type)
+        {
+            return Ok(false);
+        }
+        consume_evaluation_work(remaining_work, actual.len())?;
+        if let Some(aliases) = actual.get("aka_vcts") {
+            let Some(items) = aliases.as_array() else {
+                return Ok(false);
+            };
+            consume_evaluation_work(remaining_work, items.len())?;
+            if items.is_empty()
+                || items.len() > MAX_ADDITIONAL_TYPES
+                || items
+                    .iter()
+                    .any(|item| !item.as_str().is_some_and(valid_type))
+            {
+                return Ok(false);
+            }
+        }
+        let projection = serde::de::value::MapDeserializer::<_, serde_json::Error>::new(
+            ["vct", "aka_vcts"]
+                .into_iter()
+                .filter_map(|name| actual.get(name).map(|value| (name, value))),
         );
+        let Ok(types) = SdJwtVcTypeClaims::deserialize(projection) else {
+            return Ok(false);
+        };
+        return signed_types_match(&types, allowed, remaining_work);
     }
 
     let Some(candidate_values) = actual.get("vct_values").and_then(JsonValue::as_array) else {
@@ -62,7 +118,7 @@ fn vct_values_match(
     };
     for candidate in candidate_values {
         consume_evaluation_work(remaining_work, 1)?;
-        if candidate.as_str().is_none() {
+        if !candidate.as_str().is_some_and(valid_type) {
             return Ok(false);
         }
     }
@@ -76,6 +132,42 @@ fn vct_values_match(
             allowed.iter().map(JsonValue::as_str),
             remaining_work,
         )? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+// Keep wallet inventory admission bounded even when metadata is supplied
+// directly by an adapter instead of through the verified SSI receipt.
+const MAX_ADDITIONAL_TYPES: usize = 64;
+const MAX_TYPE_BYTES: usize = 2_048;
+
+pub(crate) fn valid_type(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= MAX_TYPE_BYTES
+        && !value.chars().any(|c| c.is_whitespace() || c.is_control())
+}
+
+fn valid_types(types: &SdJwtVcTypeClaims) -> bool {
+    valid_type(&types.vct)
+        && types.aka_vcts.len() <= MAX_ADDITIONAL_TYPES
+        && types
+            .aka_vcts
+            .iter()
+            .all(|alias| valid_type(alias) && alias != &types.vct)
+}
+
+fn signed_types_match(
+    types: &SdJwtVcTypeClaims,
+    allowed: &[JsonValue],
+    remaining_work: &mut usize,
+) -> Result<bool, DcqlError> {
+    if !valid_types(types) {
+        return Ok(false);
+    }
+    for name in core::iter::once(&types.vct).chain(types.aka_vcts.iter()) {
+        if matches_vct(name, allowed.iter().map(JsonValue::as_str), remaining_work)? {
             return Ok(true);
         }
     }

@@ -3258,6 +3258,304 @@ impl<'a> ::buffa::MessageName for DcqlCredentialQueryView<'a> {
 ::buffa::impl_default_view_instance!(DcqlCredentialQueryView);
 ::buffa::impl_view_reborrow!(DcqlCredentialQueryView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(DcqlCredentialQueryView);
+/// The verifier requests allowed types. Additional types are issuer claims,
+/// never instructions supplied in the request.
+#[derive(Clone, Default)]
+pub struct DcqlSdJwtMetadataView<'a> {
+    /// Field 1: `vct_values`
+    pub vct_values: ::buffa::sensitive::RepeatedView<'a, &'a str>,
+}
+impl<'a> ::core::fmt::Debug for DcqlSdJwtMetadataView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("DcqlSdJwtMetadataView")
+            .field("vct_values", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for DcqlSdJwtMetadataView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.vct_values);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for DcqlSdJwtMetadataView<'a> {}
+impl<'a> ::core::ops::Drop for DcqlSdJwtMetadataView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for DcqlSdJwtMetadataView<'a> {
+    type Owned = super::super::DcqlSdJwtMetadata;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(::buffa::__private::element_footprint(&__elem))?;
+                view.vct_values.push(__elem);
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<super::super::DcqlSdJwtMetadata, ::buffa::DecodeError> {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<super::super::DcqlSdJwtMetadata, ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::DcqlSdJwtMetadata as ::core::default::Default>::default();
+        __owned.vct_values = self
+            .vct_values
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for DcqlSdJwtMetadataView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        for v in &self.vct_values {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(&self, _cache: &mut ::buffa::SizeCache, buf: &mut impl ::buffa::EncodeSink) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        for v in &self.vct_values {
+            ::buffa::types::put_string_field(1u32, v, buf);
+        }
+    }
+}
+/// Serializes this view as protobuf JSON.
+///
+/// Implicit-presence fields with default values are omitted, `required`
+/// fields are always emitted, explicit-presence (`optional`) fields are
+/// emitted only when set, bytes fields are base64-encoded, and enum
+/// values are their proto name strings.
+///
+/// This impl uses `serialize_map(None)` because the number of emitted
+/// fields depends on default-omission rules; serializers that require
+/// known map lengths (e.g. `bincode`) will return a runtime error.
+/// Use the owned message type for those formats.
+impl<'__a> ::serde::Serialize for DcqlSdJwtMetadataView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        use ::serde::ser::SerializeMap as _;
+        let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        if !self.vct_values.is_empty() {
+            __map.serialize_entry(
+                "vct_values",
+                &::buffa::json_helpers::StringPolicySeqJson::<crate::SecretString>::new(
+                    &self.vct_values,
+                ),
+            )?;
+        }
+        __map.end()
+    }
+}
+impl<'a> ::buffa::MessageName for DcqlSdJwtMetadataView<'a> {
+    const PACKAGE: &'static str = "reallyme.openid4vp.v1";
+    const NAME: &'static str = "DcqlSdJwtMetadata";
+    const FULL_NAME: &'static str = "reallyme.openid4vp.v1.DcqlSdJwtMetadata";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.openid4vp.v1.DcqlSdJwtMetadata";
+}
+::buffa::impl_default_view_instance!(DcqlSdJwtMetadataView);
+::buffa::impl_view_reborrow!(DcqlSdJwtMetadataView);
+::buffa::unsafe_impl_view_lifetime_parametric!(DcqlSdJwtMetadataView);
+#[derive(Clone, Default)]
+pub struct DcqlMdocMetadataView<'a> {
+    /// Field 1: `doctype_value`
+    pub doctype_value: &'a str,
+}
+impl<'a> ::core::fmt::Debug for DcqlMdocMetadataView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("DcqlMdocMetadataView")
+            .field("doctype_value", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for DcqlMdocMetadataView<'a> {
+    fn zeroize(&mut self) {}
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for DcqlMdocMetadataView<'a> {}
+impl<'a> ::core::ops::Drop for DcqlMdocMetadataView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for DcqlMdocMetadataView<'a> {
+    type Owned = super::super::DcqlMdocMetadata;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.doctype_value = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<super::super::DcqlMdocMetadata, ::buffa::DecodeError> {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<super::super::DcqlMdocMetadata, ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::DcqlMdocMetadata as ::core::default::Default>::default();
+        __owned.doctype_value = ::buffa::ProtoString::copy_from_str(self.doctype_value);
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for DcqlMdocMetadataView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.doctype_value.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.doctype_value) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(&self, _cache: &mut ::buffa::SizeCache, buf: &mut impl ::buffa::EncodeSink) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.doctype_value.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.doctype_value, buf);
+        }
+    }
+}
+/// Serializes this view as protobuf JSON.
+///
+/// Implicit-presence fields with default values are omitted, `required`
+/// fields are always emitted, explicit-presence (`optional`) fields are
+/// emitted only when set, bytes fields are base64-encoded, and enum
+/// values are their proto name strings.
+///
+/// This impl uses `serialize_map(None)` because the number of emitted
+/// fields depends on default-omission rules; serializers that require
+/// known map lengths (e.g. `bincode`) will return a runtime error.
+/// Use the owned message type for those formats.
+impl<'__a> ::serde::Serialize for DcqlMdocMetadataView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        use ::serde::ser::SerializeMap as _;
+        let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.doctype_value) {
+            __map.serialize_entry(
+                "doctype_value",
+                &::buffa::json_helpers::StringPolicyJson::<crate::SecretString>::new(
+                    self.doctype_value,
+                ),
+            )?;
+        }
+        __map.end()
+    }
+}
+impl<'a> ::buffa::MessageName for DcqlMdocMetadataView<'a> {
+    const PACKAGE: &'static str = "reallyme.openid4vp.v1";
+    const NAME: &'static str = "DcqlMdocMetadata";
+    const FULL_NAME: &'static str = "reallyme.openid4vp.v1.DcqlMdocMetadata";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.openid4vp.v1.DcqlMdocMetadata";
+}
+::buffa::impl_default_view_instance!(DcqlMdocMetadataView);
+::buffa::impl_view_reborrow!(DcqlMdocMetadataView);
+::buffa::unsafe_impl_view_lifetime_parametric!(DcqlMdocMetadataView);
 #[derive(Clone, Default)]
 pub struct DcqlTrustedAuthoritiesView<'a> {
     /// Field 1: `entries`

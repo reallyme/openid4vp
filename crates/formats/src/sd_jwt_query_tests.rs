@@ -25,6 +25,7 @@ fn authenticated_sd_jwt_claims_must_satisfy_the_selected_query() {
     let payload = json!({
         "iss": "https://issuer.example",
         "vct": EXAMPLE_VCT,
+        "aka_vcts": ["urn:example:old", "urn:example:base"],
         "_sd_alg": "sha-256",
         "_sd": [digest],
         "cnf": { "jwk": holder.jwk.clone() },
@@ -63,7 +64,27 @@ fn authenticated_sd_jwt_claims_must_satisfy_the_selected_query() {
     wrong_format.format =
         CredentialFormat::new(CredentialFormat::MSO_MDOC.to_owned()).expect("test format parses");
 
+    let mut alias = credential_query("urn:example:base");
+    alias.claims = all_claims.claims.clone();
+    let case_mismatch = credential_query("urn:example:Base");
+    let prefix = credential_query("urn:example:bas");
     for (disclosures, query, expected_error) in [
+        (vec![disclosure.clone()], &alias, None),
+        (
+            vec![],
+            &alias,
+            Some(SdJwtFormatErrorReason::CredentialQueryMismatch),
+        ),
+        (
+            vec![],
+            &case_mismatch,
+            Some(SdJwtFormatErrorReason::CredentialQueryMismatch),
+        ),
+        (
+            vec![],
+            &prefix,
+            Some(SdJwtFormatErrorReason::CredentialQueryMismatch),
+        ),
         (vec![disclosure], &all_claims, None),
         (vec![], &alternative, None),
         (

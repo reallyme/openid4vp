@@ -11,7 +11,7 @@ const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const cratesIoSource = "registry+https://github.com/rust-lang/crates.io-index";
 // The lockfiles select the exact runtime and types used by the generator.
 const generatorBoundPackages = new Set(["reallyme-buffa", "reallyme-buffa-types"]);
-const ssiVersion = "0.9.0";
+const ssiVersion = "0.9.2";
 const joseVersion = "0.9.0";
 const cryptoVersion = "0.5.5";
 const ssiReleasePackages = new Set([

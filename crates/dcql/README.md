@@ -8,6 +8,21 @@ evaluates credential-query matches, and reports typed errors without depending
 on wallet storage, verifier transport, JOSE, credential envelopes, or ZK
 backends.
 
+## SD-JWT credential types
+
+Use `evaluate_query_with_types` to pair a candidate with the generated
+`SdJwtVcTypeClaims` from its verified SSI receipt. Leave the candidate metadata
+map empty for this entry. The evaluator matches the primary type or an exact
+additional type against `vct_values`. It ignores aliases in the claims tree.
+The verifier reads types from the authenticated issuer payload and applies the
+same matching rule. No type hierarchy is inferred.
+
+Use the protobuf codec’s `DcqlMetadataExt` methods on a generated
+`DcqlCredentialQuery` to set or read `DcqlSdJwtMetadata` and `DcqlMdocMetadata`.
+The codec preserves field 4 for existing readers. Typed setters reject existing
+metadata. Typed readers reject extensions they cannot represent, while the
+full DCQL codec preserves them.
+
 ## Authenticated format sources
 
 `evaluate_credential_source` accepts a borrowed `CredentialQuerySource` after

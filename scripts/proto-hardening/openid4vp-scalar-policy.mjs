@@ -51,6 +51,8 @@ export const OPENID4VP_SCALAR_FIELD_CLASSIFICATIONS = Object.freeze([
   sensitive("DcqlCredentialQuery", "id", "string"),
   publicScalar("DcqlCredentialQuery", "format", "string"),
   sensitive("DcqlCredentialQuery", "format_metadata_json", "bytes"),
+  sensitive("DcqlSdJwtMetadata", "vct_values", "string"),
+  sensitive("DcqlMdocMetadata", "doctype_value", "string"),
   publicScalar("DcqlTrustedAuthority", "type", "string"),
   sensitive("DcqlTrustedAuthority", "values", "string"),
   sensitive("DcqlClaimQuery", "id", "string"),

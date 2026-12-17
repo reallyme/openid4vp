@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+use reallyme_ssi_proto::generated::proto::identity::credential::disclosure::v1::SdJwtVcTypeClaims;
 use serde_json::{Map as JsonMap, Value as JsonValue};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -16,10 +17,14 @@ use crate::{
 
 #[path = "evaluate_metadata.rs"]
 mod metadata;
+#[path = "evaluate_sd_jwt.rs"]
+mod sd_jwt;
+pub use sd_jwt::{evaluate_query_with_types, sd_jwt_satisfies_query};
 #[path = "credential_requirements.rs"]
 pub(crate) mod requirements;
 
 use metadata::meta_matches;
+pub(crate) use metadata::valid_type;
 use requirements::{
     all_claims_match, claim_values_match, evaluate_credential_requirements,
     select_claim_alternative, CredentialConstraints,
@@ -164,6 +169,14 @@ pub fn evaluate_query(
     query: &DcqlQuery,
     candidates: &[CredentialCandidate],
 ) -> Result<Evaluation, DcqlError> {
+    evaluate_inventory(query, candidates.iter().map(|candidate| (candidate, None)))
+}
+
+fn evaluate_inventory<'a>(
+    query: &DcqlQuery,
+    candidates: impl ExactSizeIterator<Item = (&'a CredentialCandidate, Option<&'a SdJwtVcTypeClaims>)>
+        + Clone,
+) -> Result<Evaluation, DcqlError> {
     validate_query(query)?;
     validate_evaluation_budget(query, candidates.len())?;
     let mut remaining_work = MAX_EVALUATION_WORK_UNITS;
@@ -171,9 +184,9 @@ pub fn evaluate_query(
     let mut all_matches = Vec::with_capacity(query.credentials.len());
     for credential_query in &query.credentials {
         let mut credentials = Vec::new();
-        for candidate in candidates {
+        for (candidate, types) in candidates.clone() {
             if let Some(candidate_claim_ids) =
-                credential_matches_query(credential_query, candidate, &mut remaining_work)?
+                credential_matches_query(credential_query, candidate, types, &mut remaining_work)?
             {
                 let claims = match (
                     credential_query.claims.as_ref(),
@@ -249,7 +262,7 @@ pub fn credential_satisfies_query(
     candidate: &CredentialCandidate,
 ) -> Result<bool, DcqlError> {
     let mut remaining_work = MAX_EVALUATION_WORK_UNITS;
-    Ok(credential_matches_query(query, candidate, &mut remaining_work)?.is_some())
+    Ok(credential_matches_query(query, candidate, None, &mut remaining_work)?.is_some())
 }
 
 /// Validate a selected set of Credential Query ids against DCQL requirements.
@@ -267,6 +280,7 @@ pub fn validate_query_selection(
 fn credential_matches_query(
     query: &crate::CredentialQuery,
     candidate: &CredentialCandidate,
+    types: Option<&SdJwtVcTypeClaims>,
     remaining_work: &mut usize,
 ) -> Result<Option<Vec<QueryId>>, DcqlError> {
     consume_evaluation_work(remaining_work, 1)?;
@@ -281,7 +295,16 @@ fn credential_matches_query(
         },
         query.trusted_authorities.is_some(),
         remaining_work,
-        |work| meta_matches(&query.format, &query.meta, &candidate.meta, work),
+        |work| match types {
+            None => meta_matches(&query.format, &query.meta, &candidate.meta, work),
+            Some(types)
+                if candidate.meta.is_empty()
+                    && candidate.format.as_str() == CredentialFormat::DC_SD_JWT =>
+            {
+                metadata::typed_vct_matches(&query.meta, types, work)
+            }
+            Some(_) => Err(DcqlError::new(DcqlErrorReason::InvalidCredentialMetadata)),
+        },
         |work| matching_claim_ids(query, &candidate.claims, work),
     )
 }

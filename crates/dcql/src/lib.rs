@@ -10,8 +10,7 @@
 //!
 //! Serde implementations in this crate exist only for bounded internal
 //! protocol parsing. They are not stable SDK DTO contracts. Cross-language and
-//! SDK boundaries must carry DCQL as validated canonical JSON bytes inside the
-//! generated OpenID4VP protobuf contract.
+//! SDK boundaries use the generated DCQL messages and the bounded protobuf codec.
 
 mod define_evaluation_source;
 mod error;
@@ -30,8 +29,9 @@ pub use define_evaluation_source::{
 };
 pub use error::{DcqlError, DcqlErrorReason};
 pub use evaluate::{
-    credential_satisfies_query, evaluate_query, validate_query_selection, CredentialCandidate,
-    CredentialMatch, CredentialSelection, Evaluation, EvaluationCredential, SelectedClaims,
+    credential_satisfies_query, evaluate_query, evaluate_query_with_types, sd_jwt_satisfies_query,
+    validate_query_selection, CredentialCandidate, CredentialMatch, CredentialSelection,
+    Evaluation, EvaluationCredential, SelectedClaims,
 };
 pub use evaluate_source::{
     evaluate_credential_source, explain_credential_source_match, CredentialMismatch,

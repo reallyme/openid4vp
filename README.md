@@ -31,49 +31,34 @@ native, and WebAssembly environments.
 
 ## Quick start
 
-For direct DCQL validation and wallet-side evaluation, add the standalone crate.
+Build DCQL requests with generated messages and validate them through the
+same codec used by the authorization request API.
 
 ```toml
 [dependencies]
-reallyme-openid4vp-dcql = "0.5.0"
-serde_json = "1"
+reallyme-openid4vp-proto = "0.5.1"
+reallyme-openid4vp-proto-codec = { version = "0.5.1", features = ["native"] }
 ```
 
-The parser treats the Verifier's DCQL query as untrusted input. The evaluator
-matches it against the Wallet's credential inventory for End-User review.
-
 ```rust
-use reallyme_openid4vp_dcql::{
-    evaluate_query, CredentialCandidate, CredentialFormat, DcqlError, DcqlQuery,
-    EvaluationCredential,
-};
-use serde_json::{json, Map};
+use reallyme_openid4vp_proto::generated::proto::reallyme::openid4vp::v1 as pb;
+use reallyme_openid4vp_proto_codec::{proto_to_dcql_query, DcqlMetadataExt, OpenId4VpProtoError};
 
-fn main() -> Result<(), DcqlError> {
-    let query = DcqlQuery::from_json_slice(
-        br#"{
-          "credentials": [{
-            "id": "pid",
-            "format": "dc+sd-jwt",
-            "meta": {"vct_values": ["https://credentials.example/pid"]}
-          }]
-        }"#,
-    )?;
-    let candidate = CredentialCandidate {
-        id: EvaluationCredential::new("wallet-credential".to_owned())?,
-        format: CredentialFormat::new(CredentialFormat::DC_SD_JWT.to_owned())?,
-        meta: Map::from_iter([(
-            "vct_values".to_owned(),
-            json!(["https://credentials.example/pid"]),
-        )]),
-        claims: json!({"age_over_18": true}),
-        // This candidate can produce a cryptographic Holder Binding proof.
-        cryptographic_holder_binding: true,
-    };
-    let _evaluation = evaluate_query(&query, &[candidate])?;
+fn main() -> Result<(), OpenId4VpProtoError> {
+    let metadata = pb::DcqlSdJwtMetadata::default()
+        .with_vct_values(vec!["https://credentials.example/pid".into()]);
+    let requested = pb::DcqlCredentialQuery::default()
+        .with_id("pid")
+        .with_format("dc+sd-jwt")
+        .with_sd_jwt_metadata(metadata)?;
+    let request = pb::DcqlQuery::default().with_credentials(vec![requested]);
+    let _validated = proto_to_dcql_query(&request)?;
     Ok(())
 }
 ```
+
+For wallet selection, pair each candidate with its authenticated SSI type
+projection using [the DCQL evaluator](crates/dcql/README.md).
 
 ## Capabilities
 

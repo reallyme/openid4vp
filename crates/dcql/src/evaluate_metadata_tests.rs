@@ -20,3 +20,25 @@ fn rejects_json_fan_out_before_reserving_beyond_the_work_budget() {
 
     assert_eq!(error.reason(), DcqlErrorReason::QueryTooLarge);
 }
+
+#[test]
+fn explicit_alias_matching_charges_for_each_comparison() {
+    let expected = json!({"vct_values":["urn:a","urn:b"]});
+    let actual = json!({"vct":"urn:x","aka_vcts":["urn:y","urn:b"]});
+    let check = |work: &mut usize| {
+        super::vct_values_match(
+            expected.as_object().expect("query"),
+            actual.as_object().expect("issuer"),
+            work,
+        )
+    };
+    let mut work = 100;
+    assert!(check(&mut work).expect("last alias matches"));
+    let mut insufficient = 99 - work;
+    assert_eq!(
+        check(&mut insufficient)
+            .expect_err("insufficient work")
+            .reason(),
+        DcqlErrorReason::QueryTooLarge
+    );
+}

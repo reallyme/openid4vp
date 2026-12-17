@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-openid4vp-dcql"
-version = "0.5.0"
+version = "0.5.1"
 description = "Digital Credentials Query Language model and evaluation engine."
 edition.workspace = true
 rust-version.workspace = true
@@ -30,6 +30,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 path = "src/lib.rs"
 
 [dependencies]
+reallyme-ssi-proto = { workspace = true, features = ["generated"] }
 reallyme-codec = { workspace = true, features = ["jcs", "base64url"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }

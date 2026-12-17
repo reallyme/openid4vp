@@ -15,6 +15,8 @@ mod map_authorization_response;
 mod map_client_identifier;
 mod map_dc_api;
 mod map_dcql;
+mod map_dcql_metadata;
+pub use map_dcql_metadata::DcqlMetadataExt;
 mod map_error_reason;
 mod map_problem_details;
 mod map_session_binding;
@@ -55,6 +57,7 @@ pub use map_dc_api::{
 };
 pub use map_dcql::{
     dcql_match_explanation_to_proto, dcql_query_to_proto, explain_presentation_request,
+    proto_to_dcql_query,
 };
 pub use map_error_reason::{
     dc_api_error_reason_to_proto, dcql_error_reason_to_proto, error_reason_code,

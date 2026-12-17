@@ -738,3 +738,26 @@ mod signing_key_tests;
 mod temporal_tests;
 #[path = "verify_signed_request_object_x509_chain_tests.rs"]
 mod x509_chain_tests;
+
+#[test]
+fn static_discovery_audience_works_without_an_id_token() {
+    const STATIC_AUDIENCE: &str = "https://self-issued.me/v2";
+    let verifier = JoseSignedRequestObjectVerifier::new(
+        key_resolver(&TEST_P256_SECRET),
+        STATIC_AUDIENCE.to_owned(),
+    );
+    for audience in [STATIC_AUDIENCE, "https://self-issued.me/v2/", "wallet"] {
+        let mut object = request(20, 10);
+        object.aud = Some(vec![audience.to_owned()]);
+        let signed = signed_request_object_for(&object);
+        let result = verify_signed_request_object(&verifier, &signed, &dc_api_invocation(), 11);
+        if audience == STATIC_AUDIENCE {
+            result.expect("the static audience is independent of SIOPv2");
+        } else {
+            assert_eq!(
+                result.expect_err("exact audience is required").reason(),
+                WalletErrorReason::InvalidRequestObject
+            );
+        }
+    }
+}

@@ -57,6 +57,8 @@ pub mod __buffa {
         reg.register_json_any(super::__VERIFIER_INFO_SET_JSON_ANY);
         reg.register_json_any(super::__DCQL_QUERY_JSON_ANY);
         reg.register_json_any(super::__DCQL_CREDENTIAL_QUERY_JSON_ANY);
+        reg.register_json_any(super::__DCQL_SD_JWT_METADATA_JSON_ANY);
+        reg.register_json_any(super::__DCQL_MDOC_METADATA_JSON_ANY);
         reg.register_json_any(super::__DCQL_TRUSTED_AUTHORITIES_JSON_ANY);
         reg.register_json_any(super::__DCQL_TRUSTED_AUTHORITY_JSON_ANY);
         reg.register_json_any(super::__DCQL_CLAIMS_JSON_ANY);
@@ -231,7 +233,11 @@ pub use self::__buffa::view::DcqlIdOptionsView;
 #[doc(inline)]
 pub use self::__buffa::view::DcqlMatchExplanationView;
 #[doc(inline)]
+pub use self::__buffa::view::DcqlMdocMetadataView;
+#[doc(inline)]
 pub use self::__buffa::view::DcqlQueryView;
+#[doc(inline)]
+pub use self::__buffa::view::DcqlSdJwtMetadataView;
 #[doc(inline)]
 pub use self::__buffa::view::DcqlTrustedAuthoritiesView;
 #[doc(inline)]
