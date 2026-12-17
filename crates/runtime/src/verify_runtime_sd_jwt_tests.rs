@@ -130,6 +130,21 @@ fn signed_presentation(
     index: u32,
     issuer_key_source: SdJwtIssuerKeySource,
 ) -> (IssuerTrustFixture, String, [u8; 32]) {
+    let binding = &session().binding;
+    signed_for(
+        index,
+        issuer_key_source,
+        &binding.client_id.to_wire_value(),
+        &binding.nonce,
+    )
+}
+
+fn signed_for(
+    index: u32,
+    issuer_key_source: SdJwtIssuerKeySource,
+    audience: &str,
+    nonce: &str,
+) -> (IssuerTrustFixture, String, [u8; 32]) {
     let (issuer_jwk, issuer_public_key) = test_key(&TEST_P256_RECIPIENT_SECRET);
     let (holder_jwk, holder_public_key) = test_key(&TEST_P256_EPHEMERAL_SECRET);
     let status = TokenStatusListClaims {
@@ -201,9 +216,6 @@ fn signed_presentation(
     .expect("fixture issuer JWS signs");
     let issuer_jws = format!("{input}.{}", bytes_to_base64url(&signature));
     let digest = Sha256::digest(issuer_jws.as_bytes()).into();
-    let session = session();
-    let binding = &session.binding;
-    let audience = binding.client_id.to_wire_value();
     let disclosures = [&locality, &presented_address, &condition]
         .map(|disclosure| disclosure.encoded().to_owned());
     let holder_proof = build_key_binding_jwt(
@@ -212,8 +224,8 @@ fn signed_presentation(
         &KeyBindingJwtBuildOptions {
             holder_jwk: &holder_jwk,
             holder_private_key: &TEST_P256_EPHEMERAL_SECRET,
-            audience: &audience,
-            nonce: &binding.nonce,
+            audience,
+            nonce,
             issued_at_unix: OBSERVED_AT,
         },
     )
@@ -408,3 +420,6 @@ fn retains_exact_disclosure_origins_from_verified_sd_jwt() {
             .expect_err("the response omits a required nested claim");
     assert_eq!(rejected.reason(), VerifierErrorReason::VpTokenQueryMismatch);
 }
+
+#[path = "verify_digital_credential_tests.rs"]
+mod digital_credential;

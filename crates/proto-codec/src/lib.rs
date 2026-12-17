@@ -30,7 +30,7 @@ pub use encode_message::{
     authorization_request_json_to_proto, authorization_request_proto_to_json,
     authorization_response_json_to_proto, authorization_response_proto_to_json,
     decode_authorization_request, decode_authorization_request_proto,
-    decode_authorization_response, decode_authorization_response_proto,
+    decode_authorization_response, decode_authorization_response_proto, decode_dc_api_envelope,
     decode_hosted_request_object_proto, decode_session_record, decode_verifier_snapshot,
     encode_authorization_request, encode_authorization_request_proto,
     encode_authorization_response, encode_authorization_response_proto,

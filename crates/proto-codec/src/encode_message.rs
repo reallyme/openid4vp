@@ -395,6 +395,19 @@ pub fn decode_authorization_request(
     proto_to_authorization_request(&proto)
 }
 
+/// Decode one bounded Digital Credentials API envelope, without authorizing it.
+/// Requiring the generated encoding excludes duplicate oneof members and
+/// encodings that would discard fields before the negotiated mode is checked.
+pub fn decode_dc_api_envelope(
+    bytes: &[u8],
+) -> Result<pb::DecodeDcApiAuthorizationResponseRequest, OpenId4VpProtoError> {
+    let envelope: pb::DecodeDcApiAuthorizationResponseRequest = decode_generated_proto(bytes)?;
+    if envelope.response.is_none() || encode_generated_proto(&envelope)?.as_slice() != bytes {
+        return Err(OpenId4VpProtoError::Decode);
+    }
+    Ok(envelope)
+}
+
 /// Encode a Rust AuthorizationResponse as protobuf bytes.
 pub fn encode_authorization_response(
     response: &AuthorizationResponse,

@@ -107,7 +107,7 @@ fn handle_encrypted_response(
     })
 }
 
-fn validate_compact_jwe(jwt: &str) -> Result<(), RuntimeError> {
+pub(crate) fn validate_compact_jwe(jwt: &str) -> Result<(), RuntimeError> {
     if jwt.is_empty() || jwt.bytes().any(|byte| byte.is_ascii_whitespace()) {
         return Err(RuntimeError::new(RuntimeErrorReason::InvalidResponseJwt));
     }

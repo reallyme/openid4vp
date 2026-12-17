@@ -8,11 +8,11 @@ use crate::RuntimeError;
 
 /// Host-provided key-selection context for an encrypted Authorization Response.
 ///
-/// A hosted `direct_post.jwt` endpoint has an authenticated, one-time lookup
+/// A hosted `direct_post.jwt` or `dc_api.jwt` endpoint has an authenticated, one-time lookup
 /// key in its route. Carrying that key into the decryptor prevents a malicious
 /// response from selecting another live session's decryption key through an
-/// attacker-controlled JOSE `kid`. Platform DC API adapters do not necessarily
-/// have an equivalent route key and therefore use the unbound context.
+/// attacker-controlled JOSE `kid`. The authenticated browser flow uses the same
+/// scoped lookup. Stateless platform contexts cannot authorize responses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AuthorizationResponseDecryptionContext<'a> {
     direct_post_session_key: Option<&'a str>,
@@ -35,7 +35,7 @@ impl<'a> AuthorizationResponseDecryptionContext<'a> {
         }
     }
 
-    /// Return the hosted session key when this is a direct-post operation.
+    /// Return the hosted session key for direct post or a session-bound browser response.
     #[must_use]
     pub const fn direct_post_session_key(self) -> Option<&'a str> {
         self.direct_post_session_key

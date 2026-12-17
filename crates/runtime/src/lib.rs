@@ -19,6 +19,7 @@ mod encode_hosted_request_object;
 mod handle_authorization_error_response;
 mod handle_authorization_request_launch;
 mod handle_dc_api_proto;
+mod handle_digital_credential;
 mod handle_direct_post;
 mod handle_direct_post_jwt;
 mod handle_verifier_proto;
@@ -66,6 +67,7 @@ pub use handle_authorization_request_launch::{
     handle_authorization_request_launch_http, AuthorizationRequestLaunchHttpContext,
     AuthorizationRequestLaunchHttpRequest, AuthorizationRequestLaunchPlanner,
 };
+pub use handle_digital_credential::DigitalCredentialSession;
 pub use load_request_object::{HostedRequestObject, RequestObjectStore};
 pub use map_runtime_error_reason::{
     error_reason_code, error_reason_from_identity_stack_error, identity_stack_error_from_reason,

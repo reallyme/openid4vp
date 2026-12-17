@@ -57,6 +57,7 @@ serde_json = { workspace = true }
 sha2 = { workspace = true }
 subtle = { workspace = true }
 thiserror = { workspace = true }
+url = { workspace = true }
 zeroize = { workspace = true }
 
 [dev-dependencies]
@@ -65,7 +66,6 @@ reallyme-crypto = { workspace = true, features = ["aes", "p256"] }
 reallyme-openid4vp-dcql = { path = "../dcql", version = "^0.5.1", default-features = false }
 reallyme-openid4vp-formats = { path = "../formats", version = "^0.5.1", default-features = false }
 reallyme-sd-jwt = { workspace = true }
-url = { workspace = true }
 
 [lints]
 workspace = true
