@@ -181,3 +181,24 @@ fn unknown_protojson_enum_names_fail_closed() {
 
     assert_eq!(error, OpenId4VpProtoError::JsonDeserialize);
 }
+
+#[test]
+fn wallet_error_and_encrypted_response_contracts_are_disjoint() {
+    let direct = assert_golden_round_trip::<pb::DirectPostRejection>(
+        r#"{"error":"invalid_request","state":"correlation"}"#,
+    );
+    assert_eq!(direct.state.as_deref(), Some("correlation"));
+    let browser = r#"{"protocol":"openid4vp-v1-signed","data":{"error":"access_denied"}}"#;
+    let encrypted = r#"{"protocol":"openid4vp-v1-signed","data":{"response":"a.b.c.d.e"}}"#;
+    assert_golden_round_trip::<pb::BrowserRejection>(browser);
+    assert_golden_round_trip::<pb::BrowserEncryptedResponse>(encrypted);
+    assert!(openid4vp_proto_from_json::<pb::BrowserEncryptedResponse>(browser).is_err());
+    assert!(openid4vp_proto_from_json::<pb::BrowserRejection>(encrypted).is_err());
+    for invalid in [
+        r#"{"data":{"error":"invalid_request","state":"correlation"}}"#,
+        r#"{"data":{"error":"invalid_request","error":"access_denied"}}"#,
+        r#"{"data":{"error":"invalid_request","response":"a.b.c.d.e"}}"#,
+    ] {
+        assert!(openid4vp_proto_from_json::<pb::BrowserRejection>(invalid).is_err());
+    }
+}

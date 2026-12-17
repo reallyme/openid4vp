@@ -38,7 +38,7 @@ Enable only the additional boundaries the application owns:
 
 ```toml
 [dependencies]
-reallyme-openid4vp = { version = "0.5.1", features = [
+reallyme-openid4vp = { version = "0.5.2", features = [
   "codec",
   "formats",
   "http",
@@ -51,7 +51,7 @@ For WebAssembly composition, disable the default native feature explicitly:
 
 ```toml
 [dependencies]
-reallyme-openid4vp = { version = "0.5.1", default-features = false, features = [
+reallyme-openid4vp = { version = "0.5.2", default-features = false, features = [
   "wasm",
   "codec",
   "formats",

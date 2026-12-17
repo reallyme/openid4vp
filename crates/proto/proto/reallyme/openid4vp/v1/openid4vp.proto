@@ -898,3 +898,27 @@ message DecodeDcApiAuthorizationResponseResponse {
   optional AuthorizationResponse response = 1;
   optional ProblemDetails problem = 2;
 }
+
+// The direct-post form carries the state only when the signed request did.
+// Error values are OAuth wire tokens selected by the wallet policy.
+message DirectPostRejection {
+  string error = 1;
+  optional string state = 2;
+}
+
+// Browser failures have no callback or state. Keeping a separate payload
+// prevents a direct-post correlation value crossing the browser boundary.
+message DcApiRejection {
+  string error = 1;
+}
+
+message BrowserRejection {
+  string protocol = 1;
+  DcApiRejection data = 2;
+}
+
+// An encrypted presentation and a rejection must never coexist.
+message BrowserEncryptedResponse {
+  string protocol = 1;
+  EncryptedDcApiAuthorizationResponse data = 2;
+}

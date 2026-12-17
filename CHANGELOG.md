@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.2
+
+- Bind signed Digital Credentials API launches and single-use responses to authenticated browser origins.
+- Allow explicitly approved HTTPS origins in loopback-only request URI resolution while retaining address and peer checks.
+- Authenticate signed wallet rejection routes independently of presentation approval and wait for wallet error evidence before closing the browser.
+- Require SSI 0.9.3 or a compatible patch.
+
 ## 0.5.1
 
 - Match issuer-authenticated SD-JWT VC additional types in wallet selection

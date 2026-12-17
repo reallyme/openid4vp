@@ -36,8 +36,8 @@ same codec used by the authorization request API.
 
 ```toml
 [dependencies]
-reallyme-openid4vp-proto = "0.5.1"
-reallyme-openid4vp-proto-codec = { version = "0.5.1", features = ["native"] }
+reallyme-openid4vp-proto = "0.5.2"
+reallyme-openid4vp-proto-codec = { version = "0.5.2", features = ["native"] }
 ```
 
 ```rust

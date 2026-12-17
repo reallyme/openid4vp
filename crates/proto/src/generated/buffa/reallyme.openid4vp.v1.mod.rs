@@ -110,6 +110,10 @@ pub mod __buffa {
         reg.register_json_any(super::__BUILD_DIGITAL_CREDENTIAL_REQUEST_OPTIONS_RESPONSE_JSON_ANY);
         reg.register_json_any(super::__DECODE_DC_API_AUTHORIZATION_RESPONSE_REQUEST_JSON_ANY);
         reg.register_json_any(super::__DECODE_DC_API_AUTHORIZATION_RESPONSE_RESPONSE_JSON_ANY);
+        reg.register_json_any(super::__DIRECT_POST_REJECTION_JSON_ANY);
+        reg.register_json_any(super::__DC_API_REJECTION_JSON_ANY);
+        reg.register_json_any(super::__BROWSER_REJECTION_JSON_ANY);
+        reg.register_json_any(super::__BROWSER_ENCRYPTED_RESPONSE_JSON_ANY);
         reg.register_json_any(super::__DCQL_MATCH_EXPLANATION_JSON_ANY);
         reg.register_json_any(super::__VERIFIER_LAUNCH_REQUEST_JSON_ANY);
         reg.register_json_any(super::__VERIFIER_LAUNCH_RESPONSE_JSON_ANY);
@@ -179,6 +183,10 @@ pub use self::__buffa::view::AuthorizationRequestView;
 #[doc(inline)]
 pub use self::__buffa::view::AuthorizationResponseView;
 #[doc(inline)]
+pub use self::__buffa::view::BrowserEncryptedResponseView;
+#[doc(inline)]
+pub use self::__buffa::view::BrowserRejectionView;
+#[doc(inline)]
 pub use self::__buffa::view::BuildAuthorizationRequestRequestView;
 #[doc(inline)]
 pub use self::__buffa::view::BuildAuthorizationRequestResponseView;
@@ -208,6 +216,8 @@ pub use self::__buffa::view::CratesPublicationLedgerView;
 pub use self::__buffa::view::DcApiAuthorizationResponseView;
 #[doc(inline)]
 pub use self::__buffa::view::DcApiProtocolView;
+#[doc(inline)]
+pub use self::__buffa::view::DcApiRejectionView;
 #[doc(inline)]
 pub use self::__buffa::view::DcqlClaimQueryView;
 #[doc(inline)]
@@ -252,6 +262,8 @@ pub use self::__buffa::view::DerivedClaimStatementView;
 pub use self::__buffa::view::DigitalCredentialGetRequestView;
 #[doc(inline)]
 pub use self::__buffa::view::DigitalCredentialRequestOptionsView;
+#[doc(inline)]
+pub use self::__buffa::view::DirectPostRejectionView;
 #[doc(inline)]
 pub use self::__buffa::view::DirectPostSuccessResponseView;
 #[doc(inline)]

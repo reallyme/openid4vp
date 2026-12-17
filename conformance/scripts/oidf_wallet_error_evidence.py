@@ -37,6 +37,7 @@ MAX_SCREENSHOT_BYTES = 500 * 1024
 # process alive after the headless compositor has finished the capture.
 SCREENSHOT_CAPTURE_TIMEOUT_SECONDS = 45.0
 SCREENSHOT_PROCESS_EXIT_SECONDS = 5.0
+SCREENSHOT_NATURAL_EXIT_SECONDS = 1.0
 SCREENSHOT_POLL_SECONDS = 0.1
 PLACEHOLDER_WAIT_SECONDS = 60.0
 TEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
@@ -219,6 +220,13 @@ def render_error_screen(browser: str, html: bytes) -> bytes:
                 start_new_session=True,
             )
             screenshot = wait_for_complete_screenshot(process, screenshot_path)
+            # Chrome can finish writing the PNG just before its helpers exit.
+            # Give it a bounded chance to reap them before signaling the group.
+            try:
+                process.wait(timeout=SCREENSHOT_NATURAL_EXIT_SECONDS)
+            except subprocess.TimeoutExpired:
+                # The finally block still requires cleanup of a live browser.
+                pass
         except OSError as exc:
             raise EvidenceFailure("wallet_error_screen_render_failed") from exc
         finally:

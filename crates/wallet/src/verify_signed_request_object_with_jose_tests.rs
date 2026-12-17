@@ -761,3 +761,6 @@ fn static_discovery_audience_works_without_an_id_token() {
         }
     }
 }
+
+#[path = "authenticated_rejection_tests.rs"]
+mod authenticated_rejection_tests;

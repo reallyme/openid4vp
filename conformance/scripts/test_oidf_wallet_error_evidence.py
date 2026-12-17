@@ -89,8 +89,27 @@ class OidfWalletErrorEvidenceTests(unittest.TestCase):
                 b"<html></html>",
             )
 
+        process.wait.assert_called_once_with(
+            timeout=oidf_wallet_error_evidence.SCREENSHOT_NATURAL_EXIT_SECONDS
+        )
         self.assertEqual(rendered, VALID_PNG)
         stop_browser_process.assert_called_once_with(process)
+
+    def test_browser_still_running_after_png_requires_cleanup(self) -> None:
+        process = mock.Mock()
+        process.wait.side_effect = subprocess.TimeoutExpired(cmd="browser", timeout=1)
+        with mock.patch.object(
+            oidf_wallet_error_evidence.subprocess, "Popen", return_value=process
+        ), mock.patch.object(
+            oidf_wallet_error_evidence, "wait_for_complete_screenshot", return_value=VALID_PNG
+        ), mock.patch.object(
+            oidf_wallet_error_evidence, "stop_browser_process"
+        ) as cleanup:
+            rendered = oidf_wallet_error_evidence.render_error_screen(
+                sys.executable, b"<html></html>"
+            )
+        self.assertEqual(rendered, VALID_PNG)
+        cleanup.assert_called_once_with(process)
 
     def test_render_timeout_still_cleans_process_group(self) -> None:
         process = mock.Mock()

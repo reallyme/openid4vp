@@ -345,6 +345,27 @@ class DriveOidfWalletFlowTests(unittest.TestCase):
             drive_oidf_wallet_flow.call_wallet_harness(config("GET"), launch)
         self.assertEqual(caught.exception.reason, "browser_api_requires_post_harness")
 
+    def test_completed_protocol_rejection_sends_no_second_response(self) -> None:
+        launch = drive_oidf_wallet_flow.WalletLaunch(
+            kind=drive_oidf_wallet_flow.WalletLaunchKind.BROWSER_API,
+            submit_url="https://suite.example.test/browser_api/submit",
+        )
+        for result in ("PASSED", "FAILED", "REVIEW", None):
+            with self.subTest(result=result), mock.patch.object(
+                drive_oidf_wallet_flow, "fetch_module_info",
+                return_value={"status": "FINISHED", "result": result},
+            ), mock.patch.object(drive_oidf_wallet_flow, "open_request") as network:
+                if result == "PASSED":
+                    drive_oidf_wallet_flow.complete_expected_rejection(
+                        config(), launch, "module-one", True, None
+                    )
+                else:
+                    with self.assertRaises(drive_oidf_wallet_flow.DriverFailure):
+                        drive_oidf_wallet_flow.complete_expected_rejection(
+                            config(), launch, "module-one", True, None
+                        )
+                network.assert_not_called()
+
     def test_negative_module_allows_only_bad_request_rejection(self) -> None:
         launch = drive_oidf_wallet_flow.WalletLaunch(
             kind=drive_oidf_wallet_flow.WalletLaunchKind.AUTHORIZATION_REQUEST,
@@ -354,6 +375,8 @@ class DriveOidfWalletFlowTests(unittest.TestCase):
         with mock.patch.object(
             drive_oidf_wallet_flow, "open_request", return_value=None
         ) as open_request, mock.patch.object(
+            drive_oidf_wallet_flow, "fetch_module_info", return_value={"status": "WAITING"}
+        ), mock.patch.object(
             drive_oidf_wallet_flow, "upload_error_screen"
         ) as upload_error_screen:
             drive_oidf_wallet_flow.call_wallet_harness(
@@ -403,6 +426,8 @@ class DriveOidfWalletFlowTests(unittest.TestCase):
             "open_request",
             side_effect=[None, b""],
         ) as open_request, mock.patch.object(
+            drive_oidf_wallet_flow, "fetch_module_info", return_value={"status": "WAITING"}
+        ), mock.patch.object(
             drive_oidf_wallet_flow, "upload_error_screen"
         ) as upload_error_screen:
             drive_oidf_wallet_flow.call_wallet_harness(

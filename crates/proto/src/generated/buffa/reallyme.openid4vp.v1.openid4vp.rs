@@ -28790,3 +28790,1112 @@ pub const __DECODE_DC_API_AUTHORIZATION_RESPONSE_RESPONSE_JSON_ANY:
     from_json: ::buffa::type_registry::any_from_json::<DecodeDcApiAuthorizationResponseResponse>,
     is_wkt: false,
 };
+/// The direct-post form carries the state only when the signed request did.
+/// Error values are OAuth wire tokens selected by the wallet policy.
+#[derive(Clone, PartialEq, Default, ::serde::Serialize)]
+pub struct DirectPostRejection {
+    /// Field 1: `error`
+    #[serde(
+        rename = "error",
+        with = "::buffa::json_helpers::string_policy",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    #[serde(default)]
+    pub error: crate::SecretString,
+    /// Field 2: `state`
+    #[serde(
+        rename = "state",
+        with = "::buffa::json_helpers::opt_string_policy",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    #[serde(default)]
+    pub state: ::core::option::Option<crate::SecretString>,
+}
+impl ::core::fmt::Debug for DirectPostRejection {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("DirectPostRejection")
+            .field("error", &::core::format_args!("[REDACTED]"))
+            .field("state", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl DirectPostRejection {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str =
+        "type.googleapis.com/reallyme.openid4vp.v1.DirectPostRejection";
+}
+impl DirectPostRejection {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::error`] to `value`, consuming and returning `self`.
+    pub fn with_error(mut self, value: impl ::core::convert::Into<crate::SecretString>) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.error);
+        self.error = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::state`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_state(mut self, value: impl ::core::convert::Into<crate::SecretString>) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.state);
+        self.state = ::core::option::Option::Some(value.into());
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop>() {
+    }
+    __requires_wipe_owner::<crate::SecretString>();
+    __requires_wipe_owner::<crate::SecretString>();
+};
+impl ::buffa::sensitive::Zeroize for DirectPostRejection {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.error);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.state);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for DirectPostRejection {}
+impl ::core::ops::Drop for DirectPostRejection {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(DirectPostRejection);
+impl ::buffa::MessageName for DirectPostRejection {
+    const PACKAGE: &'static str = "reallyme.openid4vp.v1";
+    const NAME: &'static str = "DirectPostRejection";
+    const FULL_NAME: &'static str = "reallyme.openid4vp.v1.DirectPostRejection";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.openid4vp.v1.DirectPostRejection";
+}
+impl ::buffa::Message for DirectPostRejection {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.error.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.error) as u64;
+        }
+        if let ::core::option::Option::Some(ref v) = self.state {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(&self, _cache: &mut ::buffa::SizeCache, buf: &mut impl ::buffa::EncodeSink) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.error.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.error, buf);
+        }
+        if let ::core::option::Option::Some(ref v) = self.state {
+            ::buffa::types::put_string_field(2u32, v, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.error = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.state =
+                    ::core::option::Option::Some(::buffa::types::decode_string_to_ctx(buf, ctx)?);
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.error = ::core::default::Default::default();
+        self.state = ::core::option::Option::None;
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for DirectPostRejection {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = DirectPostRejection;
+            fn expecting(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                f.write_str("struct DirectPostRejection")
+            }
+            fn visit_none<__E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<DirectPostRejection, __E> {
+                ::serde::de::Visitor::visit_map(
+                    self,
+                    ::serde::de::value::MapDeserializer::<_, __E>::new(::core::iter::empty::<(
+                        ::core::primitive::u8,
+                        ::core::primitive::u8,
+                    )>()),
+                )
+            }
+            fn visit_enum<__A: ::serde::de::EnumAccess<'de>>(
+                self,
+                tagged: __A,
+            ) -> ::core::result::Result<Self::Value, __A::Error> {
+                ::buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<DirectPostRejection, __A::Error> {
+                #[allow(unused_mut)]
+                let mut __r = <DirectPostRejection as ::core::default::Default>::default();
+                let mut __f_error = false;
+                let mut __f_state = false;
+                #[allow(clippy::never_loop)]
+                while let ::core::option::Option::Some(key) =
+                    map.next_key::<::buffa::alloc::string::String>()?
+                {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return ::core::result::Result::Err(
+                            <__A::Error as ::serde::de::Error>::invalid_type(
+                                ::serde::de::Unexpected::Other("number"),
+                                &self,
+                            ),
+                        );
+                    }
+                    match key.as_str() {
+                        "error" => {
+                            if __f_error {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("error"),
+                                );
+                            }
+                            __f_error = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::SecretString;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<crate::SecretString, __D::Error>
+                                    {
+                                        ::buffa::json_helpers::string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.error);
+                            __r.error = value;
+                        }
+                        "state" => {
+                            if __f_state {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("state"),
+                                );
+                            }
+                            __f_state = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::core::option::Option<crate::SecretString>;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::core::option::Option<crate::SecretString>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::opt_string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.state);
+                            __r.state = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                ::core::result::Result::Ok(__r)
+            }
+            ::buffa::json_helpers::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+            );
+        }
+        if d.is_human_readable() {
+            d.deserialize_any(_V)
+        } else {
+            d.deserialize_map(_V)
+        }
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for DirectPostRejection {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __DIRECT_POST_REJECTION_JSON_ANY: ::buffa::type_registry::JsonAnyEntry =
+    ::buffa::type_registry::JsonAnyEntry {
+        type_url: "type.googleapis.com/reallyme.openid4vp.v1.DirectPostRejection",
+        to_json: ::buffa::type_registry::any_to_json::<DirectPostRejection>,
+        from_json: ::buffa::type_registry::any_from_json::<DirectPostRejection>,
+        is_wkt: false,
+    };
+/// Browser failures have no callback or state. Keeping a separate payload
+/// prevents a direct-post correlation value crossing the browser boundary.
+#[derive(Clone, PartialEq, Default, ::serde::Serialize)]
+pub struct DcApiRejection {
+    /// Field 1: `error`
+    #[serde(
+        rename = "error",
+        with = "::buffa::json_helpers::string_policy",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    #[serde(default)]
+    pub error: crate::SecretString,
+}
+impl ::core::fmt::Debug for DcApiRejection {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("DcApiRejection")
+            .field("error", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl DcApiRejection {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/reallyme.openid4vp.v1.DcApiRejection";
+}
+impl DcApiRejection {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::error`] to `value`, consuming and returning `self`.
+    pub fn with_error(mut self, value: impl ::core::convert::Into<crate::SecretString>) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.error);
+        self.error = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop>() {
+    }
+    __requires_wipe_owner::<crate::SecretString>();
+};
+impl ::buffa::sensitive::Zeroize for DcApiRejection {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.error);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for DcApiRejection {}
+impl ::core::ops::Drop for DcApiRejection {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(DcApiRejection);
+impl ::buffa::MessageName for DcApiRejection {
+    const PACKAGE: &'static str = "reallyme.openid4vp.v1";
+    const NAME: &'static str = "DcApiRejection";
+    const FULL_NAME: &'static str = "reallyme.openid4vp.v1.DcApiRejection";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.openid4vp.v1.DcApiRejection";
+}
+impl ::buffa::Message for DcApiRejection {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.error.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.error) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(&self, _cache: &mut ::buffa::SizeCache, buf: &mut impl ::buffa::EncodeSink) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.error.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.error, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.error = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.error = ::core::default::Default::default();
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for DcApiRejection {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = DcApiRejection;
+            fn expecting(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                f.write_str("struct DcApiRejection")
+            }
+            fn visit_none<__E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<DcApiRejection, __E> {
+                ::serde::de::Visitor::visit_map(
+                    self,
+                    ::serde::de::value::MapDeserializer::<_, __E>::new(::core::iter::empty::<(
+                        ::core::primitive::u8,
+                        ::core::primitive::u8,
+                    )>()),
+                )
+            }
+            fn visit_enum<__A: ::serde::de::EnumAccess<'de>>(
+                self,
+                tagged: __A,
+            ) -> ::core::result::Result<Self::Value, __A::Error> {
+                ::buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<DcApiRejection, __A::Error> {
+                #[allow(unused_mut)]
+                let mut __r = <DcApiRejection as ::core::default::Default>::default();
+                let mut __f_error = false;
+                #[allow(clippy::never_loop)]
+                while let ::core::option::Option::Some(key) =
+                    map.next_key::<::buffa::alloc::string::String>()?
+                {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return ::core::result::Result::Err(
+                            <__A::Error as ::serde::de::Error>::invalid_type(
+                                ::serde::de::Unexpected::Other("number"),
+                                &self,
+                            ),
+                        );
+                    }
+                    match key.as_str() {
+                        "error" => {
+                            if __f_error {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("error"),
+                                );
+                            }
+                            __f_error = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::SecretString;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<crate::SecretString, __D::Error>
+                                    {
+                                        ::buffa::json_helpers::string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.error);
+                            __r.error = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                ::core::result::Result::Ok(__r)
+            }
+            ::buffa::json_helpers::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+            );
+        }
+        if d.is_human_readable() {
+            d.deserialize_any(_V)
+        } else {
+            d.deserialize_map(_V)
+        }
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for DcApiRejection {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __DC_API_REJECTION_JSON_ANY: ::buffa::type_registry::JsonAnyEntry =
+    ::buffa::type_registry::JsonAnyEntry {
+        type_url: "type.googleapis.com/reallyme.openid4vp.v1.DcApiRejection",
+        to_json: ::buffa::type_registry::any_to_json::<DcApiRejection>,
+        from_json: ::buffa::type_registry::any_from_json::<DcApiRejection>,
+        is_wkt: false,
+    };
+#[derive(Clone, PartialEq, Default, ::serde::Serialize)]
+pub struct BrowserRejection {
+    /// Field 1: `protocol`
+    #[serde(
+        rename = "protocol",
+        with = "::buffa::json_helpers::string_policy",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    #[serde(default)]
+    pub protocol: crate::SecretString,
+    /// Field 2: `data`
+    #[serde(
+        rename = "data",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    #[serde(default)]
+    pub data: ::buffa::MessageField<DcApiRejection, ::buffa::Inline<DcApiRejection>>,
+}
+impl ::core::fmt::Debug for BrowserRejection {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("BrowserRejection")
+            .field("protocol", &::core::format_args!("[REDACTED]"))
+            .field("data", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl BrowserRejection {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/reallyme.openid4vp.v1.BrowserRejection";
+}
+impl BrowserRejection {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::protocol`] to `value`, consuming and returning `self`.
+    pub fn with_protocol(mut self, value: impl ::core::convert::Into<crate::SecretString>) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.protocol);
+        self.protocol = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::data`] to `value`, consuming and returning `self`.
+    pub fn with_data(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<DcApiRejection, ::buffa::Inline<DcApiRejection>>,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.data);
+        self.data = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop>() {
+    }
+    __requires_wipe_owner::<crate::SecretString>();
+    __requires_wipe_owner::<DcApiRejection>();
+};
+impl ::buffa::sensitive::Zeroize for BrowserRejection {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.protocol);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.data);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for BrowserRejection {}
+impl ::core::ops::Drop for BrowserRejection {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(BrowserRejection);
+impl ::buffa::MessageName for BrowserRejection {
+    const PACKAGE: &'static str = "reallyme.openid4vp.v1";
+    const NAME: &'static str = "BrowserRejection";
+    const FULL_NAME: &'static str = "reallyme.openid4vp.v1.BrowserRejection";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.openid4vp.v1.BrowserRejection";
+}
+impl ::buffa::Message for BrowserRejection {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.protocol.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.protocol) as u64;
+        }
+        if let ::core::option::Option::Some(__v) = self.data.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size +=
+                1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64 + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(&self, __cache: &mut ::buffa::SizeCache, buf: &mut impl ::buffa::EncodeSink) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.protocol.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.protocol, buf);
+        }
+        if let ::core::option::Option::Some(__v) = self.data.as_option() {
+            ::buffa::types::put_len_delimited_header(2u32, u64::from(__cache.consume_next()), buf);
+            __v.write_to(__cache, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.protocol = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.data.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.protocol = ::core::default::Default::default();
+        self.data = ::buffa::MessageField::none();
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for BrowserRejection {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = BrowserRejection;
+            fn expecting(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                f.write_str("struct BrowserRejection")
+            }
+            fn visit_none<__E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<BrowserRejection, __E> {
+                ::serde::de::Visitor::visit_map(
+                    self,
+                    ::serde::de::value::MapDeserializer::<_, __E>::new(::core::iter::empty::<(
+                        ::core::primitive::u8,
+                        ::core::primitive::u8,
+                    )>()),
+                )
+            }
+            fn visit_enum<__A: ::serde::de::EnumAccess<'de>>(
+                self,
+                tagged: __A,
+            ) -> ::core::result::Result<Self::Value, __A::Error> {
+                ::buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<BrowserRejection, __A::Error> {
+                #[allow(unused_mut)]
+                let mut __r = <BrowserRejection as ::core::default::Default>::default();
+                let mut __f_protocol = false;
+                let mut __f_data = false;
+                #[allow(clippy::never_loop)]
+                while let ::core::option::Option::Some(key) =
+                    map.next_key::<::buffa::alloc::string::String>()?
+                {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return ::core::result::Result::Err(
+                            <__A::Error as ::serde::de::Error>::invalid_type(
+                                ::serde::de::Unexpected::Other("number"),
+                                &self,
+                            ),
+                        );
+                    }
+                    match key.as_str() {
+                        "protocol" => {
+                            if __f_protocol {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("protocol"),
+                                );
+                            }
+                            __f_protocol = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::SecretString;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<crate::SecretString, __D::Error>
+                                    {
+                                        ::buffa::json_helpers::string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.protocol);
+                            __r.protocol = value;
+                        }
+                        "data" => {
+                            if __f_data {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("data"),
+                                );
+                            }
+                            __f_data = true;
+                            let value = map.next_value::<::buffa::MessageField<
+                                DcApiRejection,
+                                ::buffa::Inline<DcApiRejection>,
+                            >>()?;
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.data);
+                            __r.data = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                ::core::result::Result::Ok(__r)
+            }
+            ::buffa::json_helpers::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+            );
+        }
+        if d.is_human_readable() {
+            d.deserialize_any(_V)
+        } else {
+            d.deserialize_map(_V)
+        }
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for BrowserRejection {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __BROWSER_REJECTION_JSON_ANY: ::buffa::type_registry::JsonAnyEntry =
+    ::buffa::type_registry::JsonAnyEntry {
+        type_url: "type.googleapis.com/reallyme.openid4vp.v1.BrowserRejection",
+        to_json: ::buffa::type_registry::any_to_json::<BrowserRejection>,
+        from_json: ::buffa::type_registry::any_from_json::<BrowserRejection>,
+        is_wkt: false,
+    };
+/// An encrypted presentation and a rejection must never coexist.
+#[derive(Clone, PartialEq, Default, ::serde::Serialize)]
+pub struct BrowserEncryptedResponse {
+    /// Field 1: `protocol`
+    #[serde(
+        rename = "protocol",
+        with = "::buffa::json_helpers::string_policy",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
+    )]
+    #[serde(default)]
+    pub protocol: crate::SecretString,
+    /// Field 2: `data`
+    #[serde(
+        rename = "data",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    #[serde(default)]
+    pub data: ::buffa::MessageField<
+        EncryptedDcApiAuthorizationResponse,
+        ::buffa::Inline<EncryptedDcApiAuthorizationResponse>,
+    >,
+}
+impl ::core::fmt::Debug for BrowserEncryptedResponse {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("BrowserEncryptedResponse")
+            .field("protocol", &::core::format_args!("[REDACTED]"))
+            .field("data", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl BrowserEncryptedResponse {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str =
+        "type.googleapis.com/reallyme.openid4vp.v1.BrowserEncryptedResponse";
+}
+impl BrowserEncryptedResponse {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::protocol`] to `value`, consuming and returning `self`.
+    pub fn with_protocol(mut self, value: impl ::core::convert::Into<crate::SecretString>) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.protocol);
+        self.protocol = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::data`] to `value`, consuming and returning `self`.
+    pub fn with_data(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<
+                EncryptedDcApiAuthorizationResponse,
+                ::buffa::Inline<EncryptedDcApiAuthorizationResponse>,
+            >,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.data);
+        self.data = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop>() {
+    }
+    __requires_wipe_owner::<crate::SecretString>();
+    __requires_wipe_owner::<EncryptedDcApiAuthorizationResponse>();
+};
+impl ::buffa::sensitive::Zeroize for BrowserEncryptedResponse {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.protocol);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.data);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for BrowserEncryptedResponse {}
+impl ::core::ops::Drop for BrowserEncryptedResponse {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(BrowserEncryptedResponse);
+impl ::buffa::MessageName for BrowserEncryptedResponse {
+    const PACKAGE: &'static str = "reallyme.openid4vp.v1";
+    const NAME: &'static str = "BrowserEncryptedResponse";
+    const FULL_NAME: &'static str = "reallyme.openid4vp.v1.BrowserEncryptedResponse";
+    const TYPE_URL: &'static str =
+        "type.googleapis.com/reallyme.openid4vp.v1.BrowserEncryptedResponse";
+}
+impl ::buffa::Message for BrowserEncryptedResponse {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.protocol.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.protocol) as u64;
+        }
+        if let ::core::option::Option::Some(__v) = self.data.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size +=
+                1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64 + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(&self, __cache: &mut ::buffa::SizeCache, buf: &mut impl ::buffa::EncodeSink) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.protocol.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.protocol, buf);
+        }
+        if let ::core::option::Option::Some(__v) = self.data.as_option() {
+            ::buffa::types::put_len_delimited_header(2u32, u64::from(__cache.consume_next()), buf);
+            __v.write_to(__cache, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.protocol = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.data.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.protocol = ::core::default::Default::default();
+        self.data = ::buffa::MessageField::none();
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for BrowserEncryptedResponse {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = BrowserEncryptedResponse;
+            fn expecting(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                f.write_str("struct BrowserEncryptedResponse")
+            }
+            fn visit_none<__E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<BrowserEncryptedResponse, __E> {
+                ::serde::de::Visitor::visit_map(
+                    self,
+                    ::serde::de::value::MapDeserializer::<_, __E>::new(::core::iter::empty::<(
+                        ::core::primitive::u8,
+                        ::core::primitive::u8,
+                    )>()),
+                )
+            }
+            fn visit_enum<__A: ::serde::de::EnumAccess<'de>>(
+                self,
+                tagged: __A,
+            ) -> ::core::result::Result<Self::Value, __A::Error> {
+                ::buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<BrowserEncryptedResponse, __A::Error> {
+                #[allow(unused_mut)]
+                let mut __r = <BrowserEncryptedResponse as ::core::default::Default>::default();
+                let mut __f_protocol = false;
+                let mut __f_data = false;
+                #[allow(clippy::never_loop)]
+                while let ::core::option::Option::Some(key) =
+                    map.next_key::<::buffa::alloc::string::String>()?
+                {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return ::core::result::Result::Err(
+                            <__A::Error as ::serde::de::Error>::invalid_type(
+                                ::serde::de::Unexpected::Other("number"),
+                                &self,
+                            ),
+                        );
+                    }
+                    match key.as_str() {
+                        "protocol" => {
+                            if __f_protocol {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("protocol"),
+                                );
+                            }
+                            __f_protocol = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::SecretString;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<crate::SecretString, __D::Error>
+                                    {
+                                        ::buffa::json_helpers::string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.protocol);
+                            __r.protocol = value;
+                        }
+                        "data" => {
+                            if __f_data {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("data"),
+                                );
+                            }
+                            __f_data = true;
+                            let value = map.next_value::<::buffa::MessageField<
+                                EncryptedDcApiAuthorizationResponse,
+                                ::buffa::Inline<EncryptedDcApiAuthorizationResponse>,
+                            >>()?;
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.data);
+                            __r.data = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                ::core::result::Result::Ok(__r)
+            }
+            ::buffa::json_helpers::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+            );
+        }
+        if d.is_human_readable() {
+            d.deserialize_any(_V)
+        } else {
+            d.deserialize_map(_V)
+        }
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for BrowserEncryptedResponse {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __BROWSER_ENCRYPTED_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry =
+    ::buffa::type_registry::JsonAnyEntry {
+        type_url: "type.googleapis.com/reallyme.openid4vp.v1.BrowserEncryptedResponse",
+        to_json: ::buffa::type_registry::any_to_json::<BrowserEncryptedResponse>,
+        from_json: ::buffa::type_registry::any_from_json::<BrowserEncryptedResponse>,
+        is_wkt: false,
+    };

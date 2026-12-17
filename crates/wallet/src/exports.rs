@@ -14,6 +14,7 @@ pub use encrypt_authorization_response_with_jose::{
 pub use endpoint_binding_policy::validate_response_endpoint_binding;
 pub use error::{WalletError, WalletErrorReason};
 pub use jar::{
+    RejectionBinding, RequestErrorCode, RequestRejection,
     validate_transport_client_id_binding, validate_wallet_request_object,
     validate_wallet_request_object_with_evidence,
     validate_wallet_request_object_with_evidence_and_transaction_data_policy,
@@ -28,6 +29,7 @@ pub use metadata_reference::{
     validate_client_metadata_reference_binding, VerifiedClientMetadataReference,
 };
 pub use multisigned_request_object::{
+    authenticate_multisigned_rejection,
     verify_multisigned_request_object,
     verify_multisigned_request_object_with_transaction_data_policy,
     MultiSignedRequestObjectSignatureVerifier, MAX_MULTISIGNED_REQUEST_OBJECT_BYTES,

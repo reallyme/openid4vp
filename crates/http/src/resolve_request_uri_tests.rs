@@ -237,6 +237,10 @@ fn rejects_localhost_subdomain_request_uri_before_resolution() {
 struct LoopbackFetcher;
 
 impl RequestUriFetcher for LoopbackFetcher {
+    fn permits_named_loopback_origin(&self, uri: &str) -> bool {
+        uri == "https://local.example:8443/request.jwt"
+    }
+
     fn resolve_request_uri_host(
         &self,
         _host: &CanonicalEndpointHost,
@@ -250,7 +254,7 @@ impl RequestUriFetcher for LoopbackFetcher {
         _request: &RequestUriHttpRequest,
         constraints: RequestUriFetchConstraints<'_>,
     ) -> Result<RequestObjectHttpResponse, HttpAdapterError> {
-        if uri == "https://localhost/request.jwt"
+        if (uri == "https://localhost/request.jwt" || self.permits_named_loopback_origin(uri))
             && constraints.resolved_ips == [IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)]
         {
             return Ok(RequestObjectHttpResponse::new(
@@ -726,4 +730,47 @@ fn validates_request_object_http_status_and_media_type_before_jose() {
             HttpAdapterErrorReason::InvalidRequestObjectMediaType
         );
     }
+}
+
+#[test]
+fn named_loopback_requires_explicit_origin_and_local_addresses() {
+    let local = RequestUriResolutionPolicy::default()
+        .with_network_policy(RequestUriNetworkPolicy::LoopbackOnly);
+    let request = |uri: &str| AuthorizationRequestTransport::RequestUri {
+        uri: uri.to_owned(),
+        method: RequestUriMethod::Get,
+        wallet_nonce: None,
+        expected_client_id: None,
+    };
+    let admitted = "https://local.example:8443/request.jwt";
+    assert!(
+        resolve_request_uri_transport(request(admitted), &LoopbackFetcher, local.clone()).is_ok()
+    );
+    for (uri, policy) in [
+        (admitted, RequestUriResolutionPolicy::default()),
+        ("https://local.example:8444/request.jwt", local.clone()),
+        ("https://other.example:8443/request.jwt", local.clone()),
+    ] {
+        let error = resolve_request_uri_transport(request(uri), &LoopbackFetcher, policy)
+            .expect_err("wrong origin or network policy");
+        assert_eq!(error.reason(), HttpAdapterErrorReason::UnsafeRequestUri);
+    }
+    let error = resolve_request_uri_transport(request(admitted), &FixtureFetcher, local)
+        .expect_err("the default adapter does not admit named local origins");
+    assert_eq!(error.reason(), HttpAdapterErrorReason::UnsafeRequestUri);
+}
+
+#[test]
+fn loopback_origin_cannot_admit_mixed_dns_or_a_different_peer() {
+    let local = IpAddr::V4(std::net::Ipv4Addr::LOCALHOST);
+    let public = IpAddr::V4(std::net::Ipv4Addr::new(93, 184, 216, 34));
+    let policy = RequestUriNetworkPolicy::LoopbackOnly;
+    assert!(super::validate_resolved_ips(&[local, public], policy).is_err());
+    assert!(super::validate_connected_peer(public, &[local], policy).is_err());
+    assert!(super::validate_connected_peer(
+        IpAddr::V6(std::net::Ipv6Addr::LOCALHOST),
+        &[local],
+        policy
+    )
+    .is_err());
 }

@@ -17,6 +17,8 @@ use crate::{
     WalletRequestTrustEvidence, X509RequestObjectTrustDecision,
 };
 
+#[path = "verify_signed_request_object_with_jose/authenticate_rejection.rs"]
+mod authenticate_rejection;
 #[path = "verify_signed_request_object_with_jose/header.rs"]
 mod header;
 
@@ -196,6 +198,15 @@ impl<R> RequestObjectSignatureVerifier for JoseSignedRequestObjectVerifier<R>
 where
     R: JoseRequestObjectVerificationResolver,
 {
+    fn authenticate_rejection(
+        &self,
+        jwt: &str,
+        binding: crate::RejectionBinding<'_>,
+        now_unix: u64,
+    ) -> Option<crate::RequestRejection> {
+        self.verify_error_route(jwt, binding, now_unix)
+    }
+
     fn verify_request_object(
         &self,
         jwt: &str,

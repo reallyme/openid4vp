@@ -751,6 +751,13 @@ def complete_expected_rejection(
     if response is not None:
         raise DriverFailure("wallet_harness_rejection_missing")
     test_id = require_value(module_id, "missing_oidf_module_scope")
+    # A protocol rejection can complete the test synchronously. Sending a
+    # browser exception or screenshot afterwards would duplicate the response.
+    info = fetch_module_info(config, test_id)
+    if info.get("status") == "FINISHED":
+        if info.get("result") != "PASSED":
+            raise DriverFailure("wallet_protocol_rejection_not_accepted")
+        return
     if launch.kind is WalletLaunchKind.BROWSER_API:
         submit_browser_api_rejection(config, launch)
     upload_error_screen(config, test_id)

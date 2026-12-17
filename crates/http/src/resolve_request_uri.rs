@@ -100,6 +100,15 @@ impl ZeroizeOnDrop for RequestObjectHttpResponse {}
 
 /// Transport boundary for resolving `request_uri`.
 pub trait RequestUriFetcher: Send + Sync {
+    /// Admit an explicitly configured HTTPS origin for a named local test deployment.
+    ///
+    /// Applied only in loopback mode. The adapter must compare the exact origin
+    /// against its allowlist before DNS lookup. Every answer and the connected
+    /// peer must still be loopback, and TLS authentication remains mandatory.
+    fn permits_named_loopback_origin(&self, _uri: &str) -> bool {
+        false
+    }
+
     /// Resolve the canonical endpoint host without sending an HTTP request.
     ///
     /// DNS adapters must return every address they could select for the
@@ -139,7 +148,7 @@ pub struct RequestUriResolutionPolicy {
 pub enum RequestUriNetworkPolicy {
     /// Require a public DNS name or IP address and reject SSRF-sensitive ranges.
     PublicOnly,
-    /// Require `localhost`, a `.localhost` name, or a loopback IP address.
+    /// Require loopback addresses and local names or explicitly admitted test origins.
     LoopbackOnly,
 }
 
@@ -215,7 +224,10 @@ pub fn resolve_request_uri_transport(
     }
     let endpoint = ValidatedHttpsEndpoint::parse(uri)
         .map_err(|_| HttpAdapterError::new(HttpAdapterErrorReason::UnsafeRequestUri))?;
-    validate_endpoint_host(endpoint.host(), policy.network_policy)?;
+    let named_loopback = policy.network_policy == RequestUriNetworkPolicy::LoopbackOnly
+        && matches!(endpoint.host(), CanonicalEndpointHost::Dns(_))
+        && fetcher.permits_named_loopback_origin(uri);
+    validate_endpoint_host(endpoint.host(), policy.network_policy, named_loopback)?;
     let resolved_ips = fetcher.resolve_request_uri_host(endpoint.host())?;
     validate_resolved_ips(&resolved_ips, policy.network_policy)?;
 
@@ -313,6 +325,7 @@ fn validate_request_object_media_type(value: &str) -> Result<(), HttpAdapterErro
 fn validate_endpoint_host(
     host: &CanonicalEndpointHost,
     network_policy: RequestUriNetworkPolicy,
+    named_loopback: bool,
 ) -> Result<(), HttpAdapterError> {
     match host {
         CanonicalEndpointHost::Dns(name) => {
@@ -323,7 +336,9 @@ fn validate_endpoint_host(
                     .is_some_and(|prefix| !prefix.is_empty());
             match network_policy {
                 RequestUriNetworkPolicy::PublicOnly if is_loopback_name => unsafe_uri_error(),
-                RequestUriNetworkPolicy::LoopbackOnly if !is_loopback_name => unsafe_uri_error(),
+                RequestUriNetworkPolicy::LoopbackOnly if !is_loopback_name && !named_loopback => {
+                    unsafe_uri_error()
+                }
                 RequestUriNetworkPolicy::PublicOnly | RequestUriNetworkPolicy::LoopbackOnly => {
                     Ok(())
                 }

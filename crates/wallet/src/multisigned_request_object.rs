@@ -275,3 +275,26 @@ impl<'de> Visitor<'de> for ProtectedHeaderVisitor {
 #[cfg(test)]
 #[path = "multisigned_request_object_tests.rs"]
 mod tests;
+
+/// Authenticate a rejection only after normal multi-signature verification has
+/// failed. Never use a payload client identifier in place of a protected one.
+pub fn authenticate_multisigned_rejection(
+    verifier: &impl crate::RequestObjectSignatureVerifier,
+    request: &JwsJsonGeneral,
+    context: &WalletInvocationContext,
+    now: u64,
+) -> Option<crate::RequestErrorCode> {
+    request.validate().ok()?;
+    request.signatures.iter().find_map(|signature| {
+        let protected = parse_protected_request_parameters(&signature.protected).ok()?;
+        let compact =
+            build_compact_jws(&signature.protected, &request.payload, &signature.signature).ok()?;
+        verifier
+            .authenticate_rejection(
+                &compact,
+                crate::RejectionBinding::Browser(context, Some(&protected.client_id)),
+                now,
+            )
+            .map(|rejection| rejection.code())
+    })
+}

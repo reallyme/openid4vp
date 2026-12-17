@@ -218,24 +218,7 @@ impl Drop for VerifiedWalletRequest {
 
 impl ZeroizeOnDrop for VerifiedWalletRequest {}
 
-/// Wallet-side Request Object verifier.
-///
-/// Implementations verify compact JWT syntax, JWS/JWE policy, signature,
-/// `kid` to verifier key binding, and claim decoding using injected trust
-/// material. Network fetching belongs outside this trait.
-pub trait RequestObjectSignatureVerifier: Send + Sync {
-    /// Verify a compact Request Object JWT and return claims and evidence atomically.
-    ///
-    /// The result must describe the exact JWT supplied to this call. This is a
-    /// required method so adapters cannot accidentally verify one value and
-    /// resolve signer evidence through an uncorrelated second lookup.
-    fn verify_request_object(
-        &self,
-        jwt: &str,
-        invocation: &WalletInvocationContext,
-        now_unix: u64,
-    ) -> Result<VerifiedRequestObject, WalletError>;
-}
+include!("jar_signature_verifier.rs");
 
 /// Atomic output from verification of one exact signed Request Object.
 pub struct VerifiedRequestObject {
