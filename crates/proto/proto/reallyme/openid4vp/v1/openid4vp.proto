@@ -437,11 +437,17 @@ message DcqlCredentialQuery {
 // The verifier requests allowed types. Additional types are issuer claims,
 // never instructions supplied in the request.
 message DcqlSdJwtMetadata {
-  repeated string vct_values = 1 [json_name = "vct_values", debug_redact = true];
+  repeated string vct_values = 1 [
+    json_name = "vct_values",
+    debug_redact = true
+  ];
 }
 
 message DcqlMdocMetadata {
-  string doctype_value = 1 [json_name = "doctype_value", debug_redact = true];
+  string doctype_value = 1 [
+    json_name = "doctype_value",
+    debug_redact = true
+  ];
 }
 
 message DcqlTrustedAuthorities {
